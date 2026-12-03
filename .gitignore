@@ -8,7 +8,6 @@ dist/
 *.egg-info/
 python/phonenumbers_rs/_native*.so
 vendor/gsrc/
-
-# build artifacts
 python/phonenumbers_rs/*.so
-target/
+# local-only design notes
+ARCHITECTURE.md
