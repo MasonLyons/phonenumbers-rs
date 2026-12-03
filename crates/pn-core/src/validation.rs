@@ -607,3 +607,92 @@ pub fn is_number_match_strs(number1: &str, number2: &str) -> MatchType {
 pub fn is_number_match(a: &PhoneNumber, b: &str) -> MatchType {
     is_number_match_obj_str(a, b)
 }
+
+// --- example numbers (python example_number family) -------------------------
+
+fn parse_example(digits: &str, region: Option<&str>) -> Option<PhoneNumber> {
+    crate::parse::parse(digits, region, false).ok()
+}
+
+/// python `example_number_for_type`.
+pub fn example_number_for_type(
+    region_code: Option<&str>,
+    num_type: PhoneNumberType,
+) -> Option<PhoneNumber> {
+    let Some(region_code) = region_code else {
+        return example_number_anywhere_for_type(num_type);
+    };
+    let region = region_code.to_uppercase();
+    let metadata = crate::region_meta::metadata_for_region(&region)?;
+    let desc = number_desc_by_type(metadata, num_type)?;
+    let example = desc.example_number?;
+    parse_example(example, Some(&region))
+}
+
+/// python `_example_number_anywhere_for_type`.
+pub fn example_number_anywhere_for_type(num_type: PhoneNumberType) -> Option<PhoneNumber> {
+    for region_code in pn_metadata::supported_regions() {
+        if let Some(n) = example_number_for_type(Some(region_code), num_type) {
+            return Some(n);
+        }
+    }
+    for cc in non_geo_calling_codes() {
+        let Some(metadata) = crate::region_meta::metadata_for_nongeo_region(cc) else {
+            continue;
+        };
+        if let Some(desc) = number_desc_by_type(metadata, num_type) {
+            if let Some(example) = desc.example_number {
+                if let Some(n) = parse_example(&format!("+{cc}{example}"), Some("ZZ")) {
+                    return Some(n);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// python `example_number`.
+pub fn example_number(region_code: &str) -> Option<PhoneNumber> {
+    example_number_for_type(Some(region_code), PhoneNumberType::FixedLine)
+}
+
+/// python `example_mobile_number_for_type`.
+pub fn example_mobile_number_for_type(region_code: &str) -> Option<PhoneNumber> {
+    example_number_for_type(Some(region_code), PhoneNumberType::Mobile)
+}
+
+/// python `example_number_for_non_geo_entity`.
+pub fn example_number_for_non_geo_entity(country_calling_code: u32) -> Option<PhoneNumber> {
+    let metadata = crate::region_meta::metadata_for_nongeo_region(country_calling_code)?;
+    for desc in [
+        metadata.mobile,
+        metadata.toll_free,
+        metadata.shared_cost,
+        metadata.voip,
+        metadata.voicemail,
+        metadata.uan,
+        metadata.premium_rate,
+    ] {
+        let Some(d) = desc else { continue };
+        let Some(example) = d.example_number else {
+            continue;
+        };
+        if let Some(n) = parse_example(&format!("+{country_calling_code}{example}"), Some("ZZ")) {
+            return Some(n);
+        }
+    }
+    None
+}
+
+/// All non-geographical country calling codes (region ids of "001").
+fn non_geo_calling_codes() -> Vec<u32> {
+    let mut out: Vec<u32> = Vec::new();
+    for candidate in [
+        800u32, 808, 870, 871, 872, 873, 874, 878, 881, 882, 883, 888, 889, 979, 600,
+    ] {
+        if crate::region_meta::metadata_for_nongeo_region(candidate).is_some() {
+            out.push(candidate);
+        }
+    }
+    out
+}

@@ -135,20 +135,17 @@ pub(crate) fn trim_unwanted_end(number: &str) -> String {
     if chars.is_empty() {
         return String::new();
     }
-    let mut cut = chars.len();
-    if chars[cut - 1] == '\n' {
-        cut -= 1;
-    }
-    let mut i = cut;
+    let mut i = chars.len();
     while i > 0 {
         let c = chars[i - 1];
+        // python `(?:_|[^#\w])+$` — `\n` is just another non-word char.
         if c != '#' && (c == '_' || !crate::unicode::is_word_char(c)) {
             i -= 1;
         } else {
             break;
         }
     }
-    if i < cut {
+    if i < chars.len() {
         let byte_i = chars[..i].iter().map(|c| c.len_utf8()).sum::<usize>();
         return number[..byte_i].to_string();
     }
@@ -166,11 +163,8 @@ fn extract_possible_number(number: &str) -> String {
     // `$` also permits a single trailing newline).
     let chars: Vec<char> = number.chars().collect();
     if !chars.is_empty() {
-        let mut cut = chars.len();
-        if chars[cut - 1] == '\n' {
-            cut -= 1;
-        }
-        let mut i = cut;
+        let mut i = chars.len();
+        let cut = i;
         while i > 0 {
             let c = chars[i - 1];
             // python pattern `(?:_|[^#\w])+$`

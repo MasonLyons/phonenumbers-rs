@@ -30,7 +30,7 @@ pub enum PhoneNumberFormat {
     E164 = 0,
     International = 1,
     National = 2,
-    Rfc3966 = 4,
+    Rfc3966 = 3,
 }
 
 /// `[_SINGLE_INTERNATIONAL_PREFIX]`.

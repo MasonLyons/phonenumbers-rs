@@ -15,3 +15,7 @@ crate-type = ["cdylib", "rlib"]
 pyo3.workspace = true
 pn-core.workspace = true
 pn-metadata.workspace = true
+
+[features]
+default = []
+extension-module = ["pyo3/extension-module"]

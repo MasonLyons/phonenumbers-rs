@@ -1,33 +1,17 @@
 [build-system]
-requires = ["maturin>=1.9,<2.0"]
+requires = ["maturin>=1.5,<2"]
 build-backend = "maturin"
 
 [project]
 name = "phonenumbers-rs"
 version = "0.1.0"
 description = "Zero-copy, SIMD-accelerated drop-in replacement for the phonenumbers library"
-readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
-authors = [{ name = "phonenumbers-rs contributors" }]
-classifiers = [
-    "Development Status :: 3 - Alpha",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
-    "Programming Language :: Rust",
-    "Topic :: Communications :: Telephony",
-]
-
-[project.optional-dependencies]
-dev = ["pytest", "pytest-benchmark", "hypothesis", "phonenumbers==9.0.44"]
+classifiers = ["Programming Language :: Rust", "Programming Language :: Python :: 3"]
 
 [tool.maturin]
 manifest-path = "crates/pn-py/Cargo.toml"
-features = ["pyo3/extension-module", "pyo3/abi3-py310"]
-module-name = "phonenumbers_rs._native"
 python-source = "python"
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
+module-name = "phonenumbers_rs._native"
+features = ["pn-py/extension-module"]
