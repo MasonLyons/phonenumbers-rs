@@ -1,7 +1,7 @@
 //! Number formatting — faithful port of the `phonenumberutil` formatting
 //! machinery (format_number and friends).
 
-use pn_metadata::structs::{NumberFormat, RegionMetadata};
+use phonenumbers_rs_metadata::structs::{NumberFormat, RegionMetadata};
 
 use crate::engine;
 use crate::normalize::{normalize_diallable_chars_only, normalize_digits_only};
@@ -14,8 +14,8 @@ use crate::region_meta::{
 use crate::region_meta::{PhoneNumberType, ValidationResult};
 use crate::validation::{
     can_be_internationally_dialled, country_code_for_region, country_code_for_valid_region,
-    has_valid_country_calling_code, is_nanpa_country, is_valid_number,
-    national_significant_number, ndd_prefix_for_region, number_type, test_number_length_for,
+    has_valid_country_calling_code, is_nanpa_country, is_valid_number, national_significant_number,
+    ndd_prefix_for_region, number_type, test_number_length_for,
 };
 
 pub const NANPA_COUNTRY_CODE: u32 = 1;
@@ -82,29 +82,42 @@ pub fn format_nsn_using_pattern(
     let mut formatted_national_number;
 
     let carrier = carrier_code.unwrap_or("");
-    if number_format == PhoneNumberFormat::National
-        && !carrier.is_empty()
-        && formatting_pattern.domestic_carrier_code_formatting_rule.is_some()
-    {
+    let carrier_rule = formatting_pattern
+        .domestic_carrier_code_formatting_rule
+        .filter(|_| number_format == PhoneNumberFormat::National && !carrier.is_empty());
+    if let Some(carrier_rule) = carrier_rule {
         // Replace the $CC in the formatting rule with the desired carrier
         // code, then splice that into the first group reference.
-        let cc_format_rule = formatting_pattern
-            .domestic_carrier_code_formatting_rule
-            .unwrap()
-            .replace("$CC", carrier);
-        let rule = engine::sub(FIRST_GROUP_PATTERN, &cc_format_rule, number_format_rule, false, Some(1))
-            .unwrap_or_else(|| number_format_rule.to_string());
-        formatted_national_number =
-            engine::sub(formatting_pattern.pattern, &rule, national_number, false, None)
-                .unwrap_or_else(|| national_number.to_string());
-    } else if number_format == PhoneNumberFormat::National
-        && formatting_pattern.national_prefix_formatting_rule.is_some()
+        let cc_format_rule = carrier_rule.replace("$CC", carrier);
+        let rule = engine::sub(
+            FIRST_GROUP_PATTERN,
+            &cc_format_rule,
+            number_format_rule,
+            false,
+            Some(1),
+        )
+        .unwrap_or_else(|| number_format_rule.to_string());
+        formatted_national_number = engine::sub(
+            formatting_pattern.pattern,
+            &rule,
+            national_number,
+            false,
+            None,
+        )
+        .unwrap_or_else(|| national_number.to_string());
+    } else if let Some(npfr) = formatting_pattern
+        .national_prefix_formatting_rule
+        .filter(|_| number_format == PhoneNumberFormat::National)
     {
         // Use the national prefix formatting rule instead.
-        let npfr = formatting_pattern.national_prefix_formatting_rule.unwrap();
-        let first_group_rule =
-            engine::sub(FIRST_GROUP_PATTERN, npfr, number_format_rule, false, Some(1))
-                .unwrap_or_else(|| number_format_rule.to_string());
+        let first_group_rule = engine::sub(
+            FIRST_GROUP_PATTERN,
+            npfr,
+            number_format_rule,
+            false,
+            Some(1),
+        )
+        .unwrap_or_else(|| number_format_rule.to_string());
         formatted_national_number = engine::sub(
             formatting_pattern.pattern,
             &first_group_rule,
@@ -114,9 +127,14 @@ pub fn format_nsn_using_pattern(
         )
         .unwrap_or_else(|| national_number.to_string());
     } else {
-        formatted_national_number =
-            engine::sub(formatting_pattern.pattern, number_format_rule, national_number, false, None)
-                .unwrap_or_else(|| national_number.to_string());
+        formatted_national_number = engine::sub(
+            formatting_pattern.pattern,
+            number_format_rule,
+            national_number,
+            false,
+            None,
+        )
+        .unwrap_or_else(|| national_number.to_string());
     }
 
     if number_format == PhoneNumberFormat::Rfc3966 {
@@ -131,8 +149,14 @@ pub fn format_nsn_using_pattern(
             )
             .unwrap_or_default();
         }
-        formatted_national_number = engine::sub(&separator_pattern(), "-", &formatted_national_number, false, None)
-            .unwrap_or(formatted_national_number);
+        formatted_national_number = engine::sub(
+            &separator_pattern(),
+            "-",
+            &formatted_national_number,
+            false,
+            None,
+        )
+        .unwrap_or(formatted_national_number);
     }
 
     formatted_national_number
@@ -145,13 +169,12 @@ pub fn format_nsn(
     num_format: PhoneNumberFormat,
     carrier_code: Option<&str>,
 ) -> String {
-    let available_formats: &[NumberFormat] = if metadata.intl_number_format.is_empty()
-        || num_format == PhoneNumberFormat::National
-    {
-        metadata.number_format
-    } else {
-        metadata.intl_number_format
-    };
+    let available_formats: &[NumberFormat] =
+        if metadata.intl_number_format.is_empty() || num_format == PhoneNumberFormat::National {
+            metadata.number_format
+        } else {
+            metadata.intl_number_format
+        };
     match choose_formatting_pattern_for_number(available_formats, number) {
         None => number.to_string(),
         Some(pattern) => format_nsn_using_pattern(number, pattern, num_format, carrier_code),
@@ -237,7 +260,8 @@ pub fn format_number(numobj: &PhoneNumber, num_format: PhoneNumberFormat) -> Str
         None => return nsn,
     };
     let mut formatted_number = format_nsn(&nsn, metadata, num_format, None);
-    formatted_number = maybe_append_formatted_extension(numobj, metadata, num_format, &formatted_number);
+    formatted_number =
+        maybe_append_formatted_extension(numobj, metadata, num_format, &formatted_number);
     prefix_number_with_country_calling_code(Some(cc), num_format, &formatted_number)
 }
 
@@ -284,7 +308,8 @@ pub fn format_by_pattern(
                     }
                 }
             }
-            formatted_number = format_nsn_using_pattern(&nsn, &num_format_copy, number_format, None);
+            formatted_number =
+                format_nsn_using_pattern(&nsn, &num_format_copy, number_format, None);
         }
     }
     formatted_number =
@@ -307,8 +332,12 @@ pub fn format_national_number_with_carrier_code(
         Some(m) => m,
         None => return nsn,
     };
-    let mut formatted_number =
-        format_nsn(&nsn, metadata, PhoneNumberFormat::National, Some(carrier_code));
+    let mut formatted_number = format_nsn(
+        &nsn,
+        metadata,
+        PhoneNumberFormat::National,
+        Some(carrier_code),
+    );
     formatted_number = maybe_append_formatted_extension(
         numobj,
         metadata,
@@ -354,7 +383,9 @@ pub fn format_number_for_mobile_dialing(
     if region_calling_from == region_code {
         let is_fixed_line_or_mobile = matches!(
             numobj_type,
-            PhoneNumberType::FixedLine | PhoneNumberType::Mobile | PhoneNumberType::FixedLineOrMobile
+            PhoneNumberType::FixedLine
+                | PhoneNumberType::Mobile
+                | PhoneNumberType::FixedLineOrMobile
         );
         if region_code == "BR" && is_fixed_line_or_mobile {
             let carrier = numobj_no_ext
@@ -451,7 +482,12 @@ pub fn format_out_of_country_calling_number(
         Some(m) => m,
         None => return nsn,
     };
-    let formatted_national_number = format_nsn(&nsn, metadata_for_region, PhoneNumberFormat::International, None);
+    let formatted_national_number = format_nsn(
+        &nsn,
+        metadata_for_region,
+        PhoneNumberFormat::International,
+        None,
+    );
     let mut formatted_number = maybe_append_formatted_extension(
         numobj,
         metadata_for_region,
@@ -459,9 +495,8 @@ pub fn format_out_of_country_calling_number(
         &formatted_national_number,
     );
     if !i18n_prefix_for_formatting.is_empty() {
-        formatted_number = format!(
-            "{i18n_prefix_for_formatting} {country_code} {formatted_number}"
-        );
+        formatted_number =
+            format!("{i18n_prefix_for_formatting} {country_code} {formatted_number}");
     } else {
         formatted_number = prefix_number_with_country_calling_code(
             Some(country_code),
@@ -482,13 +517,10 @@ fn raw_input_contains_national_prefix(
         return false;
     };
     let nnn = normalize_digits_only(raw, false);
-    if nnn.starts_with(national_prefix) {
-        match crate::parse::parse(&nnn[national_prefix.len()..], Some(region_code), false) {
-            Ok(number) => is_valid_number(&number),
-            Err(_) => false,
-        }
-    } else {
-        false
+    match nnn.strip_prefix(national_prefix) {
+        Some(rest) => crate::parse::parse(rest, Some(region_code), false)
+            .is_ok_and(|number| is_valid_number(&number)),
+        None => false,
     }
 }
 
@@ -596,23 +628,18 @@ fn format_original_allow_mods(
 fn normalize_grouping_chars(number: &str) -> String {
     let mut out = String::with_capacity(number.len());
     for c in number.chars() {
-        match c.to_uppercase().next() {
-            Some(u) => {
-                if u.is_ascii_alphabetic() {
-                    out.push(u);
-                } else if u.is_ascii_digit() {
-                    out.push(u);
-                } else {
-                    match u {
-                        '-' | '\u{FF0D}' | '\u{2010}'..='\u{2015}' | '\u{2212}' => out.push('-'),
-                        '/' | '\u{FF0F}' => out.push('/'),
-                        ' ' | '\u{3000}' | '\u{2060}' => out.push(' '),
-                        '.' | '\u{FF0E}' => out.push('.'),
-                        _ => {}
-                    }
+        if let Some(u) = c.to_uppercase().next() {
+            if u.is_ascii_alphanumeric() {
+                out.push(u);
+            } else {
+                match u {
+                    '-' | '\u{FF0D}' | '\u{2010}'..='\u{2015}' | '\u{2212}' => out.push('-'),
+                    '/' | '\u{FF0F}' => out.push('/'),
+                    ' ' | '\u{3000}' | '\u{2060}' => out.push(' '),
+                    '.' | '\u{FF0E}' => out.push('.'),
+                    _ => {}
                 }
             }
-            None => {}
         }
     }
     out
@@ -661,7 +688,12 @@ pub fn format_out_of_country_keeping_alpha_chars(
         let mut new_format = *pattern;
         new_format.pattern = r"(\d+)(.*)";
         new_format.format = Some(r"\1\2");
-        return format_nsn_using_pattern(&num_raw_input, &new_format, PhoneNumberFormat::National, None);
+        return format_nsn_using_pattern(
+            &num_raw_input,
+            &new_format,
+            PhoneNumberFormat::National,
+            None,
+        );
     }
 
     let mut i18n_prefix_for_formatting = String::new();
@@ -676,7 +708,10 @@ pub fn format_out_of_country_keeping_alpha_chars(
                     .to_string();
             }
         } else {
-            i18n_prefix_for_formatting = md_from.preferred_international_prefix.unwrap_or("").to_string();
+            i18n_prefix_for_formatting = md_from
+                .preferred_international_prefix
+                .unwrap_or("")
+                .to_string();
         }
     }
 
@@ -724,12 +759,18 @@ mod tests {
 
     #[test]
     fn us_formats() {
-        assert_eq!(f("+1 650 253 0000", None, PhoneNumberFormat::E164), "+16502530000");
+        assert_eq!(
+            f("+1 650 253 0000", None, PhoneNumberFormat::E164),
+            "+16502530000"
+        );
         assert_eq!(
             f("+1 650 253 0000", None, PhoneNumberFormat::International),
             "+1 650-253-0000"
         );
-        assert_eq!(f("+1 650 253 0000", None, PhoneNumberFormat::National), "(650) 253-0000");
+        assert_eq!(
+            f("+1 650 253 0000", None, PhoneNumberFormat::National),
+            "(650) 253-0000"
+        );
         assert_eq!(
             f("+1 650 253 0000", None, PhoneNumberFormat::Rfc3966),
             "tel:+1-650-253-0000"
@@ -738,16 +779,26 @@ mod tests {
 
     #[test]
     fn gb_formats_with_national_prefix() {
-        assert_eq!(f("020 7188 6688", Some("GB"), PhoneNumberFormat::National), "020 7188 6688");
         assert_eq!(
-            f("020 7188 6688", Some("GB"), PhoneNumberFormat::International),
+            f("020 7188 6688", Some("GB"), PhoneNumberFormat::National),
+            "020 7188 6688"
+        );
+        assert_eq!(
+            f(
+                "020 7188 6688",
+                Some("GB"),
+                PhoneNumberFormat::International
+            ),
             "+44 20 7188 6688"
         );
     }
 
     #[test]
     fn de_formats() {
-        assert_eq!(f("030 123456", Some("DE"), PhoneNumberFormat::National), "030 123456");
+        assert_eq!(
+            f("030 123456", Some("DE"), PhoneNumberFormat::National),
+            "030 123456"
+        );
         assert_eq!(
             f("030 123456", Some("DE"), PhoneNumberFormat::International),
             "+49 30 123456"
@@ -757,17 +808,29 @@ mod tests {
     #[test]
     fn extensions_and_italian_zero() {
         let n = parse("1-800-FOO-BAR-1234 ext. 5678", Some("US"), true).unwrap();
-        assert_eq!(format_number(&n, PhoneNumberFormat::International), "+1 8003662271234 ext. 5678");
+        assert_eq!(
+            format_number(&n, PhoneNumberFormat::International),
+            "+1 8003662271234 ext. 5678"
+        );
         let n = parse("+3902123456789", None, true).unwrap();
-        assert_eq!(format_number(&n, PhoneNumberFormat::National), "02 1234 56789");
+        assert_eq!(
+            format_number(&n, PhoneNumberFormat::National),
+            "02 1234 56789"
+        );
         assert_eq!(format_number(&n, PhoneNumberFormat::E164), "+3902123456789");
     }
 
     #[test]
     fn out_of_country() {
         let n = parse("+1 650 253 0000", None, false).unwrap();
-        assert_eq!(format_out_of_country_calling_number(&n, "US"), "1 (650) 253-0000");
+        assert_eq!(
+            format_out_of_country_calling_number(&n, "US"),
+            "1 (650) 253-0000"
+        );
         let n2 = parse("+441123456789", None, false).unwrap();
-        assert_eq!(format_out_of_country_calling_number(&n2, "US"), "011 44 112 345 6789");
+        assert_eq!(
+            format_out_of_country_calling_number(&n2, "US"),
+            "011 44 112 345 6789"
+        );
     }
 }

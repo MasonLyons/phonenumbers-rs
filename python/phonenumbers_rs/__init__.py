@@ -19,20 +19,29 @@ except ImportError as exc:  # pragma: no cover - native module must be built
         "a prebuilt wheel."
     ) from exc
 
-__version__ = "0.1.0"
+# Set from Cargo.toml (workspace.package.version) when the extension is built.
+from ._native import __version__  # noqa: E402
 
 
-def patch() -> None:
-    """Install ``phonenumbers_rs`` as a drop-in replacement for ``phonenumbers``.
+# Upstream spells this one out in full.
+convert_alpha_characters_in_number = convert_alpha_chars_in_number  # noqa: F405
 
-    If ``phonenumbers`` is already imported, its public attributes and
-    submodules are replaced with the native implementations in place.  If it
-    has not been imported yet, a ``MetaPathFinder`` is registered so that any
-    later ``import phonenumbers`` resolves to ``phonenumbers_rs``.
+
+def patch(force: bool = False) -> None:
+    """Install ``phonenumbers_rs`` as a replacement for ``phonenumbers``.
+
+    If ``phonenumbers`` has not been imported yet, a ``MetaPathFinder`` is
+    registered so that any later ``import phonenumbers`` resolves to
+    ``phonenumbers_rs``. If the pure-Python package is already imported this
+    raises ``RuntimeError`` unless ``force=True``, in which case its public
+    attributes and submodules are replaced in place.
+
+    Only the API that phonenumbers_rs implements is available afterwards; see
+    the README for what is not supported yet (e.g. ``shortnumberinfo``).
     """
     from ._patch import apply_patch
 
-    apply_patch()
+    apply_patch(force=force)
 
 
-__all__ = [*_native_all, "patch", "__version__"]
+__all__ = [*_native_all, "convert_alpha_characters_in_number", "patch", "__version__"]

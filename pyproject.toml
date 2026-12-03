@@ -4,14 +4,56 @@ build-backend = "maturin"
 
 [project]
 name = "phonenumbers-rs"
-version = "0.1.0"
-description = "Zero-copy, SIMD-accelerated drop-in replacement for the phonenumbers library"
+# Single source of truth: workspace.package.version in Cargo.toml.
+dynamic = ["version"]
+description = "A Rust implementation of the phonenumbers library (libphonenumber), with a compatible Python API"
+readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
-classifiers = ["Programming Language :: Rust", "Programming Language :: Python :: 3"]
+license-files = ["LICENSE"]
+authors = [{ name = "Mason Lyons", email = "admin@masonlyons.net" }]
+keywords = ["phonenumbers", "libphonenumber", "phone", "telephone", "rust"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Rust",
+    "Topic :: Communications :: Telephony",
+    "Topic :: Text Processing",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["maturin>=1.5,<2", "pytest", "hypothesis"]
+
+[project.urls]
+Homepage = "https://github.com/MasonLyons/phonenumbers-rs"
+Repository = "https://github.com/MasonLyons/phonenumbers-rs"
+Issues = "https://github.com/MasonLyons/phonenumbers-rs/issues"
 
 [tool.maturin]
 manifest-path = "crates/pn-py/Cargo.toml"
 python-source = "python"
 module-name = "phonenumbers_rs._native"
 features = ["pn-py/extension-module"]
+# Keep the sdist lean: generated tables are checked in, so the vendored
+# upstream sources and test data aren't needed to build.
+exclude = [
+    { path = "vendor/**/*", format = "sdist" },
+    { path = "tests/**/*", format = "sdist" },
+    { path = "benchmarks/**/*", format = "sdist" },
+    { path = "tools/**/*", format = "sdist" },
+    # Source builds use the installer's own toolchain (>= rust-version).
+    { path = "rust-toolchain.toml", format = "sdist" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python_difftest"]

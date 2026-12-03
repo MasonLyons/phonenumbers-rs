@@ -49,15 +49,19 @@ fn get_entry(pattern: &str) -> Option<Arc<Entry>> {
     if let Some(existing) = guard.get(pattern) {
         return existing.clone();
     }
-    let entry = Regex::new(pattern).ok().and_then(|full| {
-        let dfa = DFA::new(pattern).ok()?;
-        let cache = dfa.create_cache();
-        Some(Arc::new(Entry {
-            full,
-            dfa,
-            cache: Mutex::new(cache),
-        }))
-    });
+    // `full` must only accept whole-subject matches (`re.fullmatch`); the
+    // regex crate's `$` is strict end-of-text, unlike python's.
+    let entry = Regex::new(&format!("^(?:{pattern})$"))
+        .ok()
+        .and_then(|full| {
+            let dfa = DFA::new(pattern).ok()?;
+            let cache = dfa.create_cache();
+            Some(Arc::new(Entry {
+                full,
+                dfa,
+                cache: Mutex::new(cache),
+            }))
+        });
     guard.insert(pattern.to_string(), entry.clone());
     entry
 }

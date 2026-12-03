@@ -1,0 +1,244 @@
+name: Release
+
+# Pushing a tag like v0.1.0 builds wheels + sdist, tests every artifact, then
+# publishes to PyPI and crates.io via trusted publishing (no stored tokens).
+# workflow_dispatch runs the same build and test jobs without publishing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  check-version:
+    name: Check versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # workspace.package.version is the single source of truth (the Python
+      # package version is read from it by maturin). The internal crates pin
+      # each other with "=X.Y.Z", so those pins must match too.
+      - name: Tag, workspace version and internal pins agree
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          echo "workspace version: $version"
+          bad=$(grep -E '^phonenumbers-rs(-[a-z]+)? *= *\{.*version *= *"' Cargo.toml | grep -v "version = \"=$version\"" || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Internal dependency pins do not match $version:"; echo "$bad"; exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+
+  # One abi3 wheel per platform covers CPython 3.10+.
+  wheels:
+    name: Wheel (${{ matrix.platform.name }})
+    needs: check-version
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - { name: manylinux-x86_64, runner: ubuntu-latest, target: x86_64, manylinux: "2_17" }
+          - { name: manylinux-aarch64, runner: ubuntu-24.04-arm, target: aarch64, manylinux: "2_17" }
+          - { name: musllinux-x86_64, runner: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2 }
+          - { name: musllinux-aarch64, runner: ubuntu-24.04-arm, target: aarch64, manylinux: musllinux_1_2 }
+          - { name: macos-aarch64, runner: macos-latest, target: aarch64 }
+          - { name: macos-x86_64, runner: macos-15-intel, target: x86_64 }
+          - { name: windows-x86_64, runner: windows-latest, target: x64 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Read pinned Rust toolchain
+        id: toolchain
+        shell: bash
+        run: echo "channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.platform.target }}
+          manylinux: ${{ matrix.platform.manylinux || 'auto' }}
+          rust-toolchain: ${{ steps.toolchain.outputs.channel }}
+          args: --release --out dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.platform.name }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  sdist:
+    name: Source distribution
+    needs: check-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  # Install each built wheel into a clean interpreter and run the parity suite
+  # against it. The checkout is sparse (tests/ and the vendored upstream
+  # package used as ground truth) so the repo's python/ sources can't shadow
+  # the installed wheel. 3.10 and 3.14 bracket the abi3 range.
+  test-wheels:
+    name: Test ${{ matrix.wheel }} wheel (py${{ matrix.python }})
+    needs: wheels
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { wheel: manylinux-x86_64, runner: ubuntu-latest, python: "3.10" }
+          - { wheel: manylinux-x86_64, runner: ubuntu-latest, python: "3.14" }
+          - { wheel: manylinux-aarch64, runner: ubuntu-24.04-arm, python: "3.10" }
+          - { wheel: manylinux-aarch64, runner: ubuntu-24.04-arm, python: "3.14" }
+          - { wheel: macos-aarch64, runner: macos-latest, python: "3.13" }
+          - { wheel: macos-x86_64, runner: macos-15-intel, python: "3.13" }
+          - { wheel: windows-x86_64, runner: windows-latest, python: "3.13" }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            tests
+            vendor/python-phonenumbers
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-${{ matrix.wheel }}
+          path: dist
+      - name: Install wheel
+        shell: bash
+        run: |
+          pip install pytest hypothesis
+          pip install --no-index --find-links dist --only-binary :all: phonenumbers-rs
+          python -c "import phonenumbers_rs._native as m; print(m.__file__)"
+      - run: pytest -p no:cacheprovider -q tests/python_difftest
+        env:
+          PHONES_FUZZ_EXAMPLES: "1000"
+
+  test-musllinux:
+    name: Test musllinux ${{ matrix.arch }} wheel
+    needs: wheels
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            tests
+            vendor/python-phonenumbers
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-musllinux-${{ matrix.arch }}
+          path: dist
+      # JavaScript actions don't run inside Alpine containers on arm64, so the
+      # tests run under plain `docker run` instead of a job container.
+      - name: Install wheel and run tests in Alpine
+        run: |
+          docker run --rm -v "$PWD:/io" -w /io -e PHONES_FUZZ_EXAMPLES=1000 \
+            -e PIP_DISABLE_PIP_VERSION_CHECK=1 -e PIP_ROOT_USER_ACTION=ignore \
+            python:3.13-alpine sh -euxc '
+              pip install pytest hypothesis
+              pip install --no-index --find-links dist --only-binary :all: phonenumbers-rs
+              python -c "import phonenumbers_rs._native as m; print(m.__file__)"
+              pytest -p no:cacheprovider -q tests/python_difftest
+            '
+
+  test-sdist:
+    name: Test sdist build
+    needs: sdist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            tests
+            vendor/python-phonenumbers
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdist
+          path: dist
+      # Building from the sdist alone proves it contains everything the build
+      # needs (Cargo.lock, all three crates, python/ sources).
+      - name: Build and install from sdist
+        run: |
+          pip install pytest hypothesis
+          pip install dist/*.tar.gz
+          python -c "import phonenumbers_rs._native as m; print(m.__file__)"
+      - run: pytest -p no:cacheprovider -q tests/python_difftest
+        env:
+          PHONES_FUZZ_EXAMPLES: "1000"
+
+  test-crates:
+    name: Package crates
+    needs: check-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo package -p phonenumbers-rs-simd -p phonenumbers-rs-metadata -p phonenumbers-rs
+
+  publish-pypi:
+    name: Publish to PyPI
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test-wheels, test-musllinux, test-sdist, test-crates]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/phonenumbers-rs/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: ls -l dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  # crates.io trusted publishing only works for crates that already exist, so
+  # the very first release of each crate is published by hand (see README).
+  publish-crates:
+    name: Publish to crates.io
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test-wheels, test-musllinux, test-sdist, test-crates]
+    runs-on: ubuntu-latest
+    environment:
+      name: crates-io
+      url: https://crates.io/crates/phonenumbers-rs
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      # Dependency order: simd <- metadata <- core.
+      - name: Publish
+        run: |
+          cargo publish -p phonenumbers-rs-simd
+          cargo publish -p phonenumbers-rs-metadata
+          cargo publish -p phonenumbers-rs
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}

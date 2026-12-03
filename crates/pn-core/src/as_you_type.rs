@@ -1,7 +1,7 @@
 //! As-you-type number formatting — faithful port of
 //! `phonenumbers.asyoutypeformatter`.
 
-use pn_metadata::structs::{NumberDesc, NumberFormat, RegionMetadata};
+use phonenumbers_rs_metadata::structs::{NumberDesc, NumberFormat, RegionMetadata};
 
 use crate::engine;
 use crate::normalize::normalize_diallable_chars_only;
@@ -61,13 +61,11 @@ static EMPTY_METADATA: RegionMetadata = RegionMetadata {
 fn get_metadata_for_region(region_code: &str) -> &'static RegionMetadata {
     let country_calling_code = crate::validation::country_code_for_region(region_code);
     let main_country = region_code_for_country_code(country_calling_code);
-    pn_metadata::region_for(main_country).unwrap_or(&EMPTY_METADATA)
+    phonenumbers_rs_metadata::region_for(main_country).unwrap_or(&EMPTY_METADATA)
 }
 
 fn eligible_format_pattern() -> String {
-    format!(
-        "[{VALID_PUNCTUATION}]*\\\\1[{VALID_PUNCTUATION}]*(\\\\\\d[{VALID_PUNCTUATION}]*)*"
-    )
+    format!("[{VALID_PUNCTUATION}]*\\\\1[{VALID_PUNCTUATION}]*(\\\\\\d[{VALID_PUNCTUATION}]*)*")
 }
 
 fn national_prefix_separators_found(rule: &str) -> bool {
@@ -212,31 +210,27 @@ impl AsYouTypeFormatter {
     fn get_available_formats(&mut self, leading_digits: &str) {
         let is_international_number =
             self.is_complete_number && self.extracted_national_prefix.is_empty();
-        let format_list: &'static [NumberFormat] = if is_international_number
-            && !self.current_metadata.intl_number_format.is_empty()
-        {
-            self.current_metadata.intl_number_format
-        } else {
-            self.current_metadata.number_format
-        };
+        let format_list: &'static [NumberFormat] =
+            if is_international_number && !self.current_metadata.intl_number_format.is_empty() {
+                self.current_metadata.intl_number_format
+            } else {
+                self.current_metadata.number_format
+            };
         let eligible = eligible_format_pattern();
         let had_national_prefix = !self.extracted_national_prefix.is_empty();
         for this_format in format_list {
-            let first_group_only =
-                crate::format::formatting_rule_has_first_group_only(
-                    this_format.national_prefix_formatting_rule,
-                );
-            if had_national_prefix
+            let first_group_only = crate::format::formatting_rule_has_first_group_only(
+                this_format.national_prefix_formatting_rule,
+            );
+            let skip_with_prefix = had_national_prefix
                 && first_group_only
                 && !this_format.national_prefix_optional_when_formatting
-                && this_format.domestic_carrier_code_formatting_rule.is_none()
-            {
-                continue;
-            } else if !had_national_prefix
+                && this_format.domestic_carrier_code_formatting_rule.is_none();
+            let skip_without_prefix = !had_national_prefix
                 && !self.is_complete_number
                 && !first_group_only
-                && !this_format.national_prefix_optional_when_formatting
-            {
+                && !this_format.national_prefix_optional_when_formatting;
+            if skip_with_prefix || skip_without_prefix {
                 continue;
             }
             let fmt = this_format.format.unwrap_or("");
@@ -258,9 +252,9 @@ impl AsYouTypeFormatter {
                 // Keep everything that isn't restricted by leading digits.
                 continue;
             }
-            let last = index_of_leading_digits_pattern.min(
-                num_format.leading_digits_pattern.len() as i64 - 1,
-            ) as usize;
+            let last = index_of_leading_digits_pattern
+                .min(num_format.leading_digits_pattern.len() as i64 - 1)
+                as usize;
             let pattern = num_format.leading_digits_pattern[last];
             if engine::match_here(pattern, leading_digits, false).is_none() {
                 ii -= 1;
@@ -273,8 +267,7 @@ impl AsYouTypeFormatter {
         let number_pattern = num_format.pattern;
         let number_format_str = num_format.format.unwrap_or("");
         self.formatting_template.clear();
-        let temp_template =
-            self.get_formatting_template(number_pattern, number_format_str);
+        let temp_template = self.get_formatting_template(number_pattern, number_format_str);
         if !temp_template.is_empty() {
             self.formatting_template = temp_template;
             return true;
@@ -293,9 +286,8 @@ impl AsYouTypeFormatter {
         if a_phone_number.chars().count() < self.national_number.chars().count() {
             return String::new();
         }
-        let template =
-            engine::sub(number_pattern, number_format, a_phone_number, false, None)
-                .unwrap_or_default();
+        let template = engine::sub(number_pattern, number_format, a_phone_number, false, None)
+            .unwrap_or_default();
         // Replace each digit with the placeholder character.
         template.replace('9', &DIGIT_PLACEHOLDER.to_string())
     }
@@ -349,8 +341,10 @@ impl AsYouTypeFormatter {
             if self.attempt_to_extract_ccc() {
                 self.is_expecting_country_calling_code = false;
             }
-            self.current_output =
-                format!("{}{}", self.prefix_before_national_number, self.national_number);
+            self.current_output = format!(
+                "{}{}",
+                self.prefix_before_national_number, self.national_number
+            );
             return self.current_output.clone();
         }
 
@@ -369,14 +363,14 @@ impl AsYouTypeFormatter {
             }
             if self.able_to_format {
                 self.current_output = self.append_national_number(&temp_national_number);
-                return self.current_output.clone();
+                self.current_output.clone()
             } else {
                 self.current_output = self.accrued_input.clone();
-                return self.current_output.clone();
+                self.current_output.clone()
             }
         } else {
             self.current_output = self.attempt_to_choose_formatting_pattern();
-            return self.current_output.clone();
+            self.current_output.clone()
         }
     }
 
@@ -412,7 +406,11 @@ impl AsYouTypeFormatter {
     fn is_digit_or_leading_plus_sign(&self, next_char: char) -> bool {
         py_isdigit(next_char)
             || (self.accrued_input.chars().count() == 1
-                && engine::fullmatch(crate::parse::PLUS_CHARS_PATTERN, &next_char.to_string(), false))
+                && engine::fullmatch(
+                    crate::parse::PLUS_CHARS_PATTERN,
+                    &next_char.to_string(),
+                    false,
+                ))
     }
 
     fn attempt_to_format_accrued_digits(&mut self) -> String {
@@ -468,11 +466,15 @@ impl AsYouTypeFormatter {
     fn append_national_number(&self, national_number: &str) -> String {
         if self.should_add_space_after_national_prefix
             && !self.prefix_before_national_number.is_empty()
-            && !self.prefix_before_national_number.ends_with(SEPARATOR_BEFORE_NATIONAL_NUMBER)
+            && !self
+                .prefix_before_national_number
+                .ends_with(SEPARATOR_BEFORE_NATIONAL_NUMBER)
         {
             format!(
                 "{}{}{}",
-                self.prefix_before_national_number, SEPARATOR_BEFORE_NATIONAL_NUMBER, national_number
+                self.prefix_before_national_number,
+                SEPARATOR_BEFORE_NATIONAL_NUMBER,
+                national_number
             )
         } else {
             format!("{}{}", self.prefix_before_national_number, national_number)
@@ -552,7 +554,9 @@ impl AsYouTypeFormatter {
             "\\+|{}",
             self.current_metadata.international_prefix.unwrap_or("")
         );
-        if let Some(m) = engine::match_here(&idd_pattern, &self.accrued_input_without_formatting, false) {
+        if let Some(m) =
+            engine::match_here(&idd_pattern, &self.accrued_input_without_formatting, false)
+        {
             self.is_complete_number = true;
             let start = m.end;
             self.national_number = self.accrued_input_without_formatting[start..].to_string();
@@ -622,7 +626,8 @@ impl AsYouTypeFormatter {
             let mut new_template = String::with_capacity(self.formatting_template.len());
             new_template.push_str(&self.formatting_template[..byte_idx]);
             new_template.push(next_char);
-            new_template.push_str(&self.formatting_template[byte_idx + DIGIT_PLACEHOLDER.len_utf8()..]);
+            new_template
+                .push_str(&self.formatting_template[byte_idx + DIGIT_PLACEHOLDER.len_utf8()..]);
             self.formatting_template = new_template;
             self.last_match_position = char_idx;
             let end_byte = cp_to_byte(&self.formatting_template, char_idx + 1);
@@ -669,8 +674,16 @@ mod tests {
         assert_eq!(
             outs,
             vec![
-                "6", "65", "650", "650-2", "650-25", "650-253", "650-2530", "(650) 253-00",
-                "(650) 253-000", "(650) 253-0000"
+                "6",
+                "65",
+                "650",
+                "650-2",
+                "650-25",
+                "650-253",
+                "650-2530",
+                "(650) 253-00",
+                "(650) 253-000",
+                "(650) 253-0000"
             ]
         );
     }

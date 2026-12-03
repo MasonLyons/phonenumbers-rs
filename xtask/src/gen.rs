@@ -21,9 +21,7 @@ pub fn rs_str(s: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => {
-                out.push_str(&format!("\\u{{{:x}}}", c as u32))
-            }
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{{{:x}}}", c as u32)),
             c => out.push(c),
         }
     }
@@ -68,8 +66,12 @@ impl Interner {
     }
 
     fn intern_lut(&mut self, pattern: Option<&str>, example: &str) -> String {
-        let Some(pattern) = pattern else { return "None".into() };
-        let Some(lut) = build_digit_lut(pattern) else { return "None".into() };
+        let Some(pattern) = pattern else {
+            return "None".into();
+        };
+        let Some(lut) = build_digit_lut(pattern) else {
+            return "None".into();
+        };
         {
             let DigitLutData { depth, masks } = &lut;
             let key = masks.clone();
@@ -113,8 +115,11 @@ impl Interner {
         self.desc_count += 1;
         self.desc_ids.insert(key, id);
         let lens: Vec<String> = d.possible_length.iter().map(|v| v.to_string()).collect();
-        let lls: Vec<String> =
-            d.possible_length_local_only.iter().map(|v| v.to_string()).collect();
+        let lls: Vec<String> = d
+            .possible_length_local_only
+            .iter()
+            .map(|v| v.to_string())
+            .collect();
         self.body.push_str(&format!(
             "static DESC{id}: crate::structs::NumberDesc = crate::structs::NumberDesc {{\n    national_number_pattern: {},\n    example_number: {},\n    possible_length: &[{}],\n    possible_length_local_only: &[{}],\n    pattern_lut: {lut},\n}};\n",
             rs_opt_str(&d.national_number_pattern),
@@ -135,8 +140,7 @@ impl Interner {
             let id = self.fmt_count;
             self.fmt_count += 1;
             self.fmt_ids.insert(key, id);
-            let ldp: Vec<String> =
-                f.leading_digits_pattern.iter().map(|s| rs_str(s)).collect();
+            let ldp: Vec<String> = f.leading_digits_pattern.iter().map(|s| rs_str(s)).collect();
             self.body.push_str(&format!(
                 "static FMT{id}: crate::structs::NumberFormat = crate::structs::NumberFormat {{\n    pattern: {},\n    format: {},\n    leading_digits_pattern: &[{}],\n    national_prefix_formatting_rule: {},\n    national_prefix_optional_when_formatting: {},\n    domestic_carrier_code_formatting_rule: {},\n}};\n",
                 rs_str(&f.pattern),
@@ -286,7 +290,9 @@ pub fn gen_regions_module(
 /// `001` metadata by, e.g., "800").
 pub fn region_key(r: &RegionMetadata) -> String {
     if r.id == "001" {
-        r.country_code.map(|cc| cc.to_string()).unwrap_or_else(|| r.id.clone())
+        r.country_code
+            .map(|cc| cc.to_string())
+            .unwrap_or_else(|| r.id.clone())
     } else {
         r.id.clone()
     }

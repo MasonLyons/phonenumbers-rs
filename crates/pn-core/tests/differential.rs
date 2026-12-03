@@ -9,17 +9,17 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use pn_core::format::{
+use phonenumbers_rs::format::{
     format_in_original_format, format_national_number_with_carrier_code,
     format_national_number_with_preferred_carrier_code, format_number,
     format_number_for_mobile_dialing, format_out_of_country_calling_number,
     format_out_of_country_keeping_alpha_chars, PhoneNumberFormat,
 };
-use pn_core::parse;
-use pn_core::validation::{
+use phonenumbers_rs::parse;
+use phonenumbers_rs::validation::{
     is_possible_number_with_reason, is_valid_number, number_type, region_code_for_number,
 };
-use pn_core::CountryCodeSource;
+use phonenumbers_rs::CountryCodeSource;
 
 type V = serde_json::Value;
 
@@ -122,10 +122,8 @@ fn differential_parse_vectors() {
                 Ok(n) => mismatch = Some(format!("python errored {}, rust parsed {n:?}", err)),
                 Err(e) => {
                     if e.error_type as u8 != err.as_u64().unwrap() as u8 {
-                        mismatch = Some(format!(
-                            "error type python={} rust={:?}",
-                            err, e.error_type
-                        ));
+                        mismatch =
+                            Some(format!("error type python={} rust={:?}", err, e.error_type));
                     }
                 }
             }
@@ -138,18 +136,42 @@ fn differential_parse_vectors() {
                     expect.insert("cc", opt_u64(out, "cc"));
                     expect.insert("natl", opt_u64(out, "natl"));
                     if n.country_code != opt_u64(out, "cc").map(|v| v as u32) {
-                        mismatch = Some(format!("cc rust={:?} py={:?}", n.country_code, opt_u64(out, "cc")));
+                        mismatch = Some(format!(
+                            "cc rust={:?} py={:?}",
+                            n.country_code,
+                            opt_u64(out, "cc")
+                        ));
                     } else if n.national_number != opt_u64(out, "natl") {
-                        mismatch = Some(format!("natl rust={:?} py={:?}", n.national_number, opt_u64(out, "natl")));
+                        mismatch = Some(format!(
+                            "natl rust={:?} py={:?}",
+                            n.national_number,
+                            opt_u64(out, "natl")
+                        ));
                     } else if n.extension.as_deref() != opt_str(out, "ext") {
-                        mismatch = Some(format!("ext rust={:?} py={:?}", n.extension, opt_str(out, "ext")));
+                        mismatch = Some(format!(
+                            "ext rust={:?} py={:?}",
+                            n.extension,
+                            opt_str(out, "ext")
+                        ));
                     } else if n.italian_leading_zero != out.get("ilz").and_then(|x| x.as_bool()) {
-                        mismatch = Some(format!("ilz rust={:?} py={:?}", n.italian_leading_zero, out["ilz"]));
+                        mismatch = Some(format!(
+                            "ilz rust={:?} py={:?}",
+                            n.italian_leading_zero, out["ilz"]
+                        ));
                     } else if n.number_of_leading_zeros != opt_u64(out, "nlz").map(|v| v as u32) {
-                        mismatch = Some(format!("nlz rust={:?} py={:?}", n.number_of_leading_zeros, opt_u64(out, "nlz")));
+                        mismatch = Some(format!(
+                            "nlz rust={:?} py={:?}",
+                            n.number_of_leading_zeros,
+                            opt_u64(out, "nlz")
+                        ));
                     } else if n.raw_input.as_deref() != opt_str(out, "raw") {
-                        mismatch = Some(format!("raw rust={:?} py={:?}", n.raw_input, opt_str(out, "raw")));
-                    } else if n.country_code_source.as_int() as u64 != out["src"].as_u64().unwrap() {
+                        mismatch = Some(format!(
+                            "raw rust={:?} py={:?}",
+                            n.raw_input,
+                            opt_str(out, "raw")
+                        ));
+                    } else if n.country_code_source.as_int() as u64 != out["src"].as_u64().unwrap()
+                    {
                         mismatch = Some(format!(
                             "src rust={:?} py={}",
                             n.country_code_source, out["src"]
@@ -170,14 +192,22 @@ fn differential_parse_vectors() {
             }
         }
         if let Some(msg) = mismatch {
-            failures.push(format!("line {}: num={num:?} region={region:?}: {msg}", lineno + 1));
+            failures.push(format!(
+                "line {}: num={num:?} region={region:?}: {msg}",
+                lineno + 1
+            ));
         }
         checked += 1;
     }
 
     assert!(checked > 2000, "only {checked} parse vectors checked");
     if !failures.is_empty() {
-        let head = failures.iter().take(25).cloned().collect::<Vec<_>>().join("\n");
+        let head = failures
+            .iter()
+            .take(25)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n");
         panic!(
             "{} differential parse mismatches (of {checked}):\n{head}",
             failures.len()
@@ -193,20 +223,45 @@ fn check_fmt(rec: &V) -> Option<String> {
         Err(e) => return Some(format!("rust parse failed: {e}")),
     };
     let out = &rec["out"];
-    let mut cmp: Vec<(String, String)> = Vec::new();
-    cmp.push(("e164".into(), format_number(&n, PhoneNumberFormat::E164)));
-    cmp.push(("intl".into(), format_number(&n, PhoneNumberFormat::International)));
-    cmp.push(("natl".into(), format_number(&n, PhoneNumberFormat::National)));
-    cmp.push(("rfc".into(), format_number(&n, PhoneNumberFormat::Rfc3966)));
-    cmp.push(("carrier".into(), format_national_number_with_carrier_code(&n, "123")));
-    cmp.push(("prefcarrier".into(), format_national_number_with_preferred_carrier_code(&n, "456")));
-    cmp.push(("orig:US".into(), format_in_original_format(&n, "US")));
-    cmp.push(("orig:GB".into(), format_in_original_format(&n, "GB")));
+    let mut cmp: Vec<(String, String)> = vec![
+        ("e164".into(), format_number(&n, PhoneNumberFormat::E164)),
+        (
+            "intl".into(),
+            format_number(&n, PhoneNumberFormat::International),
+        ),
+        (
+            "natl".into(),
+            format_number(&n, PhoneNumberFormat::National),
+        ),
+        ("rfc".into(), format_number(&n, PhoneNumberFormat::Rfc3966)),
+        (
+            "carrier".into(),
+            format_national_number_with_carrier_code(&n, "123"),
+        ),
+        (
+            "prefcarrier".into(),
+            format_national_number_with_preferred_carrier_code(&n, "456"),
+        ),
+        ("orig:US".into(), format_in_original_format(&n, "US")),
+        ("orig:GB".into(), format_in_original_format(&n, "GB")),
+    ];
     for r in ["US", "GB", "DE", "NZ", "MX", "BR", "JP", "FR", "ZZ", "001"] {
-        cmp.push((format!("ooc:{r}"), format_out_of_country_calling_number(&n, r)));
-        cmp.push((format!("ooca:{r}"), format_out_of_country_keeping_alpha_chars(&n, r)));
-        cmp.push((format!("md:{r}"), format_number_for_mobile_dialing(&n, r, true)));
-        cmp.push((format!("mdx:{r}"), format_number_for_mobile_dialing(&n, r, false)));
+        cmp.push((
+            format!("ooc:{r}"),
+            format_out_of_country_calling_number(&n, r),
+        ));
+        cmp.push((
+            format!("ooca:{r}"),
+            format_out_of_country_keeping_alpha_chars(&n, r),
+        ));
+        cmp.push((
+            format!("md:{r}"),
+            format_number_for_mobile_dialing(&n, r, true),
+        ));
+        cmp.push((
+            format!("mdx:{r}"),
+            format_number_for_mobile_dialing(&n, r, false),
+        ));
     }
     for (key, got) in cmp {
         let expected = out[&key].as_str().unwrap_or("<missing>");
@@ -234,8 +289,8 @@ fn check_fmt(rec: &V) -> Option<String> {
 }
 
 fn check_find(rec: &V) -> Option<String> {
-    use pn_core::format::PhoneNumberFormat;
-    use pn_core::matcher::{find_numbers, Leniency};
+    use phonenumbers_rs::format::PhoneNumberFormat;
+    use phonenumbers_rs::matcher::{find_numbers, Leniency};
     let text = rec["text"].as_str().unwrap();
     let region = rec.get("region").and_then(|r| r.as_str());
     let leniency = match rec["leniency"].as_str().unwrap() {
@@ -286,7 +341,7 @@ fn check_find(rec: &V) -> Option<String> {
 }
 
 fn check_geo(rec: &V) -> Option<String> {
-    use pn_core::geodata::{
+    use phonenumbers_rs::geodata::{
         carrier_name_for_number, carrier_safe_display_name, country_name_for_number,
         description_for_number, description_for_valid_number, time_zones_for_number,
     };
@@ -299,15 +354,27 @@ fn check_geo(rec: &V) -> Option<String> {
     let out = &rec["out"];
     let mut cmp: Vec<(String, String)> = Vec::new();
     for lang in ["en", "fr", "ja", "zh"] {
-        cmp.push((format!("desc:{lang}"), description_for_number(&n, lang, None, None)));
-        cmp.push((format!("cname:{lang}"), country_name_for_number(&n, lang, None, None)));
+        cmp.push((
+            format!("desc:{lang}"),
+            description_for_number(&n, lang, None, None),
+        ));
+        cmp.push((
+            format!("cname:{lang}"),
+            country_name_for_number(&n, lang, None, None),
+        ));
     }
     cmp.push((
         "desc_us:en".into(),
         description_for_valid_number(&n, "en", None, Some("US")),
     ));
-    cmp.push(("carrier:en".into(), carrier_name_for_number(&n, "en", None, None)));
-    cmp.push(("safe:en".into(), carrier_safe_display_name(&n, "en", None, None)));
+    cmp.push((
+        "carrier:en".into(),
+        carrier_name_for_number(&n, "en", None, None),
+    ));
+    cmp.push((
+        "safe:en".into(),
+        carrier_safe_display_name(&n, "en", None, None),
+    ));
     cmp.push(("tz".into(), time_zones_for_number(&n).join(",")));
     for (key, got) in cmp {
         let expected = out[&key].as_str().unwrap_or("<missing>");
@@ -319,7 +386,7 @@ fn check_geo(rec: &V) -> Option<String> {
 }
 
 fn check_aytf(rec: &V) -> Option<String> {
-    use pn_core::as_you_type::AsYouTypeFormatter;
+    use phonenumbers_rs::as_you_type::AsYouTypeFormatter;
     let seq = rec["seq"].as_str().unwrap();
     let region = rec.get("region").and_then(|r| r.as_str()).unwrap_or("US");
     let remember_at = rec["remember_at"].as_i64().unwrap() as usize;
@@ -329,9 +396,7 @@ fn check_aytf(rec: &V) -> Option<String> {
         let got = f.input_digit(c, i == remember_at);
         let expected = outs[i].as_str().unwrap();
         if got != expected {
-            return Some(format!(
-                "digit #{i} {c:?}: rust={got:?} py={expected:?}"
-            ));
+            return Some(format!("digit #{i} {c:?}: rust={got:?} py={expected:?}"));
         }
     }
     let pos = f.get_remembered_position();

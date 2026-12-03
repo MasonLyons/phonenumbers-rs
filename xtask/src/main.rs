@@ -98,7 +98,9 @@ fn run() -> Result<(), String> {
     let vendor = root.join("vendor");
     let generated = root.join("crates/pn-metadata/src/generated");
 
-    let cmd = std::env::args().nth(1).unwrap_or_else(|| "sync-metadata".into());
+    let cmd = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "sync-metadata".into());
     match cmd.as_str() {
         "sync-metadata" => {
             let arts = generate(&vendor)?;
@@ -126,7 +128,10 @@ fn run() -> Result<(), String> {
                 println!("generated metadata is up to date");
                 Ok(())
             } else {
-                Err(format!("generated metadata out of date: {}", stale.join(", ")))
+                Err(format!(
+                    "generated metadata out of date: {}",
+                    stale.join(", ")
+                ))
             }
         }
         "dump-metadata" => {
@@ -138,17 +143,30 @@ fn run() -> Result<(), String> {
                 }
             };
             let lib = vendor.join("libphonenumber");
-            let main = xml::parse_metadata_file(&read(&lib.join("PhoneNumberMetadata.xml"))?, false, false)?;
-            let testing =
-                xml::parse_metadata_file(&read(&lib.join("PhoneNumberMetadataForTesting.xml"))?, false, false)?;
-            let short = xml::parse_metadata_file(&read(&lib.join("ShortNumberMetadata.xml"))?, true, false)?;
+            let main = xml::parse_metadata_file(
+                &read(&lib.join("PhoneNumberMetadata.xml"))?,
+                false,
+                false,
+            )?;
+            let testing = xml::parse_metadata_file(
+                &read(&lib.join("PhoneNumberMetadataForTesting.xml"))?,
+                false,
+                false,
+            )?;
+            let short = xml::parse_metadata_file(
+                &read(&lib.join("ShortNumberMetadata.xml"))?,
+                true,
+                false,
+            )?;
             let alt = xml::parse_alt_formats(&read(&lib.join("PhoneNumberAlternateFormats.xml"))?)?;
             dump::dump_all(&out, &main, &testing, &short, &alt)?;
             geo::dump_geo_json(&vendor, &out)?;
             println!("wrote dumps to {}", out.display());
             Ok(())
         }
-        other => Err(format!("unknown command {other:?} (sync-metadata | verify-metadata | dump-metadata)")),
+        other => Err(format!(
+            "unknown command {other:?} (sync-metadata | verify-metadata | dump-metadata)"
+        )),
     }
 }
 

@@ -2,7 +2,7 @@
 //! `phonenumbers.phonemetadata` + `phonenumberutil` that revolve around
 //! looking up metadata and testing number lengths.
 
-use pn_metadata::structs::{NumberDesc, RegionMetadata};
+use phonenumbers_rs_metadata::structs::{NumberDesc, RegionMetadata};
 
 pub const UNKNOWN_REGION: &str = "ZZ";
 pub const REGION_CODE_FOR_NON_GEO_ENTITY: &str = "001";
@@ -14,12 +14,12 @@ pub fn metadata_for_region(region_code: &str) -> Option<&'static RegionMetadata>
     if region_code == REGION_CODE_FOR_NON_GEO_ENTITY || region_code.is_empty() {
         return None;
     }
-    pn_metadata::region_for(region_code)
+    phonenumbers_rs_metadata::region_for(region_code)
 }
 
 /// python `metadata_for_nongeo_region(country_calling_code)`.
 pub fn metadata_for_nongeo_region(country_calling_code: u32) -> Option<&'static RegionMetadata> {
-    pn_metadata::region_for(&country_calling_code.to_string())
+    phonenumbers_rs_metadata::region_for(&country_calling_code.to_string())
 }
 
 /// python `PhoneMetadata.metadata_for_region_or_calling_code`.
@@ -36,8 +36,10 @@ pub fn metadata_for_region_or_calling_code(
 
 /// python `region_codes_for_country_code`: tuple order matters (first entry
 /// is the main region).
-pub fn region_codes_for_country_code(country_code: u32) -> &'static [pn_metadata::structs::CountryCodeEntry] {
-    pn_metadata::regions_by_country_code(country_code)
+pub fn region_codes_for_country_code(
+    country_code: u32,
+) -> &'static [phonenumbers_rs_metadata::structs::CountryCodeEntry] {
+    phonenumbers_rs_metadata::regions_by_country_code(country_code)
 }
 
 /// python `region_code_for_country_code`.
@@ -50,7 +52,7 @@ pub fn region_code_for_country_code(country_code: u32) -> &'static str {
 
 /// python `_is_valid_region_code`.
 pub fn is_valid_region_code(region_code: &str) -> bool {
-    pn_metadata::supported_regions().contains(&region_code)
+    phonenumbers_rs_metadata::supported_regions().contains(&region_code)
 }
 
 /// python `ValidationResult`.
@@ -101,7 +103,8 @@ pub fn number_desc_by_type(
         // python `_number_desc_by_type`: UNKNOWN maps to the general desc.
         return Some(metadata.general_desc);
     }
-    let desc = match num_type {
+
+    match num_type {
         PhoneNumberType::FixedLine => metadata.fixed_line,
         PhoneNumberType::Mobile => metadata.mobile,
         PhoneNumberType::FixedLineOrMobile => {
@@ -119,8 +122,7 @@ pub fn number_desc_by_type(
         PhoneNumberType::Voicemail => metadata.voicemail,
         PhoneNumberType::NoMatch => metadata.no_international_dialling,
         _ => None,
-    };
-    desc
+    }
 }
 
 /// python `_test_number_length`.
@@ -163,11 +165,13 @@ pub fn test_number_length_opt(
     }
 
     if num_type == PhoneNumberType::FixedLineOrMobile {
-        if !desc_has_possible_number_data(number_desc_by_type(
-            metadata,
-            PhoneNumberType::FixedLine,
-        )) {
-            return test_number_length_opt(national_number, Some(metadata), PhoneNumberType::Mobile);
+        if !desc_has_possible_number_data(number_desc_by_type(metadata, PhoneNumberType::FixedLine))
+        {
+            return test_number_length_opt(
+                national_number,
+                Some(metadata),
+                PhoneNumberType::Mobile,
+            );
         } else {
             let mobile_desc = number_desc_by_type(metadata, PhoneNumberType::Mobile);
             if desc_has_possible_number_data(mobile_desc) {

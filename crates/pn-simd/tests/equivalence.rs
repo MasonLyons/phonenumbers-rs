@@ -1,8 +1,8 @@
 //! Differential equivalence tests: every dispatched (SIMD) kernel must
 //! agree with its exact scalar reference on arbitrary inputs.
 
-use pn_simd::reference;
-use pn_simd::{
+use phonenumbers_rs_simd::reference;
+use phonenumbers_rs_simd::{
     all_ascii_digits, ascii_digits_to_u64, count_digits, digit_runs, extract_digits, lut_accepts,
 };
 use proptest::prelude::*;
@@ -14,7 +14,7 @@ fn digit_bytes_strategy<'a>() -> impl Strategy<Value = Vec<u8>> + 'a {
                 // Bias towards real digits and their boundaries ('/' ':' etc).
                 match b % 8 {
                     0 => b'0' + b % 10,
-                    1 => b'/' ,
+                    1 => b'/',
                     2 => b':',
                     3 => b'9',
                     _ => b,
@@ -105,11 +105,17 @@ proptest! {
 
 #[test]
 fn fold8_known_values() {
-    assert_eq!(pn_simd::reference::fold_u64(b"12345678"), 12345678);
-    assert_eq!(pn_simd::reference::fold_u64(b"00000000"), 0);
-    assert_eq!(pn_simd::reference::fold_u64(b"99999999"), 99999999);
     assert_eq!(
-        pn_simd::reference::fold_u64(b"1234567890123456789"),
+        phonenumbers_rs_simd::reference::fold_u64(b"12345678"),
+        12345678
+    );
+    assert_eq!(phonenumbers_rs_simd::reference::fold_u64(b"00000000"), 0);
+    assert_eq!(
+        phonenumbers_rs_simd::reference::fold_u64(b"99999999"),
+        99999999
+    );
+    assert_eq!(
+        phonenumbers_rs_simd::reference::fold_u64(b"1234567890123456789"),
         1234567890123456789
     );
     assert_eq!(
@@ -147,7 +153,7 @@ fn lut_deep_deterministic() {
     // position; exercises the AVX2 multi-lane path deterministically (this
     // catches shift-direction bugs proptests can mask with random data).
     let mut masks = vec![0u16; 16];
-    let good: Vec<u8> = (0..16u8).map(|k| (k % 10)).collect();
+    let good: Vec<u8> = (0..16u8).map(|k| k % 10).collect();
     for (k, m) in masks.iter_mut().enumerate() {
         *m = 1 << good[k];
     }
@@ -159,7 +165,9 @@ fn lut_deep_deterministic() {
         assert!(!lut_accepts(&masks, &bad), "position {bad_pos} must reject");
     }
     // Mixed-density rows (multiple bits per row).
-    let masks2: Vec<u16> = vec![0x000E, 0x03F0, 0x0C03, 0x5555, 0xAAAA, 0x0001, 0xFF00, 0x0F0F, 0xF0F0, 0x00C0];
+    let masks2: Vec<u16> = vec![
+        0x000E, 0x03F0, 0x0C03, 0x5555, 0xAAAA, 0x0001, 0xFF00, 0x0F0F, 0xF0F0, 0x00C0,
+    ];
     let d_ok: Vec<u8> = vec![1, 5, 0, 4, 5, 0, 9, 3, 7, 7];
     assert!(lut_accepts(&masks2, &d_ok));
     let mut d_bad = d_ok.clone();

@@ -3,19 +3,14 @@
 //! `phonenumbers.phonenumberutil.NumberParseException`.
 
 /// Where the country calling code of a parsed number came from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum CountryCodeSource {
+    #[default]
     Unspecified = 0,
     FromNumberWithPlusSign = 1,
     FromNumberWithIdd = 5,
     FromNumberWithoutPlusSign = 10,
     FromDefaultCountry = 20,
-}
-
-impl Default for CountryCodeSource {
-    fn default() -> Self {
-        Self::Unspecified
-    }
 }
 
 impl CountryCodeSource {
@@ -91,7 +86,10 @@ pub struct NumberParseException {
 
 impl NumberParseException {
     pub fn new(error_type: ErrorType, msg: impl Into<String>) -> Self {
-        Self { error_type, msg: msg.into() }
+        Self {
+            error_type,
+            msg: msg.into(),
+        }
     }
 }
 

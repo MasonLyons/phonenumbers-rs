@@ -13,6 +13,7 @@ See :func:`apply_patch`.  Two strategies are combined:
 
 from __future__ import annotations
 
+import importlib
 import sys
 from importlib.abc import Loader, MetaPathFinder
 from importlib.machinery import ModuleSpec
@@ -24,18 +25,38 @@ import phonenumbers_rs
 _PHONENUMBERS = "phonenumbers"
 _RS = "phonenumbers_rs"
 
-# Submodules that django-phonenumber-field / pydantic / user code import from
-# ``phonenumbers`` directly and that we provide natively.
+# Submodules that phonenumbers_rs provides as real modules.
 _SUBMODULES: tuple[str, ...] = (
     "geocoder",
     "carrier",
     "timezone",
-    "shortnumberinfo",
+)
+
+# Upstream implementation modules whose public names are all re-exported at
+# the package top level; ``from phonenumbers.phonenumberutil import parse``
+# resolves against phonenumbers_rs itself.
+_ROOT_ALIASES: tuple[str, ...] = (
+    "phonenumberutil",
+    "phonenumber",
+    "asyoutypeformatter",
+    "phonenumbermatcher",
 )
 
 
+def _target_for(fullname: str) -> Optional[str]:
+    """phonenumbers_rs module that should back ``fullname``, if any."""
+    if fullname == _PHONENUMBERS:
+        return _RS
+    sub = fullname[len(_PHONENUMBERS) + 1 :]
+    if sub in _SUBMODULES:
+        return f"{_RS}.{sub}"
+    if sub in _ROOT_ALIASES:
+        return _RS
+    return None
+
+
 class _RsFinder(MetaPathFinder):
-    """Resolve ``phonenumbers`` and submodules to ``phonenumbers_rs``."""
+    """Resolve ``phonenumbers`` and supported submodules to ``phonenumbers_rs``."""
 
     def find_spec(
         self,
@@ -45,7 +66,13 @@ class _RsFinder(MetaPathFinder):
     ) -> Optional[ModuleSpec]:
         if fullname != _PHONENUMBERS and not fullname.startswith(_PHONENUMBERS + "."):
             return None
-        rs_name = _RS + fullname[len(_PHONENUMBERS):]
+        rs_name = _target_for(fullname)
+        if rs_name is None:
+            # Not implemented natively (e.g. shortnumberinfo): fail loudly
+            # rather than silently mixing in the pure-Python package.
+            raise ModuleNotFoundError(
+                f"{fullname} is not provided by phonenumbers_rs", name=fullname
+            )
         return ModuleSpec(
             fullname,
             _RsLoader(rs_name),
@@ -58,11 +85,10 @@ class _RsLoader(Loader):
         self._rs_name = rs_name
 
     def create_module(self, spec: ModuleSpec) -> ModuleType:
-        import importlib
-
-        module = importlib.import_module(self._rs_name)
-        module.__name__ = spec.name  # alias under the phonenumbers name
-        return module
+        # Return the already-initialised phonenumbers_rs module object; the
+        # import system registers it under the phonenumbers name. Its own
+        # __name__/__spec__ are left untouched.
+        return importlib.import_module(self._rs_name)
 
     def exec_module(self, module: ModuleType) -> None:
         # Already executed by import_module in create_module.
@@ -83,8 +109,10 @@ def apply_patch(force: bool = False) -> None:
     set, to avoid silently mixing two implementations mid-process.
     """
     existing = sys.modules.get(_PHONENUMBERS)
-    if existing is not None and getattr(existing, "__name__", "").startswith(_RS):
-        return  # already patched
+    if existing is phonenumbers_rs:
+        return  # already patched via the import hook
+    if existing is not None and getattr(existing, "_phonenumbers_rs_patched", False):
+        return  # already patched in place
     if existing is not None and not force:
         raise RuntimeError(
             "phonenumbers is already imported with the pure-Python "
@@ -98,14 +126,10 @@ def apply_patch(force: bool = False) -> None:
     # Already-imported module: replace attributes in place.
     _copy_attributes(existing, phonenumbers_rs, _public_names(phonenumbers_rs))
     for sub in _SUBMODULES:
-        try:
-            import importlib
-
-            mod = importlib.import_module(f"{_RS}.{sub}")
-            sys.modules[f"{_PHONENUMBERS}.{sub}"] = mod
-            setattr(existing, sub, mod)
-        except ImportError:
-            continue
+        mod = importlib.import_module(f"{_RS}.{sub}")
+        sys.modules[f"{_PHONENUMBERS}.{sub}"] = mod
+        setattr(existing, sub, mod)
+    existing._phonenumbers_rs_patched = True  # type: ignore[attr-defined]
 
 
 def _public_names(module: ModuleType) -> list[str]:

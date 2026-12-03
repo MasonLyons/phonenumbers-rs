@@ -1,17 +1,13 @@
 //! Number-pattern matching — python `_match` / `_match_national_number`.
 
-use pn_metadata::structs::NumberDesc;
+use phonenumbers_rs_metadata::structs::NumberDesc;
 
 use crate::engine;
 
 /// python `_match(number, pattern, allow_prefix_match)`:
 /// the pattern must match from the start of the (digit) string; a full match
 /// is required unless prefix matches are allowed.
-pub fn match_number_against_pattern(
-    number: &str,
-    pattern: &str,
-    allow_prefix_match: bool,
-) -> bool {
+pub fn match_number_against_pattern(number: &str, pattern: &str, allow_prefix_match: bool) -> bool {
     if engine::match_here(pattern, number, false).is_none() {
         return false;
     }

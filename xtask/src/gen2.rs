@@ -98,7 +98,11 @@ pub fn gen_maps_module(regions: &[RegionMetadata]) -> String {
     out.push_str(&format!(
         "\npub static SUPPORTED_REGIONS: [&str; {}] = [{}];\n",
         supported.len(),
-        supported.iter().map(|r| rs_str(r)).collect::<Vec<_>>().join(", ")
+        supported
+            .iter()
+            .map(|r| rs_str(r))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out
 }
@@ -129,11 +133,21 @@ pub fn gen_alt_module(alt: &AltFormatsFile) -> String {
 }
 
 pub fn gen_testing_module(test_regions: &[RegionMetadata]) -> (String, usize) {
-    gen_regions_module(test_regions, "TEST_REGIONS", "TEST_REGION_INDEX", "testing metadata")
+    gen_regions_module(
+        test_regions,
+        "TEST_REGIONS",
+        "TEST_REGION_INDEX",
+        "testing metadata",
+    )
 }
 
 pub fn gen_short_module(short_regions: &[RegionMetadata]) -> (String, usize) {
-    gen_regions_module(short_regions, "SHORT_REGIONS", "SHORT_REGION_INDEX", "short-number metadata")
+    gen_regions_module(
+        short_regions,
+        "SHORT_REGIONS",
+        "SHORT_REGION_INDEX",
+        "short-number metadata",
+    )
 }
 
 pub fn gen_version_module(version: &str) -> String {

@@ -17,11 +17,11 @@ pub struct DigitLut {
 
 impl DigitLut {
     /// Nibble-LUT filter; dispatched to the SIMD kernel (bit-for-bit
-    /// identical to the scalar reference in `pn_simd::reference`). Digits
+    /// identical to the scalar reference in `phonenumbers_rs_simd::reference`). Digits
     /// must be values `0..=9`; out-of-range digits are rejected.
     #[inline]
     pub fn accepts(&self, digits: &[u8]) -> bool {
-        pn_simd::lut_accepts(self.masks, digits)
+        phonenumbers_rs_simd::lut_accepts(self.masks, digits)
     }
 }
 
@@ -176,12 +176,8 @@ impl LangGeoIndex {
         for len in (1..=max_len).rev() {
             let key = pack_prefix(&digits[..len]);
             // restrict to the equal range of (packed, len)
-            let lo = self
-                .keys
-                .partition_point(|&(k, l)| (k, l) < key);
-            let hi = self
-                .keys
-                .partition_point(|&(k, l)| (k, l) <= key);
+            let lo = self.keys.partition_point(|&(k, l)| (k, l) < key);
+            let hi = self.keys.partition_point(|&(k, l)| (k, l) <= key);
             if lo < hi {
                 let mut fallback: Option<(u8, &'static str)> = None;
                 for i in lo..hi {
@@ -202,7 +198,10 @@ impl LangGeoIndex {
 
     /// Language id for a language tag such as `"en"`.
     pub fn language_id(&self, tag: &str) -> Option<u8> {
-        self.languages.iter().position(|&l| l == tag).map(|i| i as u8)
+        self.languages
+            .iter()
+            .position(|&l| l == tag)
+            .map(|i| i as u8)
     }
 
     /// Raw equal-range of keys for the prefix `digits[..len]`; used to

@@ -1,15 +1,23 @@
 [package]
-name = "pn-metadata"
-description = "Compiled static libphonenumber metadata: phf maps, packed prefix arrays, nibble-LUT descriptors"
+name = "phonenumbers-rs-metadata"
+description = "Compiled libphonenumber metadata tables (regions, short numbers, geocoding, carrier, timezone) for phonenumbers-rs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/phonenumbers-rs-metadata"
+readme = "README.md"
+keywords = ["phone", "phonenumber", "libphonenumber", "metadata"]
+categories = ["data-structures", "localization"]
+# The vendored XML lives outside the crate; generated tables are checked in.
+include = ["src/**/*.rs", "Cargo.toml", "README.md"]
 
 [dependencies]
 phf.workspace = true
 regex-automata.workspace = true
-pn-simd.workspace = true
+phonenumbers-rs-simd.workspace = true
 
 [dev-dependencies]

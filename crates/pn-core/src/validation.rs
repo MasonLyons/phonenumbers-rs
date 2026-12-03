@@ -1,8 +1,9 @@
 //! Validation, typing and region helpers — port of the corresponding
 //! `phonenumberutil` functions.
 
-use pn_metadata::structs::{NumberDesc, RegionMetadata};
+use phonenumbers_rs_metadata::structs::{NumberDesc, RegionMetadata};
 
+use crate::engine;
 use crate::matching::{match_national_number, match_number_against_pattern};
 use crate::normalize::normalize_digits_only;
 use crate::number::PhoneNumber;
@@ -12,7 +13,6 @@ use crate::region_meta::{
     number_desc_by_type, region_code_for_country_code, region_codes_for_country_code,
     test_number_length_opt, PhoneNumberType, ValidationResult,
 };
-use crate::engine;
 
 pub fn has_valid_country_calling_code(country_calling_code: Option<u32>) -> bool {
     match country_calling_code {
@@ -43,9 +43,7 @@ pub fn is_number_matching_desc(national_number: &str, number_desc: Option<&Numbe
     };
     let actual_length = national_number.chars().count();
     let possible_lengths = desc.possible_length;
-    if !possible_lengths.is_empty()
-        && !possible_lengths.contains(&(actual_length as u8))
-    {
+    if !possible_lengths.is_empty() && !possible_lengths.contains(&(actual_length as u8)) {
         return false;
     }
     match_national_number(national_number, Some(desc), false)
@@ -82,9 +80,9 @@ pub fn number_type_helper(national_number: &str, metadata: &RegionMetadata) -> P
     }
 
     if is_number_matching_desc(national_number, metadata.fixed_line) {
-        if metadata.same_mobile_and_fixed_line_pattern() {
-            return PhoneNumberType::FixedLineOrMobile;
-        } else if is_number_matching_desc(national_number, metadata.mobile) {
+        if metadata.same_mobile_and_fixed_line_pattern()
+            || is_number_matching_desc(national_number, metadata.mobile)
+        {
             return PhoneNumberType::FixedLineOrMobile;
         }
         return PhoneNumberType::FixedLine;
@@ -113,9 +111,7 @@ fn metadata_for_region_or_calling_code_opt(
     region_code: Option<&str>,
 ) -> Option<&'static RegionMetadata> {
     match (country_code, region_code) {
-        (Some(cc), Some(region)) => {
-            metadata_for_region_or_calling_code(cc, region)
-        }
+        (Some(cc), Some(region)) => metadata_for_region_or_calling_code(cc, region),
         _ => None,
     }
 }
@@ -127,10 +123,7 @@ pub fn is_valid_number(numobj: &PhoneNumber) -> bool {
 }
 
 /// python `is_valid_number_for_region`.
-pub fn is_valid_number_for_region(
-    numobj: &PhoneNumber,
-    region_code: Option<&str>,
-) -> bool {
+pub fn is_valid_number_for_region(numobj: &PhoneNumber, region_code: Option<&str>) -> bool {
     let country_code = match numobj.country_code {
         Some(cc) => cc,
         None => return false,
@@ -167,7 +160,7 @@ pub fn region_code_for_number(numobj: &PhoneNumber) -> Option<&'static str> {
 /// python `_region_code_for_number_from_list`.
 fn region_code_for_number_from_list(
     numobj: &PhoneNumber,
-    regions: &[pn_metadata::structs::CountryCodeEntry],
+    regions: &[phonenumbers_rs_metadata::structs::CountryCodeEntry],
 ) -> Option<&'static str> {
     let national_number = national_significant_number(numobj);
     for entry in regions {
@@ -218,8 +211,8 @@ pub fn ndd_prefix_for_region(region_code: &str, strip_non_digits: bool) -> Optio
 }
 
 const NANPA_REGIONS: [&str; 25] = [
-    "AG", "AI", "AS", "BB", "BM", "BS", "CA", "DM", "DO", "GD", "GU", "JM", "KN", "KY", "LC",
-    "MP", "MS", "PR", "SX", "TC", "TT", "US", "VC", "VG", "VI",
+    "AG", "AI", "AS", "BB", "BM", "BS", "CA", "DM", "DO", "GD", "GU", "JM", "KN", "KY", "LC", "MP",
+    "MS", "PR", "SX", "TC", "TT", "US", "VC", "VG", "VI",
 ];
 
 /// python `is_nanpa_country`.
@@ -351,9 +344,7 @@ pub fn test_number_length_for(
 /// python `_desc_has_data`.
 pub fn desc_has_data(desc: Option<&NumberDesc>) -> bool {
     match desc {
-        Some(d) => {
-            d.national_number_pattern.is_some() || !d.possible_length.is_empty()
-        }
+        Some(d) => d.national_number_pattern.is_some() || !d.possible_length.is_empty(),
         None => false,
     }
 }
@@ -489,10 +480,7 @@ fn copy_core_fields_only<'a>(inobj: &'a PhoneNumber) -> Core<'a> {
     Core {
         cc: inobj.country_code.unwrap_or(0),
         nn: inobj.national_number.unwrap_or(0),
-        ext: inobj
-            .extension
-            .as_deref()
-            .filter(|e| !e.is_empty()),
+        ext: inobj.extension.as_deref().filter(|e| !e.is_empty()),
         ilz,
         nlz: if ilz {
             Some(inobj.number_of_leading_zeros.unwrap_or(1))
@@ -543,7 +531,10 @@ pub fn is_number_match_objs(numobj1_in: &PhoneNumber, numobj2_in: &PhoneNumber) 
     MatchType::NoMatch
 }
 
-fn parse_with_region(number: &str, region: Option<&str>) -> Result<PhoneNumber, crate::NumberParseException> {
+fn parse_with_region(
+    number: &str,
+    region: Option<&str>,
+) -> Result<PhoneNumber, crate::NumberParseException> {
     crate::parse::parse(number, region, true)
 }
 
@@ -631,7 +622,7 @@ pub fn example_number_for_type(
 
 /// python `_example_number_anywhere_for_type`.
 pub fn example_number_anywhere_for_type(num_type: PhoneNumberType) -> Option<PhoneNumber> {
-    for region_code in pn_metadata::supported_regions() {
+    for region_code in phonenumbers_rs_metadata::supported_regions() {
         if let Some(n) = example_number_for_type(Some(region_code), num_type) {
             return Some(n);
         }
