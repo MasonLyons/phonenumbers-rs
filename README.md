@@ -1,28 +1,56 @@
 # phonenumbers-rs
 
-A zero-copy, SIMD-accelerated Rust implementation of Google's libphonenumber
-phone-number library, shipped to Python as a drop-in replacement for
+A Rust implementation of Google's libphonenumber (metadata **9.0.44**), with a
+Python package whose API and results match
 [`phonenumbers`](https://github.com/daviddrysdale/python-phonenumbers)
-(daviddrysdale/python-phonenumbers, libphonenumber **9.0.44**).
+for everything it implements.
+
+```sh
+pip install phonenumbers-rs
+```
 
 ```python
-import phonenumbers_rs as phonenumbers   # same API, same results
+import phonenumbers_rs as phonenumbers
 
 number = phonenumbers.parse("+390612345678", None)
 phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.INTERNATIONAL)
 ```
 
-`phonenumbers_rs.patch()` can also transparently replace an already-imported
-`phonenumbers` module in-process (see `python/phonenumbers_rs/_patch.py`).
+`phonenumbers_rs.patch()` makes a later `import phonenumbers` resolve to
+`phonenumbers_rs` (`patch(force=True)` swaps out an already-imported
+`phonenumbers` in place).
+
+## Status
+
+Implemented, with results checked against python-phonenumbers: parsing,
+validation and number types, all formatting functions, `AsYouTypeFormatter`,
+`PhoneNumberMatcher` / `find_numbers`, `is_number_match`, and the `geocoder`,
+`carrier` and `timezone` modules. Parameter names match upstream, so keyword
+calls work, and `PhoneNumber` pickles.
+
+**Not implemented yet** — code using these needs the pure-Python package:
+
+* the short-number API (`shortnumberinfo`: `is_valid_short_number`,
+  `is_emergency_number`, `expected_cost`, …);
+* `FrozenPhoneNumber`, `PhoneMetadata` / `PhoneNumberDesc` / `NumberFormat`
+  objects and the raw metadata modules;
+* `format_by_pattern`, `is_number_geographical`, `length_of_geographical_area_code`,
+  `length_of_national_destination_code`, `invalid_example_number`,
+  `supported_types_for_region`, `country_mobile_token`, and a few constants
+  (`COUNTRY_CODE_TO_REGION_CODE`, `UNKNOWN_REGION`, …).
+
+The `pn-simd` kernels and the per-pattern digit lookup tables are built and
+tested but not yet wired into the engine's hot paths; current speedups come
+from the Rust port itself.
 
 ## Workspace layout
 
 | Path | Contents |
 | --- | --- |
-| `crates/pn-metadata` | Static metadata: generated tables (`src/generated/`), memoised regex engine, runtime structs |
-| `crates/pn-simd` | SIMD digit kernels (validation, scanning) with scalar fallbacks |
-| `crates/pn-core` | The engine: parse / format / validate / match, mirroring python-phonenumbers behaviour |
-| `crates/pn-py` | PyO3 bindings (`abi3-py310`), built into `phonenumbers_rs._native` by maturin |
+| `crates/pn-metadata` (crate `phonenumbers-rs-metadata`) | Static metadata: generated tables (`src/generated/`), memoised regex engine, runtime structs |
+| `crates/pn-simd` (crate `phonenumbers-rs-simd`) | SIMD digit kernels (validation, scanning) with scalar fallbacks; not yet used by the engine |
+| `crates/pn-core` (crate `phonenumbers-rs`) | The engine: parse / format / validate / match, mirroring python-phonenumbers behaviour |
+| `crates/pn-py` (unpublished) | PyO3 bindings (`abi3-py310`), built into `phonenumbers_rs._native` by maturin |
 | `xtask` | Metadata compiler: parses `vendor/libphonenumber` XML + prefix datasets into Rust source (`cargo run -p xtask -- sync-metadata`) |
 | `tools/` | Parity checker (`check_vs_upstream.py`) and supplement generator (`gen_geo_supplement.py`) |
 | `vendor/` | Pinned upstream inputs: libphonenumber v9.0.44 XML + geocoding/carrier/timezone data, python-phonenumbers sources, and the transifex-derived geo supplement |
@@ -90,6 +118,36 @@ build; upstream `phonenumbers` loaded from `vendor/`):
 | `AsYouTypeFormatter` (10 digits) | 127 µs | 21.7 µs | **5.8×** |
 | parse + validate 100 000 numbers | 4629 ms | 1692 ms | **2.7×** |
 | cold import: time / RSS growth | 79 ms / 8.0 MB | 2.7 ms / 6.4 MB | **29× / 1.2×** |
+
+## Releasing
+
+`workspace.package.version` in `Cargo.toml` is the single version for all
+three crates and the Python package. To release:
+
+1. Bump `workspace.package.version` and the three `version = "=X.Y.Z"` pins
+   under `[workspace.dependencies]`, then merge to `main`.
+2. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+`.github/workflows/release.yml` checks the tag against the version, builds
+abi3 wheels (manylinux/musllinux x86_64 + aarch64, macOS arm64 + x86_64,
+Windows x64) and the sdist, runs the parity suite against every artifact, then
+publishes to PyPI and crates.io with trusted publishing (no stored tokens).
+Running the workflow manually (`workflow_dispatch`) does everything except
+publish.
+
+### One-time registry setup
+
+* **PyPI:** add a pending trusted publisher for project `phonenumbers-rs`:
+  owner `MasonLyons`, repository `phonenumbers-rs`, workflow `release.yml`,
+  environment `pypi`.
+* **crates.io:** trusted publishing only applies to crates that already
+  exist, so publish 0.1.0 once by hand with an API token (in dependency order:
+  `cargo publish -p phonenumbers-rs-simd`, then `-metadata`, then
+  `phonenumbers-rs`). Then, for each of the three crates, add a trusted
+  publisher (repository `MasonLyons/phonenumbers-rs`, workflow `release.yml`,
+  environment `crates-io`) and revoke the token.
+* **GitHub:** create the `pypi` and `crates-io` environments, restricted to
+  `v*` tags (optionally with a required reviewer).
 
 ## License
 

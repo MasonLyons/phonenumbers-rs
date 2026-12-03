@@ -10,11 +10,11 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PySet};
 
-use pn_core::as_you_type::AsYouTypeFormatter as CoreAsYouTypeFormatter;
-use pn_core::format::PhoneNumberFormat as Pnf;
-use pn_core::number::PhoneNumber as CorePhoneNumber;
-use pn_core::region_meta::PhoneNumberType;
-use pn_core::CountryCodeSource as Ccs;
+use phonenumbers_rs::as_you_type::AsYouTypeFormatter as CoreAsYouTypeFormatter;
+use phonenumbers_rs::format::PhoneNumberFormat as Pnf;
+use phonenumbers_rs::number::PhoneNumber as CorePhoneNumber;
+use phonenumbers_rs::region_meta::PhoneNumberType;
+use phonenumbers_rs::CountryCodeSource as Ccs;
 
 // ---------------------------------------------------------------------------
 // Exceptions
@@ -27,7 +27,7 @@ create_exception!(
     "Raised when a string cannot be parsed as a phone number."
 );
 
-fn parse_error_to_py(py: Python, err: pn_core::NumberParseException) -> PyErr {
+fn parse_error_to_py(py: Python, err: phonenumbers_rs::NumberParseException) -> PyErr {
     let code = err.error_type as u16;
     let exc = NumberParseException::new_err(err.msg.clone());
     let obj = exc.value(py);
@@ -71,16 +71,16 @@ impl PyPhoneNumber {
         country_code_source: u8,
         preferred_domestic_carrier_code: Option<String>,
     ) -> Self {
-        let mut inner = CorePhoneNumber::default();
-        inner.country_code = country_code;
-        inner.national_number = national_number;
-        inner.extension = extension;
-        inner.italian_leading_zero = italian_leading_zero;
-        inner.number_of_leading_zeros = number_of_leading_zeros;
-        inner.raw_input = raw_input;
-        inner.country_code_source = ccs_from_int(country_code_source);
-        inner.preferred_domestic_carrier_code = preferred_domestic_carrier_code;
-        Self::new(inner)
+        Self::new(CorePhoneNumber {
+            country_code,
+            national_number,
+            extension,
+            italian_leading_zero,
+            number_of_leading_zeros,
+            raw_input,
+            country_code_source: ccs_from_int(country_code_source),
+            preferred_domestic_carrier_code,
+        })
     }
 
     #[getter]
@@ -185,8 +185,7 @@ impl PyPhoneNumber {
             self.inner.country_code_source = o.country_code_source;
         }
         if o.preferred_domestic_carrier_code.is_some() {
-            self.inner.preferred_domestic_carrier_code =
-                o.preferred_domestic_carrier_code.clone();
+            self.inner.preferred_domestic_carrier_code = o.preferred_domestic_carrier_code.clone();
         }
     }
 
@@ -200,6 +199,39 @@ impl PyPhoneNumber {
 
     fn __deepcopy__(&self, _memo: &Bound<'_, PyAny>) -> Self {
         self.copy()
+    }
+
+    /// Pickle support: rebuild through the constructor with every field.
+    #[allow(clippy::type_complexity)]
+    fn __reduce__<'py>(
+        slf: &Bound<'py, Self>,
+    ) -> PyResult<(
+        Bound<'py, PyAny>,
+        (
+            Option<u32>,
+            Option<u64>,
+            Option<String>,
+            Option<bool>,
+            Option<u32>,
+            Option<String>,
+            u8,
+            Option<String>,
+        ),
+    )> {
+        let n = &slf.borrow().inner;
+        Ok((
+            slf.get_type().into_any(),
+            (
+                n.country_code,
+                n.national_number,
+                n.extension.clone(),
+                n.italian_leading_zero,
+                n.number_of_leading_zeros,
+                n.raw_input.clone(),
+                n.country_code_source as u8,
+                n.preferred_domestic_carrier_code.clone(),
+            ),
+        ))
     }
 
     fn __eq__(&self, other: &Bound<'_, PyAny>) -> bool {
@@ -299,22 +331,66 @@ macro_rules! const_class {
     };
 }
 
-const_class!(PyPhoneNumberFormat, "PhoneNumberFormat",
-    E164 = 0, INTERNATIONAL = 1, NATIONAL = 2, RFC3966 = 3);
-const_class!(PyCountryCodeSource, "CountryCodeSource",
-    UNSPECIFIED = 0, FROM_NUMBER_WITH_PLUS_SIGN = 1, FROM_NUMBER_WITH_IDD = 5,
-    FROM_NUMBER_WITHOUT_PLUS_SIGN = 10, FROM_DEFAULT_COUNTRY = 20);
-const_class!(PyPhoneNumberType, "PhoneNumberType",
-    FIXED_LINE = 0, MOBILE = 1, FIXED_LINE_OR_MOBILE = 2, TOLL_FREE = 3,
-    PREMIUM_RATE = 4, SHARED_COST = 5, VOIP = 6, PERSONAL_NUMBER = 7,
-    PAGER = 8, UAN = 9, VOICEMAIL = 10, UNKNOWN = 99);
-const_class!(PyValidationResult, "ValidationResult",
-    IS_POSSIBLE = 0, INVALID_COUNTRY_CODE = 1, TOO_SHORT = 2, TOO_LONG = 3,
-    IS_POSSIBLE_LOCAL_ONLY = 4, INVALID_LENGTH = 5);
-const_class!(PyMatchType, "MatchType",
-    NOT_A_NUMBER = 0, NO_MATCH = 1, SHORT_NSN_MATCH = 2, NSN_MATCH = 3,
-    EXACT_MATCH = 4);
-const_class!(PyLeniency, "Leniency", POSSIBLE = 0, VALID = 1, STRICT_GROUPING = 2, EXACT_GROUPING = 3);
+const_class!(
+    PyPhoneNumberFormat,
+    "PhoneNumberFormat",
+    E164 = 0,
+    INTERNATIONAL = 1,
+    NATIONAL = 2,
+    RFC3966 = 3
+);
+const_class!(
+    PyCountryCodeSource,
+    "CountryCodeSource",
+    UNSPECIFIED = 0,
+    FROM_NUMBER_WITH_PLUS_SIGN = 1,
+    FROM_NUMBER_WITH_IDD = 5,
+    FROM_NUMBER_WITHOUT_PLUS_SIGN = 10,
+    FROM_DEFAULT_COUNTRY = 20
+);
+const_class!(
+    PyPhoneNumberType,
+    "PhoneNumberType",
+    FIXED_LINE = 0,
+    MOBILE = 1,
+    FIXED_LINE_OR_MOBILE = 2,
+    TOLL_FREE = 3,
+    PREMIUM_RATE = 4,
+    SHARED_COST = 5,
+    VOIP = 6,
+    PERSONAL_NUMBER = 7,
+    PAGER = 8,
+    UAN = 9,
+    VOICEMAIL = 10,
+    UNKNOWN = 99
+);
+const_class!(
+    PyValidationResult,
+    "ValidationResult",
+    IS_POSSIBLE = 0,
+    INVALID_COUNTRY_CODE = 1,
+    TOO_SHORT = 2,
+    TOO_LONG = 3,
+    IS_POSSIBLE_LOCAL_ONLY = 4,
+    INVALID_LENGTH = 5
+);
+const_class!(
+    PyMatchType,
+    "MatchType",
+    NOT_A_NUMBER = 0,
+    NO_MATCH = 1,
+    SHORT_NSN_MATCH = 2,
+    NSN_MATCH = 3,
+    EXACT_MATCH = 4
+);
+const_class!(
+    PyLeniency,
+    "Leniency",
+    POSSIBLE = 0,
+    VALID = 1,
+    STRICT_GROUPING = 2,
+    EXACT_GROUPING = 3
+);
 
 // ---------------------------------------------------------------------------
 // Small helpers
@@ -367,72 +443,79 @@ fn type_from_int(v: i32) -> PhoneNumberType {
 // ---------------------------------------------------------------------------
 
 #[pyfunction]
-#[pyo3(signature = (number, default_region=None, keep_raw_input=false))]
+#[pyo3(signature = (number, region=None, keep_raw_input=false, numobj=None, _check_region=true))]
 fn parse(
     py: Python,
     number: &str,
-    default_region: Option<&str>,
+    region: Option<&str>,
     keep_raw_input: bool,
-) -> PyResult<PyPhoneNumber> {
-    pn_core::parse::parse(number, default_region, keep_raw_input)
-        .map(PyPhoneNumber::new)
-        .map_err(|e| parse_error_to_py(py, e))
+    numobj: Option<Py<PyPhoneNumber>>,
+    _check_region: bool,
+) -> PyResult<Py<PyPhoneNumber>> {
+    let parsed = if _check_region {
+        phonenumbers_rs::parse::parse(number, region, keep_raw_input)
+    } else {
+        phonenumbers_rs::parse::parse_without_region_check(number, region, keep_raw_input)
+    }
+    .map_err(|e| parse_error_to_py(py, e))?;
+    // Like python, fill in (and return) the caller's object when one is given.
+    match numobj {
+        Some(obj) => {
+            obj.borrow_mut(py).inner = parsed;
+            Ok(obj)
+        }
+        None => Py::new(py, PyPhoneNumber::new(parsed)),
+    }
 }
 
 #[pyfunction]
-#[pyo3(signature = (number, default_region=None))]
+#[pyo3(signature = (number, region=None))]
 fn parse_and_keep_raw_input(
     py: Python,
     number: &str,
-    default_region: Option<&str>,
+    region: Option<&str>,
 ) -> PyResult<PyPhoneNumber> {
-    pn_core::parse::parse(number, default_region, true)
+    phonenumbers_rs::parse::parse(number, region, true)
         .map(PyPhoneNumber::new)
         .map_err(|e| parse_error_to_py(py, e))
 }
 
 #[pyfunction]
 fn is_valid_number(numobj: PyRef<'_, PyPhoneNumber>) -> bool {
-    pn_core::validation::is_valid_number(&numobj.inner)
+    phonenumbers_rs::validation::is_valid_number(&numobj.inner)
 }
 
 #[pyfunction]
-fn is_valid_number_for_region(
-    numobj: PyRef<'_, PyPhoneNumber>,
-    region_code: Option<&str>,
-) -> bool {
-    pn_core::validation::is_valid_number_for_region(&numobj.inner, region_code)
+fn is_valid_number_for_region(numobj: PyRef<'_, PyPhoneNumber>, region_code: Option<&str>) -> bool {
+    phonenumbers_rs::validation::is_valid_number_for_region(&numobj.inner, region_code)
 }
 
 #[pyfunction]
 fn is_possible_number(numobj: PyRef<'_, PyPhoneNumber>) -> bool {
-    pn_core::validation::is_possible_number(&numobj.inner)
+    phonenumbers_rs::validation::is_possible_number(&numobj.inner)
 }
 
 #[pyfunction]
 fn is_possible_number_with_reason(numobj: PyRef<'_, PyPhoneNumber>) -> u8 {
-    pn_core::validation::is_possible_number_with_reason(&numobj.inner) as u8
+    phonenumbers_rs::validation::is_possible_number_with_reason(&numobj.inner) as u8
 }
 
 #[pyfunction]
-fn is_possible_number_for_type(numobj: PyRef<'_, PyPhoneNumber>, num_type: i32) -> bool {
-    pn_core::validation::is_possible_number_for_type(&numobj.inner, type_from_int(num_type))
+fn is_possible_number_for_type(numobj: PyRef<'_, PyPhoneNumber>, numtype: i32) -> bool {
+    phonenumbers_rs::validation::is_possible_number_for_type(&numobj.inner, type_from_int(numtype))
 }
 
 #[pyfunction]
-fn is_possible_number_for_type_with_reason(
-    numobj: PyRef<'_, PyPhoneNumber>,
-    num_type: i32,
-) -> u8 {
-    pn_core::validation::is_possible_number_for_type_with_reason(
+fn is_possible_number_for_type_with_reason(numobj: PyRef<'_, PyPhoneNumber>, numtype: i32) -> u8 {
+    phonenumbers_rs::validation::is_possible_number_for_type_with_reason(
         &numobj.inner,
-        type_from_int(num_type),
+        type_from_int(numtype),
     ) as u8
 }
 
 #[pyfunction]
-fn example_number(numobj_region: &str) -> Option<PyPhoneNumber> {
-    pn_core::validation::example_number(numobj_region).map(PyPhoneNumber::new)
+fn example_number(region_code: &str) -> Option<PyPhoneNumber> {
+    phonenumbers_rs::validation::example_number(region_code).map(PyPhoneNumber::new)
 }
 
 #[pyfunction]
@@ -441,63 +524,61 @@ fn example_number_for_type(
     num_type: Option<i32>,
 ) -> Option<PyPhoneNumber> {
     let t = num_type.map_or(PhoneNumberType::FixedLine, type_from_int);
-    pn_core::validation::example_number_for_type(region_code, t).map(PyPhoneNumber::new)
+    phonenumbers_rs::validation::example_number_for_type(region_code, t).map(PyPhoneNumber::new)
 }
 
 #[pyfunction]
 fn example_mobile_number_for_type(region_code: &str) -> Option<PyPhoneNumber> {
-    pn_core::validation::example_mobile_number_for_type(region_code).map(PyPhoneNumber::new)
+    phonenumbers_rs::validation::example_mobile_number_for_type(region_code).map(PyPhoneNumber::new)
 }
 
 #[pyfunction]
 fn example_number_for_non_geo_entity(country_calling_code: u32) -> Option<PyPhoneNumber> {
-    pn_core::validation::example_number_for_non_geo_entity(country_calling_code)
+    phonenumbers_rs::validation::example_number_for_non_geo_entity(country_calling_code)
         .map(PyPhoneNumber::new)
 }
 
 #[pyfunction]
 fn national_significant_number(numobj: PyRef<'_, PyPhoneNumber>) -> String {
-    pn_core::validation::national_significant_number(&numobj.inner)
+    phonenumbers_rs::validation::national_significant_number(&numobj.inner)
 }
 
 #[pyfunction]
 fn get_number_type(numobj: PyRef<'_, PyPhoneNumber>) -> i32 {
-    pn_core::validation::number_type(&numobj.inner) as i32
+    phonenumbers_rs::validation::number_type(&numobj.inner) as i32
 }
 
 #[pyfunction]
 fn region_code_for_number(numobj: PyRef<'_, PyPhoneNumber>) -> Option<&'static str> {
-    pn_core::validation::region_code_for_number(&numobj.inner)
+    phonenumbers_rs::validation::region_code_for_number(&numobj.inner)
 }
 
 #[pyfunction]
-fn region_code_for_country_code(cc: u32) -> &'static str {
-    pn_core::region_meta::region_code_for_country_code(cc)
+fn region_code_for_country_code(country_code: u32) -> &'static str {
+    phonenumbers_rs::region_meta::region_code_for_country_code(country_code)
 }
 
 #[pyfunction]
-fn country_code_for_region(region: &str) -> u32 {
-    pn_core::validation::country_code_for_region(&region.to_uppercase())
+fn country_code_for_region(region_code: &str) -> u32 {
+    phonenumbers_rs::validation::country_code_for_region(&region_code.to_uppercase())
 }
 
 #[pyfunction]
-fn country_code_for_valid_region(region: &str) -> u32 {
-    pn_core::validation::country_code_for_valid_region(&region.to_uppercase())
+fn country_code_for_valid_region(region_code: &str) -> u32 {
+    phonenumbers_rs::validation::country_code_for_valid_region(&region_code.to_uppercase())
 }
 
 #[pyfunction]
 fn supported_regions(py: Python) -> PyResult<PyObject> {
-    let items = pn_metadata::supported_regions();
-    PyList::new(py, items.iter())
-        .map(|l| l.into())
-        .map_err(Into::into)
+    let items = phonenumbers_rs_metadata::supported_regions();
+    PyList::new(py, items.iter()).map(|l| l.into())
 }
 
 #[pyfunction]
 fn supported_calling_codes(py: Python) -> PyResult<PyObject> {
-    let mut codes: Vec<u32> = pn_metadata::supported_regions()
+    let mut codes: Vec<u32> = phonenumbers_rs_metadata::supported_regions()
         .iter()
-        .map(|r| pn_metadata::country_code_for_region(r))
+        .map(|r| phonenumbers_rs_metadata::country_code_for_region(r))
         .collect();
     codes.sort_unstable();
     codes.dedup();
@@ -506,14 +587,14 @@ fn supported_calling_codes(py: Python) -> PyResult<PyObject> {
 
 #[pyfunction]
 fn truncate_too_long_number(mut numobj: PyRefMut<'_, PyPhoneNumber>) -> bool {
-    pn_core::validation::truncate_too_long_number(&mut numobj.inner)
+    phonenumbers_rs::validation::truncate_too_long_number(&mut numobj.inner)
 }
 
 #[pyfunction]
-fn format_number(numobj: PyRef<'_, PyPhoneNumber>, number_format: u8) -> PyResult<String> {
-    Ok(pn_core::format::format_number(
+fn format_number(numobj: PyRef<'_, PyPhoneNumber>, num_format: u8) -> PyResult<String> {
+    Ok(phonenumbers_rs::format::format_number(
         &numobj.inner,
-        fmt_from_int(number_format)?,
+        fmt_from_int(num_format)?,
     ))
 }
 
@@ -521,12 +602,12 @@ fn format_number(numobj: PyRef<'_, PyPhoneNumber>, number_format: u8) -> PyResul
 fn format_number_for_mobile_dialing(
     numobj: PyRef<'_, PyPhoneNumber>,
     region_calling_from: &str,
-    keep_raw_input: bool,
+    with_formatting: bool,
 ) -> PyResult<String> {
-    Ok(pn_core::format::format_number_for_mobile_dialing(
+    Ok(phonenumbers_rs::format::format_number_for_mobile_dialing(
         &numobj.inner,
         region_calling_from,
-        keep_raw_input,
+        with_formatting,
     ))
 }
 
@@ -535,7 +616,18 @@ fn format_national_number_with_carrier_code(
     numobj: PyRef<'_, PyPhoneNumber>,
     carrier_code: &str,
 ) -> String {
-    pn_core::format::format_national_number_with_carrier_code(&numobj.inner, carrier_code)
+    phonenumbers_rs::format::format_national_number_with_carrier_code(&numobj.inner, carrier_code)
+}
+
+#[pyfunction]
+fn format_national_number_with_preferred_carrier_code(
+    numobj: PyRef<'_, PyPhoneNumber>,
+    fallback_carrier_code: &str,
+) -> String {
+    phonenumbers_rs::format::format_national_number_with_preferred_carrier_code(
+        &numobj.inner,
+        fallback_carrier_code,
+    )
 }
 
 #[pyfunction]
@@ -543,7 +635,10 @@ fn format_out_of_country_calling_number(
     numobj: PyRef<'_, PyPhoneNumber>,
     region_calling_from: &str,
 ) -> String {
-    pn_core::format::format_out_of_country_calling_number(&numobj.inner, region_calling_from)
+    phonenumbers_rs::format::format_out_of_country_calling_number(
+        &numobj.inner,
+        region_calling_from,
+    )
 }
 
 #[pyfunction]
@@ -551,7 +646,10 @@ fn format_out_of_country_keeping_alpha_chars(
     numobj: PyRef<'_, PyPhoneNumber>,
     region_calling_from: &str,
 ) -> String {
-    pn_core::format::format_out_of_country_keeping_alpha_chars(&numobj.inner, region_calling_from)
+    phonenumbers_rs::format::format_out_of_country_keeping_alpha_chars(
+        &numobj.inner,
+        region_calling_from,
+    )
 }
 
 #[pyfunction]
@@ -559,7 +657,7 @@ fn format_in_original_format(
     numobj: PyRef<'_, PyPhoneNumber>,
     region_calling_from: &str,
 ) -> String {
-    pn_core::format::format_in_original_format(&numobj.inner, region_calling_from)
+    phonenumbers_rs::format::format_in_original_format(&numobj.inner, region_calling_from)
 }
 
 /// union of PhoneNumber | str for is_number_match.
@@ -570,12 +668,14 @@ pub enum NumberOrString<'a> {
 }
 
 #[pyfunction]
-fn is_number_match(a: NumberOrString<'_>, b: NumberOrString<'_>) -> u8 {
-    use pn_core::validation::{
+fn is_number_match(num1: NumberOrString<'_>, num2: NumberOrString<'_>) -> u8 {
+    use phonenumbers_rs::validation::{
         is_number_match_obj_str, is_number_match_objs, is_number_match_strs,
     };
-    let m = match (a, b) {
-        (NumberOrString::Num(x), NumberOrString::Num(y)) => is_number_match_objs(&x.inner, &y.inner),
+    let m = match (num1, num2) {
+        (NumberOrString::Num(x), NumberOrString::Num(y)) => {
+            is_number_match_objs(&x.inner, &y.inner)
+        }
         (NumberOrString::Num(x), NumberOrString::Str(y)) => is_number_match_obj_str(&x.inner, &y),
         (NumberOrString::Str(x), NumberOrString::Num(y)) => is_number_match_obj_str(&y.inner, &x),
         (NumberOrString::Str(x), NumberOrString::Str(y)) => is_number_match_strs(&x, &y),
@@ -584,57 +684,63 @@ fn is_number_match(a: NumberOrString<'_>, b: NumberOrString<'_>) -> u8 {
 }
 
 #[pyfunction]
-fn is_nanpa_country(country_or_region: &str) -> bool {
-    pn_core::validation::is_nanpa_country(&country_or_region.to_uppercase())
+fn is_nanpa_country(region_code: &str) -> bool {
+    phonenumbers_rs::validation::is_nanpa_country(&region_code.to_uppercase())
 }
 
 #[pyfunction]
 fn is_mobile_number_portable_region(region_code: Option<&str>) -> bool {
-    pn_core::validation::is_mobile_number_portable_region(region_code)
+    phonenumbers_rs::validation::is_mobile_number_portable_region(region_code)
 }
 
 #[pyfunction]
-fn is_alpha_number(numobj: PyRef<'_, PyPhoneNumber>) -> bool {
-    let nsn = pn_core::validation::national_significant_number(&numobj.inner);
-    pn_core::validation::is_alpha_number(&nsn)
+fn is_alpha_number(number: &str) -> bool {
+    phonenumbers_rs::validation::is_alpha_number(number)
 }
 
 #[pyfunction]
 fn can_be_internationally_dialled(numobj: PyRef<'_, PyPhoneNumber>) -> bool {
-    pn_core::validation::can_be_internationally_dialled(&numobj.inner)
+    phonenumbers_rs::validation::can_be_internationally_dialled(&numobj.inner)
 }
 
 #[pyfunction]
 fn ndd_prefix_for_region(region_code: &str, strip_non_digits: bool) -> Option<String> {
-    pn_core::validation::ndd_prefix_for_region(&region_code.to_uppercase(), strip_non_digits)
+    phonenumbers_rs::validation::ndd_prefix_for_region(
+        &region_code.to_uppercase(),
+        strip_non_digits,
+    )
 }
 
 #[pyfunction]
 #[pyo3(signature = (number, keep_non_digits=false))]
 fn normalize_digits_only(number: &str, keep_non_digits: bool) -> String {
-    pn_core::normalize::normalize_digits_only(number, keep_non_digits)
+    phonenumbers_rs::normalize::normalize_digits_only(number, keep_non_digits)
 }
 
 #[pyfunction]
 fn normalize_number(number: &str) -> String {
-    pn_core::normalize::normalize(number)
+    phonenumbers_rs::normalize::normalize(number)
 }
 
 #[pyfunction]
 fn normalize_diallable_chars_only(number: &str) -> String {
-    pn_core::normalize::normalize_diallable_chars_only(number)
+    phonenumbers_rs::normalize::normalize_diallable_chars_only(number)
 }
 
 #[pyfunction]
 fn convert_alpha_chars_in_number(number: &str) -> String {
-    pn_core::normalize::convert_alpha_characters_in_number(number)
+    phonenumbers_rs::normalize::convert_alpha_characters_in_number(number)
 }
 
 // ---------------------------------------------------------------------------
 // AsYouTypeFormatter
 // ---------------------------------------------------------------------------
 
-#[pyclass(module = "phonenumbers_rs._native", name = "AsYouTypeFormatter", unsendable)]
+#[pyclass(
+    module = "phonenumbers_rs._native",
+    name = "AsYouTypeFormatter",
+    unsendable
+)]
 struct PyAsYouTypeFormatter {
     formatter: CoreAsYouTypeFormatter,
 }
@@ -642,10 +748,10 @@ struct PyAsYouTypeFormatter {
 #[pymethods]
 impl PyAsYouTypeFormatter {
     #[new]
-    #[pyo3(signature = (country_code=None, _use_original_numbers=false))]
-    fn new(country_code: Option<&str>, _use_original_numbers: bool) -> Self {
+    #[pyo3(signature = (region_code=None))]
+    fn new(region_code: Option<&str>) -> Self {
         Self {
-            formatter: CoreAsYouTypeFormatter::new(country_code.unwrap_or("ZZ")),
+            formatter: CoreAsYouTypeFormatter::new(region_code.unwrap_or("ZZ")),
         }
     }
 
@@ -653,24 +759,28 @@ impl PyAsYouTypeFormatter {
         self.formatter.clear()
     }
 
-    #[pyo3(signature = (next_char, _remember_position=false))]
-    fn input_digit(&mut self, next_char: &str, _remember_position: bool) -> Option<String> {
-        if next_char.is_empty() {
-            return Some(self.formatter.get_current_output().to_string());
+    #[pyo3(signature = (next_char, remember_position=false))]
+    fn input_digit(&mut self, next_char: &str, remember_position: bool) -> String {
+        match next_char.chars().next() {
+            Some(c) => self.formatter.input_digit(c, remember_position),
+            None => self.formatter.get_current_output().to_string(),
         }
-        let c = next_char.chars().next().unwrap();
-        Some(self.formatter.input_digit(c, false))
     }
 
-    #[pyo3(signature = (next_char, _remember_position=false))]
+    /// Position in the current output of the digit entered with
+    /// `remember_position=True`.
+    fn get_remembered_position(&self) -> usize {
+        self.formatter.get_remembered_position()
+    }
+
+    #[pyo3(signature = (next_char, remember_position=false))]
     fn input_digit_and_result(
         &mut self,
         next_char: &str,
-        _remember_position: bool,
-    ) -> PyResult<(String, String)> {
-        let input_result = next_char.to_string();
-        let formatted = self.input_digit(next_char, false).unwrap_or_default();
-        Ok((input_result, formatted))
+        remember_position: bool,
+    ) -> (String, String) {
+        let formatted = self.input_digit(next_char, remember_position);
+        (next_char.to_string(), formatted)
     }
 
     fn get_current_location(&self) -> String {
@@ -684,7 +794,7 @@ impl PyAsYouTypeFormatter {
 
 #[pyclass(module = "phonenumbers_rs._native", name = "PhoneNumberMatch")]
 struct PyPhoneNumberMatch {
-    inner: pn_core::matcher::PhoneNumberMatch,
+    inner: phonenumbers_rs::matcher::PhoneNumberMatch,
 }
 
 #[pymethods]
@@ -715,8 +825,8 @@ impl PyPhoneNumberMatch {
     }
 }
 
-fn leniency_from_int(v: u8) -> PyResult<pn_core::matcher::Leniency> {
-    use pn_core::matcher::Leniency;
+fn leniency_from_int(v: u8) -> PyResult<phonenumbers_rs::matcher::Leniency> {
+    use phonenumbers_rs::matcher::Leniency;
     match v {
         0 => Ok(Leniency::Possible),
         1 => Ok(Leniency::Valid),
@@ -726,9 +836,13 @@ fn leniency_from_int(v: u8) -> PyResult<pn_core::matcher::Leniency> {
     }
 }
 
-#[pyclass(module = "phonenumbers_rs._native", name = "PhoneNumberMatcher", unsendable)]
+#[pyclass(
+    module = "phonenumbers_rs._native",
+    name = "PhoneNumberMatcher",
+    unsendable
+)]
 struct PyPhoneNumberMatcher {
-    inner: pn_core::matcher::PhoneNumberMatcher,
+    inner: phonenumbers_rs::matcher::PhoneNumberMatcher,
 }
 
 #[pymethods]
@@ -743,7 +857,7 @@ impl PyPhoneNumberMatcher {
         min_candidate_length: usize,
     ) -> PyResult<Self> {
         let leniency = leniency_from_int(leniency)?;
-        let inner = pn_core::matcher::PhoneNumberMatcher::new(
+        let inner = phonenumbers_rs::matcher::PhoneNumberMatcher::new(
             text,
             region,
             leniency,
@@ -759,7 +873,9 @@ impl PyPhoneNumberMatcher {
     }
 
     fn __next__(&mut self) -> Option<PyPhoneNumberMatch> {
-        self.inner.next_match().map(|m| PyPhoneNumberMatch { inner: m })
+        self.inner
+            .next_match()
+            .map(|m| PyPhoneNumberMatch { inner: m })
     }
 }
 
@@ -773,7 +889,7 @@ fn find_numbers(
     min_candidate_length: usize,
 ) -> PyResult<Vec<PyPhoneNumberMatch>> {
     let leniency = leniency_from_int(leniency)?;
-    Ok(pn_core::matcher::find_numbers(
+    Ok(phonenumbers_rs::matcher::find_numbers(
         text,
         region,
         leniency,
@@ -799,7 +915,7 @@ fn geocoder(m: &Bound<'_, PyModule>) -> PyResult<()> {
         script: Option<&str>,
         region: Option<&str>,
     ) -> String {
-        pn_core::geodata::description_for_number(&numobj.inner, lang, script, region)
+        phonenumbers_rs::geodata::description_for_number(&numobj.inner, lang, script, region)
     }
 
     #[pyfunction]
@@ -810,7 +926,7 @@ fn geocoder(m: &Bound<'_, PyModule>) -> PyResult<()> {
         script: Option<&str>,
         region: Option<&str>,
     ) -> String {
-        pn_core::geodata::description_for_valid_number(&numobj.inner, lang, script, region)
+        phonenumbers_rs::geodata::description_for_valid_number(&numobj.inner, lang, script, region)
     }
 
     #[pyfunction]
@@ -821,7 +937,7 @@ fn geocoder(m: &Bound<'_, PyModule>) -> PyResult<()> {
         script: Option<&str>,
         region: Option<&str>,
     ) -> String {
-        pn_core::geodata::country_name_for_number(&numobj.inner, lang, script, region)
+        phonenumbers_rs::geodata::country_name_for_number(&numobj.inner, lang, script, region)
     }
 
     m.add_function(wrap_pyfunction!(description_for_number, m)?)?;
@@ -840,7 +956,7 @@ fn carrier(m: &Bound<'_, PyModule>) -> PyResult<()> {
         script: Option<&str>,
         region: Option<&str>,
     ) -> String {
-        pn_core::geodata::carrier_name_for_number(&numobj.inner, lang, script, region)
+        phonenumbers_rs::geodata::carrier_name_for_number(&numobj.inner, lang, script, region)
     }
 
     #[pyfunction]
@@ -851,7 +967,7 @@ fn carrier(m: &Bound<'_, PyModule>) -> PyResult<()> {
         script: Option<&str>,
         region: Option<&str>,
     ) -> String {
-        pn_core::geodata::carrier_safe_display_name(&numobj.inner, lang, script, region)
+        phonenumbers_rs::geodata::carrier_safe_display_name(&numobj.inner, lang, script, region)
     }
 
     m.add_function(wrap_pyfunction!(name_for_number, m)?)?;
@@ -862,11 +978,8 @@ fn carrier(m: &Bound<'_, PyModule>) -> PyResult<()> {
 #[pymodule]
 fn timezone(m: &Bound<'_, PyModule>) -> PyResult<()> {
     #[pyfunction]
-    fn time_zones_for_number(
-        py: Python,
-        numobj: PyRef<'_, PyPhoneNumber>,
-    ) -> PyResult<PyObject> {
-        let zones = pn_core::geodata::time_zones_for_number(&numobj.inner);
+    fn time_zones_for_number(py: Python, numobj: PyRef<'_, PyPhoneNumber>) -> PyResult<PyObject> {
+        let zones = phonenumbers_rs::geodata::time_zones_for_number(&numobj.inner);
         Ok(PyList::new(py, zones)?.into())
     }
 
@@ -875,7 +988,7 @@ fn timezone(m: &Bound<'_, PyModule>) -> PyResult<()> {
         py: Python,
         numobj: PyRef<'_, PyPhoneNumber>,
     ) -> PyResult<PyObject> {
-        let zones = pn_core::geodata::time_zones_for_geographical_number(&numobj.inner);
+        let zones = phonenumbers_rs::geodata::time_zones_for_geographical_number(&numobj.inner);
         Ok(PyList::new(py, zones)?.into())
     }
 
@@ -899,7 +1012,7 @@ fn parse_many(
     let parsed: Vec<Option<CorePhoneNumber>> = py.allow_threads(|| {
         numbers
             .iter()
-            .map(|n| pn_core::parse::parse(n, region, false).ok())
+            .map(|n| phonenumbers_rs::parse::parse(n, region, false).ok())
             .collect()
     });
     let list = PyList::empty(py);
@@ -928,8 +1041,8 @@ fn validate_many(
         numbers
             .iter()
             .map(|n| {
-                pn_core::parse::parse(n, region, false)
-                    .map(|p| pn_core::validation::is_valid_number(&p))
+                phonenumbers_rs::parse::parse(n, region, false)
+                    .map(|p| phonenumbers_rs::validation::is_valid_number(&p))
                     .unwrap_or(false)
             })
             .collect()
@@ -950,9 +1063,9 @@ fn format_many(
         numbers
             .iter()
             .map(|n| {
-                pn_core::parse::parse(n, region, false)
+                phonenumbers_rs::parse::parse(n, region, false)
                     .ok()
-                    .map(|p| pn_core::format::format_number(&p, fmt))
+                    .map(|p| phonenumbers_rs::format::format_number(&p, fmt))
             })
             .collect()
     }))
@@ -1002,6 +1115,7 @@ const PY_ALL: &[&str] = &[
     "format_number",
     "format_number_for_mobile_dialing",
     "format_national_number_with_carrier_code",
+    "format_national_number_with_preferred_carrier_code",
     "format_out_of_country_calling_number",
     "format_out_of_country_keeping_alpha_chars",
     "format_in_original_format",
@@ -1036,7 +1150,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyValidationResult>()?;
     m.add_class::<PyMatchType>()?;
     m.add_class::<PyLeniency>()?;
-    m.add("NumberParseException", m.py().get_type::<NumberParseException>())?;
+    m.add(
+        "NumberParseException",
+        m.py().get_type::<NumberParseException>(),
+    )?;
 
     m.add_function(wrap_pyfunction!(parse, m)?)?;
     m.add_function(wrap_pyfunction!(parse_and_keep_raw_input, m)?)?;
@@ -1048,7 +1165,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(is_possible_number, m)?)?;
     m.add_function(wrap_pyfunction!(is_possible_number_with_reason, m)?)?;
     m.add_function(wrap_pyfunction!(is_possible_number_for_type, m)?)?;
-    m.add_function(wrap_pyfunction!(is_possible_number_for_type_with_reason, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        is_possible_number_for_type_with_reason,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(national_significant_number, m)?)?;
     m.add_function(wrap_pyfunction!(example_number, m)?)?;
     m.add_function(wrap_pyfunction!(example_number_for_type, m)?)?;
@@ -1064,9 +1184,19 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(truncate_too_long_number, m)?)?;
     m.add_function(wrap_pyfunction!(format_number, m)?)?;
     m.add_function(wrap_pyfunction!(format_number_for_mobile_dialing, m)?)?;
-    m.add_function(wrap_pyfunction!(format_national_number_with_carrier_code, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        format_national_number_with_carrier_code,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        format_national_number_with_preferred_carrier_code,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(format_out_of_country_calling_number, m)?)?;
-    m.add_function(wrap_pyfunction!(format_out_of_country_keeping_alpha_chars, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        format_out_of_country_keeping_alpha_chars,
+        m
+    )?)?;
     m.add_function(wrap_pyfunction!(format_in_original_format, m)?)?;
     m.add_function(wrap_pyfunction!(is_number_match, m)?)?;
     m.add_function(wrap_pyfunction!(is_nanpa_country, m)?)?;
@@ -1096,7 +1226,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("carrier", &sub_carrier)?;
     m.add("timezone", &sub_tz)?;
 
-    m.add("SUPPORTED_REGIONS", PySet::new(m.py(), pn_metadata::supported_regions())?)?;
+    m.add(
+        "SUPPORTED_REGIONS",
+        PySet::new(m.py(), phonenumbers_rs_metadata::supported_regions())?,
+    )?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add("__all__", PY_ALL.to_vec())?;
     Ok(())

@@ -1,16 +1,24 @@
 [package]
-name = "pn-core"
-description = "Pure-Rust libphonenumber engine: parse, validate, format, matcher, as-you-type formatter"
+name = "phonenumbers-rs"
+description = "Rust port of Google's libphonenumber: parse, validate, format and find phone numbers (python-phonenumbers compatible)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/phonenumbers-rs"
+readme = "README.md"
+keywords = ["phone", "phonenumber", "libphonenumber", "telephone", "e164"]
+categories = ["parser-implementations", "text-processing", "localization"]
+# The differential tests replay ../../tests/vectors, which ship with the repo only.
+exclude = ["tests/"]
 
 [dependencies]
-pn-metadata.workspace = true
+phonenumbers-rs-metadata.workspace = true
 regex-automata.workspace = true
-pn-simd.workspace = true
+phonenumbers-rs-simd.workspace = true
 
 [dev-dependencies]
 serde_json = "1"

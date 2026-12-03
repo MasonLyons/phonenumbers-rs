@@ -1,11 +1,17 @@
 [package]
-name = "pn-simd"
-description = "Runtime-dispatched SIMD kernels (AVX2 / NEON + exact scalar fallback) for digit extraction, scanning and LUT matching"
+name = "phonenumbers-rs-simd"
+description = "SIMD digit kernels (AVX2 / NEON with scalar fallback) used by phonenumbers-rs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/phonenumbers-rs-simd"
+readme = "README.md"
+keywords = ["simd", "digits", "phonenumber"]
+categories = ["algorithms", "text-processing"]
 
 [dependencies]
 

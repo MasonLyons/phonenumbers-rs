@@ -5,6 +5,7 @@
 //! (see `vendor/libphonenumber`). Run `cargo run -p xtask -- verify-metadata`
 //! to check that the checked-in generated files are up to date.
 
+#[rustfmt::skip]
 pub mod generated;
 mod patterns;
 pub mod structs;

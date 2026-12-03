@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+publish = false
 
 [lib]
 name = "_native"
@@ -13,8 +14,8 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 pyo3.workspace = true
-pn-core.workspace = true
-pn-metadata.workspace = true
+phonenumbers-rs.workspace = true
+phonenumbers-rs-metadata.workspace = true
 
 [features]
 default = []

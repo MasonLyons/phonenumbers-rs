@@ -97,7 +97,7 @@ mod avx2 {
         let mut i = 0usize;
         while i + 32 <= src.len() {
             let v = _mm256_loadu_si256(src.as_ptr().add(i) as *const __m256i);
-            n += (digit_mask_32(v) as u32).count_ones() as usize;
+            n += digit_mask_32(v).count_ones() as usize;
             i += 32;
         }
         n + super::scalar::count_digits(&src[i..])

@@ -3,13 +3,13 @@
 //! Mirrors `python-phonenumbers`' `phonenumberutil` behaviour exactly
 //! (upstream libphonenumber 9.0.44): parsing, validation, type
 //! classification, formatting, matching. Built on the static metadata tables
-//! from [`pn_metadata`] and the SIMD kernels from [`pn_simd`].
+//! from [`phonenumbers_rs_metadata`] and the SIMD kernels from [`phonenumbers_rs_simd`].
 
 pub mod as_you_type;
 pub mod engine;
 pub mod format;
-pub mod matcher;
 pub mod geodata;
+pub mod matcher;
 pub mod matching;
 pub mod normalize;
 pub mod number;
@@ -24,3 +24,8 @@ pub use parse::parse;
 pub fn crate_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
+
+/// Compiles and runs the README's code examples as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;

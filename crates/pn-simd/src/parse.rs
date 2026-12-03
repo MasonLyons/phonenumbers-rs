@@ -45,18 +45,17 @@ pub(crate) mod scalar {
         let val = (val * 10 + (val >> 8)) & 0x00FF_00FF_00FF_00FF;
         // 4-digit fold, then the final 4x fold into 32 bits.
         let val = (val * 100 + (val >> 16)) & 0x0000_FFFF_0000_FFFF;
-        let val = (val * 10000 + (val >> 32)) & 0x0000_0000_FFFF_FFFF;
+
         // (10000 * x + y) folds with multiplier 10^4; the remaining fold to
         // the full 8-digit value already happened in the last step.
-        val
+        (val * 10000 + (val >> 32)) & 0x0000_0000_FFFF_FFFF
     }
 
     /// Exact fold of an all-digit slice, first byte most significant.
     /// Cannot overflow for `digits.len() <= 19`.
     pub fn fold_u64(digits: &[u8]) -> u64 {
         debug_assert!(
-            !digits.is_empty() && digits.len() <= 19
-                && digits.iter().all(u8::is_ascii_digit)
+            !digits.is_empty() && digits.len() <= 19 && digits.iter().all(u8::is_ascii_digit)
         );
         let mut acc: u64 = 0;
         let mut i = 0usize;

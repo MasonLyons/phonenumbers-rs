@@ -1,7 +1,7 @@
 //! Number parsing — faithful port of the parse pipeline in
 //! `phonenumbers.phonenumberutil` (python-phonenumbers 9.0.44).
 
-use pn_metadata::structs::RegionMetadata;
+use phonenumbers_rs_metadata::structs::RegionMetadata;
 
 use crate::engine;
 use crate::normalize::{normalize, normalize_digits_only};
@@ -70,10 +70,7 @@ pub(crate) fn create_extn_pattern(for_parsing: bool) -> String {
         "{possible_separators}{ambiguous_labels}{chars_after_label}{}{extn_suffix}",
         extn_digits(9)
     );
-    let american_style = format!(
-        "{ambiguous_separator}{}#",
-        extn_digits(6)
-    );
+    let american_style = format!("{ambiguous_separator}{}#", extn_digits(6));
 
     let mut pattern = format!("{rfc_extn}|{explicit_extn}|{ambiguous_extn}|{american_style}");
     if for_parsing {
@@ -199,10 +196,8 @@ pub(crate) fn maybe_strip_extension(number: &str) -> (String, String) {
         let before = &number[..m.start];
         if is_viable_phone_number(before) {
             // python: first capturing group that captured digits.
-            for g in m.groups.iter().skip(1) {
-                if let Some((s, e)) = g {
-                    return (number[*s..*e].to_string(), before.to_string());
-                }
+            if let Some((s, e)) = m.groups.iter().skip(1).flatten().next() {
+                return (number[*s..*e].to_string(), before.to_string());
             }
         }
     }
@@ -240,7 +235,7 @@ pub(crate) fn extract_country_code(number: &str) -> (u32, String) {
                 }
             }
         }
-        if ok && !pn_metadata::regions_by_country_code(value).is_empty() {
+        if ok && !phonenumbers_rs_metadata::regions_by_country_code(value).is_empty() {
             let rest: String = chars[ii..].iter().collect();
             return (value, rest);
         }
@@ -275,10 +270,7 @@ fn maybe_strip_i18n_prefix_and_normalize(
     // Check to see if the number begins with one or more plus signs.
     if let Some(m) = regex_match(PLUS_CHARS_PATTERN, number, false) {
         let number = &number[m.end..];
-        return (
-            CountryCodeSource::FromNumberWithPlusSign,
-            normalize(number),
-        );
+        return (CountryCodeSource::FromNumberWithPlusSign, normalize(number));
     }
     // Attempt to parse the first digits as an international prefix.
     let number = normalize(number);
@@ -290,7 +282,10 @@ fn maybe_strip_i18n_prefix_and_normalize(
     }
 }
 
-fn match_national_number(number: &str, desc: Option<&pn_metadata::structs::NumberDesc>) -> bool {
+fn match_national_number(
+    number: &str,
+    desc: Option<&phonenumbers_rs_metadata::structs::NumberDesc>,
+) -> bool {
     // python `_match_national_number` with allow_prefix_match = false.
     let Some(desc) = desc else { return false };
     let Some(pattern) = desc.national_number_pattern else {
@@ -308,7 +303,7 @@ pub(crate) fn maybe_strip_national_prefix_carrier_code(
     metadata: &RegionMetadata,
 ) -> (String, String, bool) {
     let possible_national_prefix = metadata.national_prefix_for_parsing;
-    if number.is_empty() || possible_national_prefix.map_or(true, |p| p.is_empty()) {
+    if number.is_empty() || possible_national_prefix.is_none_or(|p| p.is_empty()) {
         return (String::new(), number.to_string(), false);
     }
     let npfp = possible_national_prefix.unwrap();
@@ -390,16 +385,18 @@ fn maybe_extract_country_code(
         let default_country_code = metadata.country_code;
         let default_country_code_str = default_country_code.to_string();
         if full_number.starts_with(&default_country_code_str) {
-            let potential_national_number = full_number[default_country_code_str.len()..].to_string();
+            let potential_national_number =
+                full_number[default_country_code_str.len()..].to_string();
             let general_desc = metadata.general_desc;
-            let (_, potential_national_number, _) = maybe_strip_national_prefix_carrier_code(
-                &potential_national_number,
-                metadata,
-            );
+            let (_, potential_national_number, _) =
+                maybe_strip_national_prefix_carrier_code(&potential_national_number, metadata);
             if (!match_national_number(&full_number, Some(general_desc))
                 && match_national_number(&potential_national_number, Some(general_desc)))
-                || test_number_length(&full_number, metadata, crate::region_meta::PhoneNumberType::Unknown)
-                    == ValidationResult::TooLong
+                || test_number_length(
+                    &full_number,
+                    metadata,
+                    crate::region_meta::PhoneNumberType::Unknown,
+                ) == ValidationResult::TooLong
             {
                 if keep_raw_input {
                     numobj.country_code_source = CountryCodeSource::FromNumberWithoutPlusSign;
@@ -479,8 +476,7 @@ fn build_national_number_for_parsing(number: &str) -> Result<String, NumberParse
         ));
     }
     let mut national_number = String::new();
-    if phone_context.is_some() {
-        let ctx = phone_context.unwrap();
+    if let Some(ctx) = phone_context {
         if ctx.starts_with(PLUS_SIGN) {
             national_number = ctx;
         }
@@ -569,12 +565,12 @@ fn parse_inner(
 
     let region_upper = region.map(|r| r.to_uppercase());
     let region = region_upper.as_deref();
-    let mut metadata: Option<&'static RegionMetadata> =
-        region.and_then(|r| metadata_for_region(r));
+    let mut metadata: Option<&'static RegionMetadata> = region.and_then(metadata_for_region);
 
     let country_code: u32;
     let mut normalized_national_number: String;
-    let extraction = maybe_extract_country_code(&national_number, metadata, keep_raw_input, &mut numobj);
+    let extraction =
+        maybe_extract_country_code(&national_number, metadata, keep_raw_input, &mut numobj);
     if let Err(e) = extraction {
         if e.error_type == ErrorType::InvalidCountryCode {
             if let Some(m) = regex_match(PLUS_CHARS_PATTERN, &national_number, false) {
@@ -661,11 +657,7 @@ fn parse_inner(
         ));
     }
     set_italian_leading_zeros_for_phone_number(&normalized_national_number, &mut numobj);
-    numobj.national_number = Some(
-        normalized_national_number
-            .parse::<u64>()
-            .unwrap_or(0),
-    );
+    numobj.national_number = Some(normalized_national_number.parse::<u64>().unwrap_or(0));
     Ok(numobj)
 }
 
@@ -688,7 +680,10 @@ mod tests {
         let n = pn("+1 650 253 0000", None);
         assert_eq!(n.country_code, Some(1));
         assert_eq!(n.national_number, Some(6502530000));
-        assert_eq!(n.country_code_source, CountryCodeSource::FromNumberWithPlusSign);
+        assert_eq!(
+            n.country_code_source,
+            CountryCodeSource::FromNumberWithPlusSign
+        );
     }
 
     #[test]

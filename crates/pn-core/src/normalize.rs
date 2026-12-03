@@ -126,6 +126,9 @@ mod tests {
 
     #[test]
     fn convert_alpha_keeps_format() {
-        assert_eq!(convert_alpha_characters_in_number("1-800-GOOG"), "1-800-4664");
+        assert_eq!(
+            convert_alpha_characters_in_number("1-800-GOOG"),
+            "1-800-4664"
+        );
     }
 }

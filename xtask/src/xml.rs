@@ -52,7 +52,10 @@ pub fn validate_re(regex: &str, remove_whitespace: bool) -> Result<String, Parse
 fn parse_xml(xml: &str) -> Result<Document<'_>, ParseError> {
     // The libphonenumber files ship a purely structural DTD subset (no
     // entities used in the body); roxmltree needs it explicitly allowed.
-    let opts = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
+    let opts = roxmltree::ParsingOptions {
+        allow_dtd: true,
+        ..Default::default()
+    };
     Document::parse_with_options(xml, opts).map_err(|e| ParseError(format!("XML: {e}")))
 }
 
@@ -74,8 +77,12 @@ fn parse_possible_length_string(s: &str) -> Result<Vec<i32>, ParseError> {
                 (Some(a), Some(b), None) => (a, b),
                 _ => return err(format!("Bad range {part:?} in {s:?}")),
             };
-            let min: i32 = min_s.parse().map_err(|_| ParseError(format!("bad min in {s:?}")))?;
-            let max: i32 = max_s.parse().map_err(|_| ParseError(format!("bad max in {s:?}")))?;
+            let min: i32 = min_s
+                .parse()
+                .map_err(|_| ParseError(format!("bad min in {s:?}")))?;
+            let max: i32 = max_s
+                .parse()
+                .map_err(|_| ParseError(format!("bad max in {s:?}")))?;
             if max - min < 2 {
                 return err(format!(
                     "Range should replace at least two digits: {part:?} in {s:?}"
@@ -87,7 +94,9 @@ fn parse_possible_length_string(s: &str) -> Result<Vec<i32>, ParseError> {
                 }
             }
         } else {
-            let v: i32 = part.parse().map_err(|_| ParseError(format!("bad length {part:?}")))?;
+            let v: i32 = part
+                .parse()
+                .map_err(|_| ParseError(format!("bad length {part:?}")))?;
             if !set.insert(v) {
                 return err(format!("Duplicate length {v} in {s:?}"));
             }
@@ -115,9 +124,7 @@ fn element_text(node: Node<'_, '_>, tag: &str) -> Result<String, ParseError> {
 
 /// Java `populatePossibleLengthSets`: gather lengths and local-only lengths
 /// from all `<possibleLengths>` elements directly below `data`.
-fn populate_possible_length_sets(
-    data: Node<'_, '_>,
-) -> Result<(Vec<i32>, Vec<i32>), ParseError> {
+fn populate_possible_length_sets(data: Node<'_, '_>) -> Result<(Vec<i32>, Vec<i32>), ParseError> {
     let mut lengths: std::collections::BTreeSet<i32> = Default::default();
     let mut local: std::collections::BTreeSet<i32> = Default::default();
     for el in children(data, "possibleLengths") {
@@ -180,9 +187,7 @@ fn set_possible_lengths(
         match parent {
             None => desc.possible_length_local_only.push(len),
             Some(p) => {
-                if p.possible_length_local_only.contains(&len)
-                    || p.possible_length.contains(&len)
-                {
+                if p.possible_length_local_only.contains(&len) || p.possible_length.contains(&len) {
                     desc.possible_length_local_only.push(len);
                 } else {
                     return err(format!(
@@ -222,8 +227,10 @@ fn process_phone_number_desc(
         set_possible_lengths(&lengths, &local, Some(parent_desc), &mut desc)?;
     }
     if let Some(pat_el) = first_child(el, "nationalNumberPattern") {
-        desc.national_number_pattern =
-            Some(validate_re(&element_text(pat_el, "nationalNumberPattern")?, true)?);
+        desc.national_number_pattern = Some(validate_re(
+            &element_text(pat_el, "nationalNumberPattern")?,
+            true,
+        )?);
     }
     if let Some(ex_el) = first_child(el, "exampleNumber") {
         desc.example_number = Some(element_text(ex_el, "exampleNumber")?);
@@ -323,7 +330,8 @@ fn set_relevant_desc_patterns(
     } else {
         md.standard_rate = process_phone_number_desc(Some(&general), element, "standardRate")?;
         md.short_code = process_phone_number_desc(Some(&general), element, "shortCode")?;
-        md.carrier_specific = process_phone_number_desc(Some(&general), element, "carrierSpecific")?;
+        md.carrier_specific =
+            process_phone_number_desc(Some(&general), element, "carrierSpecific")?;
         md.emergency = process_phone_number_desc(Some(&general), element, "emergency")?;
         md.toll_free = process_phone_number_desc(Some(&general), element, "tollFree")?;
         md.premium_rate = process_phone_number_desc(Some(&general), element, "premiumRate")?;
@@ -483,38 +491,43 @@ fn load_available_formats(
     territory_npoqf: bool,
 ) -> Result<(), ParseError> {
     let territory_carrier_rule = if territory.has_attribute("carrierCodeFormattingRule") {
-        Some(validate_re(&carrier_rule_from(territory, national_prefix), false)?)
+        Some(validate_re(
+            &carrier_rule_from(territory, national_prefix),
+            false,
+        )?)
     } else {
         None
     };
     let mut has_explicit_intl = false;
     for af in children(territory, "availableFormats") {
         for nf_el in children(af, "numberFormat") {
-        let mut format = NumberFormat::default();
-        if nf_el.has_attribute("nationalPrefixFormattingRule") {
-            format.national_prefix_formatting_rule =
-                Some(np_formatting_rule_from(nf_el, national_prefix));
-        } else if !territory_npfr.is_empty() {
-            format.national_prefix_formatting_rule = Some(territory_npfr.clone());
-        }
-        if nf_el.has_attribute("nationalPrefixOptionalWhenFormatting") {
-            format.national_prefix_optional_when_formatting =
-                nf_el.attribute("nationalPrefixOptionalWhenFormatting") == Some("true");
-        } else {
-            format.national_prefix_optional_when_formatting = territory_npoqf;
-        }
-        if nf_el.has_attribute("carrierCodeFormattingRule") {
-            format.domestic_carrier_code_formatting_rule =
-                Some(validate_re(&carrier_rule_from(nf_el, national_prefix), false)?);
-        } else if let Some(ref rule) = territory_carrier_rule {
-            format.domestic_carrier_code_formatting_rule = Some(rule.clone());
-        }
-        load_national_format(&md.id, nf_el, &mut format)?;
-        let national_done = format.clone();
-        md.number_format.push(national_done.clone());
-        if load_international_format(md, nf_el, &national_done)? {
-            has_explicit_intl = true;
-        }
+            let mut format = NumberFormat::default();
+            if nf_el.has_attribute("nationalPrefixFormattingRule") {
+                format.national_prefix_formatting_rule =
+                    Some(np_formatting_rule_from(nf_el, national_prefix));
+            } else if !territory_npfr.is_empty() {
+                format.national_prefix_formatting_rule = Some(territory_npfr.clone());
+            }
+            if nf_el.has_attribute("nationalPrefixOptionalWhenFormatting") {
+                format.national_prefix_optional_when_formatting =
+                    nf_el.attribute("nationalPrefixOptionalWhenFormatting") == Some("true");
+            } else {
+                format.national_prefix_optional_when_formatting = territory_npoqf;
+            }
+            if nf_el.has_attribute("carrierCodeFormattingRule") {
+                format.domestic_carrier_code_formatting_rule = Some(validate_re(
+                    &carrier_rule_from(nf_el, national_prefix),
+                    false,
+                )?);
+            } else if let Some(ref rule) = territory_carrier_rule {
+                format.domestic_carrier_code_formatting_rule = Some(rule.clone());
+            }
+            load_national_format(&md.id, nf_el, &mut format)?;
+            let national_done = format.clone();
+            md.number_format.push(national_done.clone());
+            if load_international_format(md, nf_el, &national_done)? {
+                has_explicit_intl = true;
+            }
         }
     }
     if !has_explicit_intl {
@@ -530,7 +543,10 @@ fn load_territory_tag_metadata(
     national_prefix: &str,
 ) -> Result<(), ParseError> {
     if let Some(cc) = element.attribute("countryCode") {
-        md.country_code = Some(cc.parse().map_err(|_| ParseError(format!("bad countryCode {cc}")))?);
+        md.country_code = Some(
+            cc.parse()
+                .map_err(|_| ParseError(format!("bad countryCode {cc}")))?,
+        );
     }
     if let Some(ld) = element.attribute("leadingDigits") {
         md.leading_digits = Some(validate_re(ld, false)?);
@@ -542,14 +558,10 @@ fn load_territory_tag_metadata(
         md.preferred_international_prefix = Some(pip.to_string());
     }
     if element.has_attribute("nationalPrefixForParsing") {
-        let npfp = validate_re(
-            element.attribute("nationalPrefixForParsing").unwrap(),
-            true,
-        )?;
+        let npfp = validate_re(element.attribute("nationalPrefixForParsing").unwrap(), true)?;
         md.national_prefix_for_parsing = Some(npfp);
         if let Some(nptr) = element.attribute("nationalPrefixTransformRule") {
-            md.national_prefix_transform_rule =
-                Some(refs_to_backslash(&validate_re(nptr, false)?));
+            md.national_prefix_transform_rule = Some(refs_to_backslash(&validate_re(nptr, false)?));
         }
     }
     if !national_prefix.is_empty() {
@@ -577,7 +589,10 @@ fn load_country_metadata(
     is_alt: bool,
 ) -> Result<RegionMetadata, ParseError> {
     let region_code = element.attribute("id").unwrap_or("").to_string();
-    let national_prefix = element.attribute("nationalPrefix").unwrap_or("").to_string();
+    let national_prefix = element
+        .attribute("nationalPrefix")
+        .unwrap_or("")
+        .to_string();
     let mut md = RegionMetadata {
         id: region_code.clone(),
         ..Default::default()
@@ -606,10 +621,7 @@ pub fn parse_metadata_file(
 ) -> Result<MetadataCollection, ParseError> {
     let doc = parse_xml(xml)?;
     let mut out = MetadataCollection::default();
-    for territory in doc
-        .descendants()
-        .filter(|n| n.has_tag_name("territory"))
-    {
+    for territory in doc.descendants().filter(|n| n.has_tag_name("territory")) {
         out.regions
             .push(load_country_metadata(territory, is_short, is_alt)?);
     }
@@ -627,13 +639,11 @@ pub fn refs_to_backslash(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
     while let Some(c) = chars.next() {
-        if c == '$' {
-            if matches!(chars.peek(), Some('1'..='9')) {
-                let n = chars.next().expect("peeked");
-                out.push('\\');
-                out.push(n);
-                continue;
-            }
+        if c == '$' && matches!(chars.peek(), Some('1'..='9')) {
+            let n = chars.next().expect("peeked");
+            out.push('\\');
+            out.push(n);
+            continue;
         }
         out.push(c);
     }
@@ -658,10 +668,7 @@ fn pythonify_format_refs(formats: &mut [NumberFormat]) {
 pub fn parse_alt_formats(xml: &str) -> Result<AltFormatsFile, ParseError> {
     let doc = parse_xml(xml)?;
     let mut file = AltFormatsFile::default();
-    for territory in doc
-        .descendants()
-        .filter(|n| n.has_tag_name("territory"))
-    {
+    for territory in doc.descendants().filter(|n| n.has_tag_name("territory")) {
         let cc: u32 = territory
             .attribute("countryCode")
             .ok_or_else(|| ParseError("alt format territory without countryCode".into()))?

@@ -1,11 +1,11 @@
 //! Number matching (`find_numbers`) — port of `phonenumbers.phonenumbermatcher`.
 
-use pn_metadata::structs::NumberFormat;
+use phonenumbers_rs_metadata::structs::NumberFormat;
 
 use crate::engine;
 use crate::format::{format_nsn_using_pattern, format_number, PhoneNumberFormat};
-use crate::number::PhoneNumber;
 use crate::normalize::normalize_digits_only;
+use crate::number::PhoneNumber;
 use crate::parse::{
     create_extn_pattern, maybe_strip_national_prefix_carrier_code, trim_unwanted_end,
     MAX_LENGTH_COUNTRY_CODE, MAX_LENGTH_FOR_NSN, SECOND_NUMBER_START_PATTERN, VALID_PUNCTUATION,
@@ -68,7 +68,10 @@ fn matching_pattern() -> String {
     let punct = punctuation_pattern();
     let digits = digit_sequence_pattern();
     let extn = create_extn_pattern(false);
-    format!("(?:{lead}{punct}){{0,2}}{digits}(?:{punct}{digits}){{0,{}}}(?:{extn})?", MAX_LENGTH_FOR_NSN + MAX_LENGTH_COUNTRY_CODE)
+    format!(
+        "(?:{lead}{punct}){{0,2}}{digits}(?:{punct}{digits}){{0,{}}}(?:{extn})?",
+        MAX_LENGTH_FOR_NSN + MAX_LENGTH_COUNTRY_CODE
+    )
 }
 
 fn pub_pages_pattern() -> String {
@@ -119,7 +122,11 @@ fn verify(
     }
 }
 
-fn verify_strict_grouping(numobj: &PhoneNumber, candidate: &str, matcher: &PhoneNumberMatcher) -> bool {
+fn verify_strict_grouping(
+    numobj: &PhoneNumber,
+    candidate: &str,
+    matcher: &PhoneNumberMatcher,
+) -> bool {
     if !is_valid_number(numobj)
         || !contains_only_valid_x_chars(numobj, candidate)
         || contains_more_than_one_slash_in_national_number(numobj, candidate)
@@ -130,7 +137,11 @@ fn verify_strict_grouping(numobj: &PhoneNumber, candidate: &str, matcher: &Phone
     matcher.check_number_grouping_is_valid(numobj, candidate, &all_number_groups_remain_grouped)
 }
 
-fn verify_exact_grouping(numobj: &PhoneNumber, candidate: &str, matcher: &PhoneNumberMatcher) -> bool {
+fn verify_exact_grouping(
+    numobj: &PhoneNumber,
+    candidate: &str,
+    matcher: &PhoneNumberMatcher,
+) -> bool {
     if !is_valid_number(numobj)
         || !contains_only_valid_x_chars(numobj, candidate)
         || contains_more_than_one_slash_in_national_number(numobj, candidate)
@@ -138,7 +149,11 @@ fn verify_exact_grouping(numobj: &PhoneNumber, candidate: &str, matcher: &PhoneN
     {
         return false;
     }
-    matcher.check_number_grouping_is_valid(numobj, candidate, &all_number_groups_are_exactly_present)
+    matcher.check_number_grouping_is_valid(
+        numobj,
+        candidate,
+        &all_number_groups_are_exactly_present,
+    )
 }
 
 fn all_number_groups_remain_grouped(
@@ -153,10 +168,7 @@ fn all_number_groups_remain_grouped(
         let country_code = numobj.country_code.unwrap_or(0).to_string();
         let cc: Vec<char> = country_code.chars().collect();
         // python str.find(...) + len(cc); find == -1 -> len(cc) - 1
-        from_index = find_chars(&nc, &cc, 0)
-            .map(|i| i as i64)
-            .unwrap_or(-1)
-            + cc.len() as i64;
+        from_index = find_chars(&nc, &cc, 0).map(|i| i as i64).unwrap_or(-1) + cc.len() as i64;
     }
     // Check each group of consecutive digits is not broken into separate
     // groupings in the candidate string.
@@ -181,7 +193,7 @@ fn all_number_groups_remain_grouped(
                 // There is no formatting symbol after the NDC: accept only if
                 // the number has no formatting at all (apart from extensions).
                 let nsn = national_significant_number(numobj);
-                let tail: String = nc[((from_index as i64 - gi.len() as i64).max(0)) as usize..]
+                let tail: String = nc[((from_index - gi.len() as i64).max(0)) as usize..]
                     .iter()
                     .collect();
                 return tail.starts_with(&nsn);
@@ -277,7 +289,10 @@ fn get_national_number_groups_without_pattern(numobj: &PhoneNumber) -> Vec<Strin
     let end_index = rfc3966_format.find(';').unwrap_or(rfc3966_format.len());
     // The country-code will have a '-' following it.
     let start_index = rfc3966_format.find('-').map(|i| i + 1).unwrap_or(0);
-    rfc3966_format[start_index..end_index].split('-').map(str::to_string).collect()
+    rfc3966_format[start_index..end_index]
+        .split('-')
+        .map(str::to_string)
+        .collect()
 }
 
 fn get_national_number_groups(
@@ -358,7 +373,8 @@ fn is_national_prefix_present_if_required(numobj: &PhoneNumber) -> bool {
                     // National prefix not needed for this number.
                     return true;
                 }
-                let raw_input = normalize_digits_only(numobj.raw_input.as_deref().unwrap_or(""), false);
+                let raw_input =
+                    normalize_digits_only(numobj.raw_input.as_deref().unwrap_or(""), false);
                 let (_carrier, _rest, stripped) =
                     maybe_strip_national_prefix_carrier_code(&raw_input, metadata);
                 return stripped;
@@ -438,7 +454,8 @@ impl PhoneNumberMatcher {
 
     /// python `has_next`/`next` combined.
     pub fn next_match(&mut self) -> Option<PhoneNumberMatch> {
-        self.find(self.search_index).inspect(|m| self.search_index = m.end())
+        self.find(self.search_index)
+            .inspect(|m| self.search_index = m.end())
     }
 
     fn find(&mut self, index: usize) -> Option<PhoneNumberMatch> {
@@ -493,8 +510,7 @@ impl PhoneNumberMatcher {
                     break;
                 }
                 if is_first_match {
-                    let group =
-                        trim_unwanted_end(&candidate[..gm.start]);
+                    let group = trim_unwanted_end(&candidate[..gm.start]);
                     if let Some(m) = self.parse_and_verify(&group, offset) {
                         return Some(m);
                     }
@@ -510,18 +526,14 @@ impl PhoneNumberMatcher {
                     return Some(m);
                 }
                 self.max_tries -= 1;
-                let next = gm.start + next_cp(&candidate, gm.start);
+                let next = gm.start + next_cp(candidate, gm.start);
                 group_match = engine::search_at(&pattern, candidate, false, next);
             }
         }
         None
     }
 
-    fn parse_and_verify(
-        &self,
-        candidate: &str,
-        offset: usize,
-    ) -> Option<PhoneNumberMatch> {
+    fn parse_and_verify(&self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
         // brackets must match and this shouldn't be a publication page.
         if !engine::fullmatch(&matching_brackets_pattern(), candidate, false)
             || engine::search(&pub_pages_pattern(), candidate, false).is_some()
@@ -548,12 +560,8 @@ impl PhoneNumberMatcher {
                 }
             }
         }
-        let mut numobj = crate::parse::parse(
-            candidate,
-            self.preferred_region.as_deref(),
-            true,
-        )
-        .ok()?;
+        let mut numobj =
+            crate::parse::parse(candidate, self.preferred_region.as_deref(), true).ok()?;
         if verify(self.leniency, &numobj, candidate, self) {
             numobj.country_code_source = CountryCodeSource::Unspecified;
             numobj.raw_input = None;
@@ -581,7 +589,7 @@ impl PhoneNumberMatcher {
             return true;
         }
         let alternate_formats =
-            pn_metadata::alt_formats(numobj.country_code.unwrap_or(0));
+            phonenumbers_rs_metadata::alt_formats(numobj.country_code.unwrap_or(0));
         let nsn = national_significant_number(numobj);
         for alternate_format in alternate_formats {
             if !alternate_format.leading_digits_pattern.is_empty() {
@@ -662,10 +670,21 @@ mod tests {
     #[test]
     fn probe_gb() {
         eprintln!("PATTERN: {}", matching_pattern());
-        for t in ["+44 20 7188 2707.", "fax +44 20 7188 2707.", "me at +44 20 7188 2707 x", "+44 20 7188 2707"] {
-            eprintln!("engine search direct: {:?}", engine::search(&matching_pattern(), t, true).map(|m| (m.start, m.end)));
+        for t in [
+            "+44 20 7188 2707.",
+            "fax +44 20 7188 2707.",
+            "me at +44 20 7188 2707 x",
+            "+44 20 7188 2707",
+        ] {
+            eprintln!(
+                "engine search direct: {:?}",
+                engine::search(&matching_pattern(), t, true).map(|m| (m.start, m.end))
+            );
             let ms = find_numbers(t, Some("US"), Leniency::Valid, 65535, 1);
-            eprintln!("{t:?} -> {:?}", ms.iter().map(|m| m.raw_string.clone()).collect::<Vec<_>>());
+            eprintln!(
+                "{t:?} -> {:?}",
+                ms.iter().map(|m| m.raw_string.clone()).collect::<Vec<_>>()
+            );
         }
     }
 
@@ -681,7 +700,13 @@ mod tests {
 
     #[test]
     fn inner_matches_and_dates() {
-        let ms = find_numbers("The number is 4259-788-3995 or 888-708-1999.", Some("US"), Leniency::Valid, 65535, 1);
+        let ms = find_numbers(
+            "The number is 4259-788-3995 or 888-708-1999.",
+            Some("US"),
+            Leniency::Valid,
+            65535,
+            1,
+        );
         let raws: Vec<String> = ms.iter().map(|m| m.raw_string.clone()).collect();
         assert_eq!(raws, vec!["888-708-1999"]);
         // publication-page-like text must not match

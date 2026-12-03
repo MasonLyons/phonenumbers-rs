@@ -6,7 +6,7 @@
 //! `> 9` are always rejected.
 
 /// LUT prefix validation with the same semantics as
-/// `pn_metadata::structs::DigitLut::accepts`.
+/// `phonenumbers_rs_metadata::structs::DigitLut::accepts`.
 #[inline]
 pub fn lut_accepts(masks: &[u16], digits: &[u8]) -> bool {
     #[cfg(target_arch = "x86_64")]
@@ -50,9 +50,7 @@ mod avx2 {
         let mut acc = _mm256_set1_epi32(1);
         let mut k = 0usize;
         while k + 8 <= n {
-            let m = _mm256_cvtepu16_epi32(_mm_loadu_si128(
-                masks.as_ptr().add(k) as *const __m128i
-            ));
+            let m = _mm256_cvtepu16_epi32(_mm_loadu_si128(masks.as_ptr().add(k) as *const __m128i));
             let d = _mm256_cvtepu8_epi32(_mm_loadl_epi8(digits.as_ptr().add(k)));
             // Variable per-lane *right* shift so bit `d` lands in bit 0.
             let bit = _mm256_and_si256(_mm256_srlv_epi32(m, d), ones);

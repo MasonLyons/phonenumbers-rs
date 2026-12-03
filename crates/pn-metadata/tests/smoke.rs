@@ -4,7 +4,7 @@
 //! `tools/check_vs_upstream.py`; these tests just pin the wiring (indices,
 //! LUTs, geo tables) so a bad regeneration fails `cargo test` immediately.
 
-use pn_metadata as pm;
+use phonenumbers_rs_metadata as pm;
 
 #[test]
 fn region_lookup_basics() {
@@ -14,12 +14,15 @@ fn region_lookup_basics() {
 
     let us = pm::region_for("US").expect("US metadata");
     assert_eq!(us.country_code, 1);
-    assert_eq!(us.international_prefix.as_deref(), Some("011"));
-    assert_eq!(us.national_prefix.as_deref(), Some("1"));
+    assert_eq!(us.international_prefix, Some("011"));
+    assert_eq!(us.national_prefix, Some("1"));
     assert_eq!(us.general_desc.possible_length, &[10]);
     assert_eq!(us.general_desc.possible_length_local_only, &[7]);
     assert_eq!(us.fixed_line.expect("fixed").possible_length, &[10]);
-    assert_eq!(us.fixed_line.expect("fixed").possible_length_local_only, &[7]);
+    assert_eq!(
+        us.fixed_line.expect("fixed").possible_length_local_only,
+        &[7]
+    );
     assert!(!us.number_format.is_empty());
     assert!(!us.intl_number_format.is_empty());
 
@@ -41,10 +44,7 @@ fn region_lookup_basics() {
 #[test]
 fn luts_are_prefilters() {
     let us = pm::region_for("US").expect("US metadata");
-    let lut = us
-        .general_desc
-        .pattern_lut
-        .expect("US general desc lut");
+    let lut = us.general_desc.pattern_lut.expect("US general desc lut");
     let d = |s: &str| s.as_bytes().iter().map(|b| b - b'0').collect::<Vec<u8>>();
     // US general desc: [2-9]\d{9}|3\d{6} — first digit can never be 0 or 1.
     assert!(!lut.accepts(&d("0123456789")));
@@ -60,6 +60,12 @@ fn regex_engine_matches_upstream_semantics() {
     assert!(pm::full_match("[2-9]\\d{9}", "2123456789").unwrap());
     assert!(!pm::full_match("[2-9]\\d{9}", "212345678").unwrap());
     assert!(pm::full_match("12(?:34)*56", "12343456").unwrap());
+    // Substring matches must not count as full matches.
+    assert!(!pm::full_match("\\d{3}", "12345").unwrap());
+    assert!(!pm::full_match("[2-9]\\d{9}", "x2123456789y").unwrap());
+    assert!(!pm::full_match("[2-9]\\d{9}", "21234567890").unwrap());
+    assert!(!pm::full_match("12|1234", "1234 ").unwrap());
+    assert!(pm::full_match("12|1234", "1234").unwrap());
     // Prefix-compatible with a possible continuation.
     assert!(pm::partial_match_anchored("[2-9]\\d{3}[2-9]\\d{3,4}", "2123").unwrap());
     assert!(pm::partial_match_anchored("[2-9]\\d{9}", "2").unwrap());
@@ -80,7 +86,9 @@ fn alt_and_short_and_maps() {
 
     // Italy IDD codes.
     let it = pm::idds_by_country_code(39);
-    assert!(it.iter().any(|(region, idd)| *region == "IT" && idd.starts_with('0')));
+    assert!(it
+        .iter()
+        .any(|(region, idd)| *region == "IT" && idd.starts_with('0')));
 }
 
 #[test]

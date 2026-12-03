@@ -87,7 +87,12 @@ pub fn search_at(pattern: &str, text: &str, case_insensitive: bool, pos: usize) 
     }
     let re = get(pattern, case_insensitive)?;
     let mut caps = re.create_captures();
-    re.captures(Input::new(text).span(pos..text.len()).anchored(Anchored::No), &mut caps);
+    re.captures(
+        Input::new(text)
+            .span(pos..text.len())
+            .anchored(Anchored::No),
+        &mut caps,
+    );
     extract(&re, &caps)
 }
 
@@ -112,7 +117,11 @@ pub fn fullmatch(pattern: &str, text: &str, case_insensitive: bool) -> bool {
 
 /// Expand a python-style replacement template (`\1`..`\99`, `\\`, `\n`,
 /// `\t`, `\r`) against a match's capture groups.
-fn expand_replacement(replacement: &str, text: &str, caps: &regex_automata::util::captures::Captures) -> String {
+fn expand_replacement(
+    replacement: &str,
+    text: &str,
+    caps: &regex_automata::util::captures::Captures,
+) -> String {
     let mut out = String::with_capacity(replacement.len());
     let bytes = replacement.as_bytes();
     let mut i = 0usize;

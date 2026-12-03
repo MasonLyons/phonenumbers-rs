@@ -13,8 +13,9 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.88"
 license = "Apache-2.0"
-authors = ["phonenumbers-rs contributors"]
-repository = "https://github.com/phonenumbers-rs/phonenumbers-rs"
+authors = ["Mason Lyons <admin@masonlyons.net>"]
+repository = "https://github.com/MasonLyons/phonenumbers-rs"
+homepage = "https://github.com/MasonLyons/phonenumbers-rs"
 
 [workspace.dependencies]
 phf = { version = "0.12", features = ["macros"] }
@@ -22,9 +23,11 @@ regex-automata = { version = "0.4", default-features = false, features = ["std",
 roxmltree = "0.20"
 pyo3 = { version = "0.25", features = ["extension-module", "abi3-py310"] }
 proptest = "1"
-pn-metadata = { path = "crates/pn-metadata" }
-pn-simd = { path = "crates/pn-simd" }
-pn-core = { path = "crates/pn-core" }
+# Internal crates: `version` is required for crates.io and must be bumped in
+# lockstep with `workspace.package.version` (the release workflow checks this).
+phonenumbers-rs-metadata = { path = "crates/pn-metadata", version = "=0.1.0" }
+phonenumbers-rs-simd = { path = "crates/pn-simd", version = "=0.1.0" }
+phonenumbers-rs = { path = "crates/pn-core", version = "=0.1.0" }
 
 [profile.release]
 lto = "fat"

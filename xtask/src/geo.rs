@@ -44,7 +44,10 @@ fn list_dirs(dir: &Path) -> Result<Vec<String>, String> {
 /// transifex-derived supplement (`vendor/supplement/<name>.tsv`, produced by
 /// `tools/gen_geo_supplement.py`) which only adds entries the official
 /// dataset lacks (python-phonenumbers parity requirement).
-fn load_lang_dataset(base: &Path, supplement: Option<&Path>) -> Result<BTreeMap<String, BTreeMap<String, String>>, String> {
+fn load_lang_dataset(
+    base: &Path,
+    supplement: Option<&Path>,
+) -> Result<BTreeMap<String, BTreeMap<String, String>>, String> {
     let mut by_lang: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
     for lang in list_dirs(base)? {
         let lang_dir = base.join(&lang);
@@ -77,7 +80,10 @@ fn load_lang_dataset(base: &Path, supplement: Option<&Path>) -> Result<BTreeMap<
                 if prefix.is_empty() || !prefix.bytes().all(|b| b.is_ascii_digit()) {
                     return Err(format!("bad supplement prefix: {line:?}"));
                 }
-                by_lang.entry(lang.to_string()).or_default().insert(prefix.to_string(), value.to_string());
+                by_lang
+                    .entry(lang.to_string())
+                    .or_default()
+                    .insert(prefix.to_string(), value.to_string());
             }
         }
     }
@@ -106,7 +112,12 @@ fn emit_lang_table(
     for (lang_idx, lang) in langs.iter().enumerate() {
         for (prefix, value) in &data[*lang] {
             let packed = pack_key(prefix);
-            rows.push((packed.0, packed.1, lang_idx as u8, desc_ids[value.as_str()] as u32));
+            rows.push((
+                packed.0,
+                packed.1,
+                lang_idx as u8,
+                desc_ids[value.as_str()] as u32,
+            ));
         }
     }
     rows.sort_unstable();
@@ -126,12 +137,18 @@ fn emit_lang_table(
     out.push_str(&format!(
         "static {prefix_name}_LANGS: [u8; {}] = [{}];\n",
         rows.len(),
-        rows.iter().map(|(_, _, g, _)| format!("{g}u8")).collect::<Vec<_>>().join(", ")
+        rows.iter()
+            .map(|(_, _, g, _)| format!("{g}u8"))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(&format!(
         "static {prefix_name}_VALS: [u32; {}] = [{}];\n",
         rows.len(),
-        rows.iter().map(|(_, _, _, v)| format!("{v}u32")).collect::<Vec<_>>().join(", ")
+        rows.iter()
+            .map(|(_, _, _, v)| format!("{v}u32"))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(&format!(
         "static {prefix_name}_DESCS: [&str; {}] = [{}];\n",
@@ -145,7 +162,11 @@ fn emit_lang_table(
     out.push_str(&format!(
         "static {prefix_name}_LANG_NAMES: [&str; {}] = [{}];\n",
         langs.len(),
-        langs.iter().map(|l| crate::gen::rs_str(l)).collect::<Vec<_>>().join(", ")
+        langs
+            .iter()
+            .map(|l| crate::gen::rs_str(l))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(&format!(
         "pub static {prefix_name}: crate::structs::LangGeoIndex = crate::structs::LangGeoIndex {{\n    keys: &{prefix_name}_KEYS,\n    langs: &{prefix_name}_LANGS,\n    vals: &{prefix_name}_VALS,\n    descriptions: &{prefix_name}_DESCS,\n    languages: &{prefix_name}_LANG_NAMES,\n}};\n"
@@ -158,7 +179,7 @@ fn pack_key(prefix: &str) -> (u64, u8) {
     crate_pack_prefix(&digits)
 }
 
-/// Mirror of `pn_metadata::pack_prefix` (kept in sync by tests).
+/// Mirror of `phonenumbers_rs_metadata::pack_prefix` (kept in sync by tests).
 fn crate_pack_prefix(digits: &[u8]) -> (u64, u8) {
     let mut packed: u64 = 0;
     let n = digits.len().min(16);
@@ -211,7 +232,10 @@ pub fn gen_geo_module(vendor: &Path) -> Result<(String, usize), String> {
     let mut flat: Vec<u16> = Vec::new();
     let mut list_meta: Vec<(u32, u16)> = Vec::new();
     for (prefix, list) in &parsed {
-        let ids: Vec<u16> = list.iter().map(|z| *tz_ids.get(z).unwrap() as u16).collect();
+        let ids: Vec<u16> = list
+            .iter()
+            .map(|z| *tz_ids.get(z).unwrap() as u16)
+            .collect();
         let id = if let Some(existing) = list_ids.get(&ids) {
             *existing
         } else {
@@ -237,29 +261,47 @@ pub fn gen_geo_module(vendor: &Path) -> Result<(String, usize), String> {
     out.push_str(&format!(
         "static TZ_VALS: [u32; {}] = [{}];\n",
         rows.len(),
-        rows.iter().map(|(_, (v, _))| format!("{v}u32")).collect::<Vec<_>>().join(", ")
+        rows.iter()
+            .map(|(_, (v, _))| format!("{v}u32"))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(&format!(
         "static TZ_LIST_OFF: [u32; {}] = [{}];\n",
         list_meta.len(),
-        list_meta.iter().map(|(o, _)| format!("{o}u32")).collect::<Vec<_>>().join(", ")
+        list_meta
+            .iter()
+            .map(|(o, _)| format!("{o}u32"))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(&format!(
         "static TZ_LIST_LEN: [u16; {}] = [{}];\n",
         list_meta.len(),
-        list_meta.iter().map(|(_, l)| format!("{l}u16")).collect::<Vec<_>>().join(", ")
+        list_meta
+            .iter()
+            .map(|(_, l)| format!("{l}u16"))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(&format!(
         "static TZ_IDS_FLAT: [u16; {}] = [{}];\n",
         flat.len(),
-        flat.iter().map(|v| format!("{v}u16")).collect::<Vec<_>>().join(", ")
+        flat.iter()
+            .map(|v| format!("{v}u16"))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     let mut tz_names: Vec<&str> = tz_ids.keys().copied().collect();
     tz_names.sort_by_key(|z| tz_ids[z]);
     out.push_str(&format!(
         "static TZ_NAMES: [&str; {}] = [{}];\n",
         tz_names.len(),
-        tz_names.iter().map(|z| crate::gen::rs_str(z)).collect::<Vec<_>>().join(", ")
+        tz_names
+            .iter()
+            .map(|z| crate::gen::rs_str(z))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(
         "pub static TIMEZONES: crate::structs::TimeZoneIndex = crate::structs::TimeZoneIndex {\n    keys: &TZ_KEYS,\n    vals: &TZ_VALS,\n    list_off: &TZ_LIST_OFF,\n    list_len: &TZ_LIST_LEN,\n    ids_flat: &TZ_IDS_FLAT,\n    zone_names: &TZ_NAMES,\n};\n",
@@ -313,22 +355,36 @@ fn gen_locale_tables(locale_tsv: &Path) -> Result<String, String> {
     out.push_str(&format!(
         "static LOCALE_KEYS: [(u16, u8); {}] = [{}];\n",
         rows.len(),
-        rows.iter().map(|((k, l), _)| format!("({k}u16, {l}u8)")).collect::<Vec<_>>().join(", ")
+        rows.iter()
+            .map(|((k, l), _)| format!("({k}u16, {l}u8)"))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(&format!(
         "static LOCALE_VALS: [u32; {}] = [{}];\n",
         rows.len(),
-        rows.iter().map(|(_, v)| format!("{v}u32")).collect::<Vec<_>>().join(", ")
+        rows.iter()
+            .map(|(_, v)| format!("{v}u32"))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(&format!(
         "static LOCALE_LANGS: [&str; {}] = [{}];\n",
         langs.len(),
-        langs.iter().map(|(l, _)| crate::gen::rs_str(l)).collect::<Vec<_>>().join(", ")
+        langs
+            .iter()
+            .map(|(l, _)| crate::gen::rs_str(l))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str(&format!(
         "static LOCALE_NAMES: [&str; {}] = [{}];\n",
         names.len(),
-        names.iter().map(|n| crate::gen::rs_str(n)).collect::<Vec<_>>().join(", ")
+        names
+            .iter()
+            .map(|n| crate::gen::rs_str(n))
+            .collect::<Vec<_>>()
+            .join(", ")
     ));
     out.push_str("pub static LOCALES: crate::structs::LocaleIndex = crate::structs::LocaleIndex {\n    keys: &LOCALE_KEYS,\n    vals: &LOCALE_VALS,\n    languages: &LOCALE_LANGS,\n    names: &LOCALE_NAMES,\n};\n");
     Ok(out)
@@ -354,7 +410,11 @@ pub fn dump_geo_json(vendor: &Path, out_dir: &Path) -> Result<(), String> {
                 .iter()
                 .map(|(l, v)| format!("{}:{}", crate::gen::rs_str(l), crate::gen::rs_str(v)))
                 .collect();
-            s.push_str(&format!("{}:{{{}}}", crate::gen::rs_str(&prefix), inner.join(",")));
+            s.push_str(&format!(
+                "{}:{{{}}}",
+                crate::gen::rs_str(&prefix),
+                inner.join(",")
+            ));
         }
         s.push('}');
         std::fs::write(out_dir.join(format!("{name}.json")), s)
@@ -371,7 +431,11 @@ pub fn dump_geo_json(vendor: &Path, out_dir: &Path) -> Result<(), String> {
             .filter(|x| !x.is_empty())
             .map(crate::gen::rs_str)
             .collect();
-        s.push_str(&format!("{}:[{}]", crate::gen::rs_str(&prefix), list.join(",")));
+        s.push_str(&format!(
+            "{}:[{}]",
+            crate::gen::rs_str(&prefix),
+            list.join(",")
+        ));
     }
     s.push('}');
     std::fs::write(out_dir.join("timezone.json"), s).map_err(|e| e.to_string())?;
@@ -385,7 +449,9 @@ fn flatten_multi(
     let mut out: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
     for (lang, m) in data {
         for (prefix, v) in m {
-            out.entry(prefix.clone()).or_default().insert(lang.clone(), v.clone());
+            out.entry(prefix.clone())
+                .or_default()
+                .insert(lang.clone(), v.clone());
         }
     }
     out
@@ -401,7 +467,9 @@ pub fn self_check() {
 /// "unknown".
 pub fn vendor_version(vendor: &Path) -> String {
     let v = vendor.join("libphonenumber").join("VERSION");
-    read_to_string(&v).map(|s| s.trim().to_string()).unwrap_or_else(|_| "unknown".into())
+    read_to_string(&v)
+        .map(|s| s.trim().to_string())
+        .unwrap_or_else(|_| "unknown".into())
 }
 
 /// Regenerate via git if missing (documentation-only helper).

@@ -273,38 +273,38 @@ dependencies = [
 ]
 
 [[package]]
-name = "pn-core"
+name = "phonenumbers-rs"
 version = "0.1.0"
 dependencies = [
- "pn-metadata",
- "pn-simd",
+ "phonenumbers-rs-metadata",
+ "phonenumbers-rs-simd",
  "regex-automata",
  "serde_json",
 ]
 
 [[package]]
-name = "pn-metadata"
+name = "phonenumbers-rs-metadata"
 version = "0.1.0"
 dependencies = [
  "phf",
- "pn-simd",
+ "phonenumbers-rs-simd",
  "regex-automata",
+]
+
+[[package]]
+name = "phonenumbers-rs-simd"
+version = "0.1.0"
+dependencies = [
+ "proptest",
 ]
 
 [[package]]
 name = "pn-py"
 version = "0.1.0"
 dependencies = [
- "pn-core",
- "pn-metadata",
+ "phonenumbers-rs",
+ "phonenumbers-rs-metadata",
  "pyo3",
-]
-
-[[package]]
-name = "pn-simd"
-version = "0.1.0"
-dependencies = [
- "proptest",
 ]
 
 [[package]]

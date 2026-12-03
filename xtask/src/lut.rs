@@ -34,7 +34,7 @@ pub struct DigitLutData {
 
 impl DigitLutData {
     /// Reference (scalar) acceptance semantics; must stay in sync with the
-    /// `pn_metadata::DigitLut` static and the SIMD kernels (milestone 2).
+    /// `phonenumbers_rs_metadata::DigitLut` static and the SIMD kernels (milestone 2).
     pub fn accepts(&self, digits: &[u8]) -> bool {
         for (k, &d) in digits.iter().enumerate().take(self.depth) {
             if d > 9 || self.masks[k] & (1 << d) == 0 {
@@ -70,7 +70,10 @@ struct Quant {
     max: Option<usize>, // None = unbounded
 }
 
-const Q_ONE: Quant = Quant { min: 1, max: Some(1) };
+const Q_ONE: Quant = Quant {
+    min: 1,
+    max: Some(1),
+};
 
 #[derive(Debug, Clone)]
 struct Atom {
@@ -121,7 +124,11 @@ fn split_top(s: &str, sep: char) -> Vec<String> {
 fn parse_group(s: &str) -> Option<(String, bool, usize)> {
     debug_assert!(s.starts_with('('));
     let zero_width = s.starts_with("(?=") || s.starts_with("(?!");
-    let header_len = if s.starts_with("(?:") || zero_width { 3 } else { 1 };
+    let header_len = if s.starts_with("(?:") || zero_width {
+        3
+    } else {
+        1
+    };
     if s.starts_with("(?") && !zero_width && !s.starts_with("(?:") {
         return None; // unsupported inline flags / named groups
     }
@@ -189,11 +196,17 @@ fn parse_repeat(s: &str) -> Option<(Quant, usize)> {
         if b.is_empty() {
             Quant { min, max: None }
         } else {
-            Quant { min, max: Some(b.parse().ok()?) }
+            Quant {
+                min,
+                max: Some(b.parse().ok()?),
+            }
         }
     } else {
         let n: usize = inner.parse().ok()?;
-        Quant { min: n, max: Some(n) }
+        Quant {
+            min: n,
+            max: Some(n),
+        }
     };
     Some((q, consumed))
 }
@@ -201,7 +214,13 @@ fn parse_repeat(s: &str) -> Option<(Quant, usize)> {
 /// Read the quantifier at position `i` of `chars`; returns (quant, consumed).
 fn quant_at(chars: &[char], i: usize) -> (Quant, usize) {
     match chars.get(i) {
-        Some('?') => (Quant { min: 0, max: Some(1) }, 1),
+        Some('?') => (
+            Quant {
+                min: 0,
+                max: Some(1),
+            },
+            1,
+        ),
         Some('*') => (Quant { min: 0, max: None }, 1),
         Some('+') => (Quant { min: 1, max: None }, 1),
         Some('{') => match parse_repeat(&chars[i + 1..].iter().collect::<String>()) {
@@ -235,7 +254,11 @@ fn tokenize(s: &str) -> Result<Vec<Atom>, Bail> {
                 let end = s[i..].find(']').ok_or(Bail)?;
                 let m = class_mask(&s[i + 1..i + end]).ok_or(Bail)?;
                 i += end + 1;
-                if m == 0 { Tok::Lit } else { Tok::Pos(m) }
+                if m == 0 {
+                    Tok::Lit
+                } else {
+                    Tok::Pos(m)
+                }
             }
             '(' => {
                 let (inner, zw, end) = parse_group(&s[i..]).ok_or(Bail)?;
@@ -245,7 +268,10 @@ fn tokenize(s: &str) -> Result<Vec<Atom>, Bail> {
                 for a in alts {
                     alt_toks.push(tokenize(&a)?);
                 }
-                Tok::Group { alts: alt_toks, zero_width: zw }
+                Tok::Group {
+                    alts: alt_toks,
+                    zero_width: zw,
+                }
             }
             '.' => {
                 i += 1;
@@ -267,7 +293,10 @@ fn tokenize(s: &str) -> Result<Vec<Atom>, Bail> {
         };
         let (quant, used) = quant_at(&chars, i);
         i += used;
-        out.push(Atom { tok: atom_tok, quant });
+        out.push(Atom {
+            tok: atom_tok,
+            quant,
+        });
     }
     Ok(out)
 }
@@ -320,7 +349,10 @@ fn prepend_seq(paths: &[Path], seq: &[u16]) -> Vec<Path> {
 /// Paths representing "anything not yet determined": used as the base after the
 /// last token.
 fn end_paths() -> Vec<Path> {
-    vec![Path { pos: vec![], free: false }]
+    vec![Path {
+        pos: vec![],
+        free: false,
+    }]
 }
 
 fn expand_alt(alt: &str) -> Result<Vec<Path>, Bail> {
@@ -348,9 +380,15 @@ fn walk(atoms: &[Atom]) -> Result<Vec<Path>, Bail> {
             // May match any digit (or one arbitrary digit); positional info is
             // FULL so contributes nothing; variable repeat: free tail.
             if variable {
-                out.push(Path { pos: vec![], free: true });
+                out.push(Path {
+                    pos: vec![],
+                    free: true,
+                });
                 out.extend(tail.iter().cloned());
-                out.push(Path { pos: vec![FULL_DIGITS], free: true });
+                out.push(Path {
+                    pos: vec![FULL_DIGITS],
+                    free: true,
+                });
             } else {
                 out.extend(prepend(&tail, FULL_DIGITS, q.min));
             }
@@ -360,11 +398,17 @@ fn walk(atoms: &[Atom]) -> Result<Vec<Path>, Bail> {
                 if q.min > 0 {
                     let seq: Vec<u16> = vec![*m; q.min.min(MAX_DEPTH)];
                     out.extend(prepend_seq(&tail, &seq));
-                    out.push(Path { pos: seq, free: true });
+                    out.push(Path {
+                        pos: seq,
+                        free: true,
+                    });
                 } else {
                     // `x?` / `x*`: without and (one-then-free) branches.
                     out.extend(tail.iter().cloned());
-                    out.push(Path { pos: vec![*m], free: true });
+                    out.push(Path {
+                        pos: vec![*m],
+                        free: true,
+                    });
                     if q.min >= 1 {
                         out.extend(prepend(&tail, *m, 1));
                     }
@@ -407,7 +451,10 @@ fn walk(atoms: &[Atom]) -> Result<Vec<Path>, Bail> {
                         out.extend(with);
                     } else {
                         // Fixed repeat n>1 of a group: fall back to free tail.
-                        out.push(Path { pos: vec![], free: true });
+                        out.push(Path {
+                            pos: vec![],
+                            free: true,
+                        });
                         out.extend(with);
                     }
                 } else {
@@ -418,7 +465,10 @@ fn walk(atoms: &[Atom]) -> Result<Vec<Path>, Bail> {
                     }
                     out.extend(with.iter().cloned());
                     for gp in &group_paths {
-                        out.push(Path { pos: gp.pos.clone(), free: true });
+                        out.push(Path {
+                            pos: gp.pos.clone(),
+                            free: true,
+                        });
                     }
                 }
             }
@@ -463,13 +513,15 @@ fn finalize(paths: Vec<Path>) -> Option<DigitLutData> {
     while masks.last() == Some(&FULL_DIGITS) {
         masks.pop();
     }
-    if masks.is_empty() || masks.iter().any(|m| *m == 0) || masks.iter().all(|m| *m == FULL_DIGITS)
-    {
+    if masks.is_empty() || masks.contains(&0) || masks.iter().all(|m| *m == FULL_DIGITS) {
         // A zero row means some path required an impossible digit — treat the
         // whole extraction as unusable rather than partially sound data.
         return None;
     }
-    Some(DigitLutData { depth: masks.len(), masks })
+    Some(DigitLutData {
+        depth: masks.len(),
+        masks,
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -512,8 +564,9 @@ pub fn probe_strings(example: &str, seed: u64) -> Vec<String> {
     };
     for len in 1..=16usize {
         for _ in 0..64 {
-            let s: String =
-                (0..len).map(|_| ((next() % 10) as u8 + b'0') as char).collect();
+            let s: String = (0..len)
+                .map(|_| ((next() % 10) as u8 + b'0') as char)
+                .collect();
             probes.insert(s);
         }
     }
@@ -612,7 +665,9 @@ mod tests {
         ];
         for p in patterns {
             // A `None` here means "no useful LUT, regex alone" — always sound.
-            let Some(lut) = build_digit_lut(p) else { continue };
+            let Some(lut) = build_digit_lut(p) else {
+                continue;
+            };
             let probes = probe_strings("12015550123", 0x12345678);
             let ok = validate_against_regex(p, &lut, &probes).expect("regex compiles");
             assert!(ok, "superset violated for pattern {p}");

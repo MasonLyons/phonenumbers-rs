@@ -1,8 +1,8 @@
 //! Offline geocoding, carrier and timezone lookups — ports of
 //! `geocoder`/`carrier`/`timezone`/`prefix` built on the generated tables.
 
-use pn_metadata::generated::geo::{CARRIER, GEOCODING, LOCALES, TIMEZONES};
-use pn_metadata::structs::LangGeoIndex;
+use phonenumbers_rs_metadata::generated::geo::{CARRIER, GEOCODING, LOCALES, TIMEZONES};
+use phonenumbers_rs_metadata::structs::LangGeoIndex;
 
 use crate::format::{format_number, PhoneNumberFormat};
 use crate::number::PhoneNumber;
@@ -306,8 +306,14 @@ mod tests {
     #[test]
     fn geocode_basics() {
         let n = parse("+16502530000", None, false).unwrap();
-        assert_eq!(description_for_number(&n, "en", None, None), "Mountain View, CA");
-        assert_eq!(country_name_for_number(&n, "en", None, None), "United States");
+        assert_eq!(
+            description_for_number(&n, "en", None, None),
+            "Mountain View, CA"
+        );
+        assert_eq!(
+            country_name_for_number(&n, "en", None, None),
+            "United States"
+        );
         assert_eq!(country_name_for_number(&n, "fr", None, None), "Etats-Unis");
         // user region same as number region → area only
         assert_eq!(
@@ -324,12 +330,11 @@ mod tests {
     #[test]
     fn carrier_and_tz() {
         let n = parse("+447911123456", None, false).unwrap();
-        assert!(!is_mobile_number_portable_region(region_code_for_number(&n)));
+        assert!(!is_mobile_number_portable_region(region_code_for_number(
+            &n
+        )));
         let us = parse("+16502530000", None, false).unwrap();
-        assert_eq!(
-            time_zones_for_number(&us),
-            vec!["America/Los_Angeles"]
-        );
+        assert_eq!(time_zones_for_number(&us), vec!["America/Los_Angeles"]);
         let tollfree = parse("+18003457265", None, false).unwrap();
         // Toll-free: country-level zones (many for NANPA).
         assert!(time_zones_for_number(&tollfree).contains(&"America/New_York"));

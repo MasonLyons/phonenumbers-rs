@@ -55,7 +55,11 @@ fn desc_borrowed(d: &NumberDesc) -> String {
         "{{\"pattern\":{},\"example\":{},\"lengths\":[{}],\"local_only\":[{}]}}",
         opt(&d.national_number_pattern),
         opt(&d.example_number),
-        d.possible_length.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(","),
+        d.possible_length
+            .iter()
+            .map(|v| v.to_string())
+            .collect::<Vec<_>>()
+            .join(","),
         d.possible_length_local_only
             .iter()
             .map(|v| v.to_string())
@@ -69,7 +73,11 @@ fn fmt(f: &NumberFormat) -> String {
         "{{\"pattern\":{},\"format\":{},\"ldp\":[{}],\"npfr\":{},\"npfw\":{},\"dccc\":{}}}",
         json_str(&f.pattern),
         opt(&f.format),
-        f.leading_digits_pattern.iter().map(|s| json_str(s)).collect::<Vec<_>>().join(","),
+        f.leading_digits_pattern
+            .iter()
+            .map(|s| json_str(s))
+            .collect::<Vec<_>>()
+            .join(","),
         opt(&f.national_prefix_formatting_rule),
         f.national_prefix_optional_when_formatting,
         opt(&f.domestic_carrier_code_formatting_rule),
@@ -85,21 +93,36 @@ fn region(r: &RegionMetadata) -> String {
     });
     for (name, v) in [
         ("international_prefix", &r.international_prefix),
-        ("preferred_international_prefix", &r.preferred_international_prefix),
+        (
+            "preferred_international_prefix",
+            &r.preferred_international_prefix,
+        ),
         ("national_prefix", &r.national_prefix),
         ("preferred_extn_prefix", &r.preferred_extn_prefix),
-        ("national_prefix_for_parsing", &r.national_prefix_for_parsing),
-        ("national_prefix_transform_rule", &r.national_prefix_transform_rule),
+        (
+            "national_prefix_for_parsing",
+            &r.national_prefix_for_parsing,
+        ),
+        (
+            "national_prefix_transform_rule",
+            &r.national_prefix_transform_rule,
+        ),
         ("leading_digits", &r.leading_digits),
     ] {
         parts.push(format!("\"{name}\":{}", opt(v)));
     }
-    parts.push(format!("\"main_country_for_code\":{}", r.main_country_for_code));
+    parts.push(format!(
+        "\"main_country_for_code\":{}",
+        r.main_country_for_code
+    ));
     parts.push(format!(
         "\"mobile_number_portable_region\":{}",
         r.mobile_number_portable_region
     ));
-    parts.push(format!("\"general_desc\":{}", desc_borrowed(&r.general_desc)));
+    parts.push(format!(
+        "\"general_desc\":{}",
+        desc_borrowed(&r.general_desc)
+    ));
     for (name, d) in [
         ("fixed_line", &r.fixed_line),
         ("mobile", &r.mobile),
@@ -121,11 +144,19 @@ fn region(r: &RegionMetadata) -> String {
     }
     parts.push(format!(
         "\"number_format\":[{}]",
-        r.number_format.iter().map(fmt).collect::<Vec<_>>().join(",")
+        r.number_format
+            .iter()
+            .map(fmt)
+            .collect::<Vec<_>>()
+            .join(",")
     ));
     parts.push(format!(
         "\"intl_number_format\":[{}]",
-        r.intl_number_format.iter().map(fmt).collect::<Vec<_>>().join(",")
+        r.intl_number_format
+            .iter()
+            .map(fmt)
+            .collect::<Vec<_>>()
+            .join(",")
     ));
     format!("{{{}}}", parts.join(","))
 }
@@ -171,7 +202,10 @@ pub fn dump_all(
             format!(
                 "{}:[{}]",
                 json_str(&cc.to_string()),
-                list.iter().map(|r| json_str(&r.id)).collect::<Vec<_>>().join(",")
+                list.iter()
+                    .map(|r| json_str(&r.id))
+                    .collect::<Vec<_>>()
+                    .join(",")
             )
         })
         .collect();
