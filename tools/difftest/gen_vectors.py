@@ -61,6 +61,25 @@ def fmt_vector(numstr, region):
     return {"step": "fmt", "num": numstr, "region": region, "out": out}
 
 
+def aytf_vector(digits, region):
+    from phonenumbers.asyoutypeformatter import AsYouTypeFormatter
+    f = AsYouTypeFormatter(region)
+    outs = []
+    remember_at = len(digits) // 2 if digits else -1
+    for i, c in enumerate(digits):
+        try:
+            o = f.input_digit(c, remember_position=(i == remember_at))
+        except Exception:
+            return None
+        outs.append(o)
+    return {
+        "step": "aytf", "seq": digits, "region": region,
+        "remember_at": remember_at,
+        "outs": outs,
+        "pos": f.get_remembered_position(),
+    }
+
+
 def parse_vector(numstr, region):
     rec = {"step": "parse", "num": numstr, "region": region}
     try:
@@ -127,6 +146,9 @@ def extra_vectors():
         f = fmt_vector(num, region)
         if f:
             yield f
+        a = aytf_vector(num, region or "US")
+        if a:
+            yield a
 
 
 def corpus_numbers(rng):
@@ -156,6 +178,10 @@ def random_vectors(rng):
             yield parse_vector(digits, region)
             yield parse_vector(f"+{cc}{digits}", None)
             for num in (digits, f"+{cc}{digits}"):
+                if rng.random() < 0.2:
+                    a = aytf_vector(num, region)
+                    if a:
+                        yield a
                 f = fmt_vector(num, region if num == digits else None)
                 if f and rng.random() < 0.35:
                     yield f
@@ -164,6 +190,9 @@ def random_vectors(rng):
             pool = string.digits + "() -+.~x/,; ext " + string.ascii_letters + PLUS
             junk = "".join(rng.choice(pool) for _ in range(rng.randint(4, 24)))
             yield parse_vector(junk, region)
+            a = aytf_vector(junk, region)
+            if a and rng.random() < 0.5:
+                yield a
 
 
 PLUS = "\uFF0B\u2060\u00A0"
@@ -181,7 +210,7 @@ def main():
     with out.open("w", encoding="utf-8") as f:
         seen = set()
         for rec in itertools.chain(extra_vectors(), corpus_numbers(rng), random_vectors(rng)):
-            key = (rec["step"], rec["num"], rec["region"])
+            key = (rec["step"], rec.get("num", rec.get("seq")), rec["region"])
             if key in seen:
                 continue
             seen.add(key)

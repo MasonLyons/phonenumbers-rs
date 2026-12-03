@@ -5,6 +5,7 @@
 //! classification, formatting, matching. Built on the static metadata tables
 //! from [`pn_metadata`] and the SIMD kernels from [`pn_simd`].
 
+pub mod as_you_type;
 pub mod engine;
 pub mod format;
 pub mod matching;

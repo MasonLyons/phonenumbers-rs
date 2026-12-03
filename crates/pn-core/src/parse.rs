@@ -27,7 +27,7 @@ const RFC3966_ISDN_SUBADDRESS: &str = ";isub=";
 // --- character classes (verbatim from python) ------------------------------
 
 const PLUS_CHARS: &str = "+\u{FF0B}";
-const PLUS_CHARS_PATTERN: &str = "[+\u{FF0B}]+";
+pub(crate) const PLUS_CHARS_PATTERN: &str = "[+\u{FF0B}]+";
 
 pub(crate) const VALID_PUNCTUATION: &str = "-x\u{2010}-\u{2015}\u{2212}\u{30FC}\u{FF0D}-\u{FF0F} \u{00A0}\u{00AD}\u{200B}\u{2060}\u{3000}()\u{FF08}\u{FF09}\u{FF3B}\u{FF3D}.\\[\\]/~\u{2053}\u{223C}\u{FF5E}";
 
@@ -200,7 +200,7 @@ fn check_region_for_parsing(number: &str, default_region: Option<&str>) -> bool 
 
 /// python `_extract_country_code`: tries prefixes of length 1..=3. python's
 /// `int()` also accepts unicode Nd digits.
-fn extract_country_code(number: &str) -> (u32, String) {
+pub(crate) fn extract_country_code(number: &str) -> (u32, String) {
     let chars: Vec<char> = number.chars().collect();
     if chars.is_empty() || unicode_digit(chars[0]) == Some(0) {
         return (0, number.to_string());

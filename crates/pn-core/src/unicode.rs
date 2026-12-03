@@ -5,7 +5,7 @@
 #[path = "unicode_tables.rs"]
 mod unicode_tables;
 
-use unicode_tables::{LETTER_RANGES, ND_RANGES, NUM_RANGES};
+use unicode_tables::{ISDIGIT_RANGES, LETTER_RANGES, ND_RANGES, NUM_RANGES};
 
 fn in_ranges(ranges: &[(u32, u32)], c: char) -> bool {
     let cp = c as u32;
@@ -43,6 +43,12 @@ pub fn unicode_digit(c: char) -> Option<u8> {
 #[inline]
 pub fn is_letter(c: char) -> bool {
     in_ranges(LETTER_RANGES, c)
+}
+
+/// python `str.isdigit()`: Nd digits plus digit-valued No (superscripts etc).
+#[inline]
+pub fn py_isdigit(c: char) -> bool {
+    in_ranges(ISDIGIT_RANGES, c)
 }
 
 /// python `str.isnumeric()`-style: Nd, Nl or No.
