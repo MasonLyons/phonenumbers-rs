@@ -1,0 +1,13 @@
+[package]
+name = "pn-core"
+description = "Pure-Rust libphonenumber engine: parse, validate, format, matcher, as-you-type formatter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pn-metadata.workspace = true
+
+[dev-dependencies]

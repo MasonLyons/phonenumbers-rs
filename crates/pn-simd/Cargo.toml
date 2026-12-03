@@ -1,0 +1,13 @@
+[package]
+name = "pn-simd"
+description = "Runtime-dispatched SIMD kernels (AVX2 / NEON + exact scalar fallback) for digit extraction, scanning and LUT matching"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true

@@ -1,0 +1,17 @@
+[package]
+name = "pn-py"
+description = "PyO3 bindings exposing the phonenumbers-compatible API (module: phonenumbers_rs._native)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "_native"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3.workspace = true
+pn-core.workspace = true
+pn-metadata.workspace = true

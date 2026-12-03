@@ -1,0 +1,115 @@
+"""Drop-in monkey-patching of the upstream ``phonenumbers`` package.
+
+See :func:`apply_patch`.  Two strategies are combined:
+
+1. If ``phonenumbers`` is already in ``sys.modules``, every public attribute
+   and submodule that we implement natively is replaced in place (and our
+   submodules such as ``phonenumbers.geocoder`` are aliased so that
+   ``import phonenumbers.geocoder`` keeps working).
+2. If it is not yet imported, a :class:`importlib.abc.MetaPathFinder` is
+   installed that resolves ``phonenumbers`` (and its submodules) to
+   ``phonenumbers_rs``.
+"""
+
+from __future__ import annotations
+
+import sys
+from importlib.abc import Loader, MetaPathFinder
+from importlib.machinery import ModuleSpec
+from types import ModuleType
+from typing import Iterable, Optional, Sequence
+
+import phonenumbers_rs
+
+_PHONENUMBERS = "phonenumbers"
+_RS = "phonenumbers_rs"
+
+# Submodules that django-phonenumber-field / pydantic / user code import from
+# ``phonenumbers`` directly and that we provide natively.
+_SUBMODULES: tuple[str, ...] = (
+    "geocoder",
+    "carrier",
+    "timezone",
+    "shortnumberinfo",
+)
+
+
+class _RsFinder(MetaPathFinder):
+    """Resolve ``phonenumbers`` and submodules to ``phonenumbers_rs``."""
+
+    def find_spec(
+        self,
+        fullname: str,
+        path: Optional[Sequence[str]] = None,
+        target: Optional[ModuleType] = None,
+    ) -> Optional[ModuleSpec]:
+        if fullname != _PHONENUMBERS and not fullname.startswith(_PHONENUMBERS + "."):
+            return None
+        rs_name = _RS + fullname[len(_PHONENUMBERS):]
+        return ModuleSpec(
+            fullname,
+            _RsLoader(rs_name),
+            is_package=(fullname == _PHONENUMBERS),
+        )
+
+
+class _RsLoader(Loader):
+    def __init__(self, rs_name: str) -> None:
+        self._rs_name = rs_name
+
+    def create_module(self, spec: ModuleSpec) -> ModuleType:
+        import importlib
+
+        module = importlib.import_module(self._rs_name)
+        module.__name__ = spec.name  # alias under the phonenumbers name
+        return module
+
+    def exec_module(self, module: ModuleType) -> None:
+        # Already executed by import_module in create_module.
+        return None
+
+
+def _copy_attributes(dst: ModuleType, src: ModuleType, names: Iterable[str]) -> None:
+    for name in names:
+        if hasattr(src, name):
+            setattr(dst, name, getattr(src, name))
+
+
+def apply_patch(force: bool = False) -> None:
+    """Make ``import phonenumbers`` use ``phonenumbers_rs``.
+
+    Safe to call more than once.  Raises ``RuntimeError`` if a *real*
+    ``phonenumbers`` implementation is already imported and ``force`` is not
+    set, to avoid silently mixing two implementations mid-process.
+    """
+    existing = sys.modules.get(_PHONENUMBERS)
+    if existing is not None and getattr(existing, "__name__", "").startswith(_RS):
+        return  # already patched
+    if existing is not None and not force:
+        raise RuntimeError(
+            "phonenumbers is already imported with the pure-Python "
+            "implementation; call patch(force=True) to override anyway."
+        )
+    if existing is None:
+        if not any(isinstance(f, _RsFinder) for f in sys.meta_path):
+            sys.meta_path.insert(0, _RsFinder())
+        return
+
+    # Already-imported module: replace attributes in place.
+    _copy_attributes(existing, phonenumbers_rs, _public_names(phonenumbers_rs))
+    for sub in _SUBMODULES:
+        try:
+            import importlib
+
+            mod = importlib.import_module(f"{_RS}.{sub}")
+            sys.modules[f"{_PHONENUMBERS}.{sub}"] = mod
+            setattr(existing, sub, mod)
+        except ImportError:
+            continue
+
+
+def _public_names(module: ModuleType) -> list[str]:
+    names: list[str] = list(getattr(module, "__all__", []))
+    if not names:
+        names = [n for n in dir(module) if not n.startswith("_")]
+    return names

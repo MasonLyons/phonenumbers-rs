@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "xtask",
+    "crates/pn-metadata",
+    "crates/pn-simd",
+    "crates/pn-core",
+    "crates/pn-py",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["phonenumbers-rs contributors"]
+repository = "https://github.com/phonenumbers-rs/phonenumbers-rs"
+
+[workspace.dependencies]
+phf = { version = "0.12", features = ["macros"] }
+regex-automata = { version = "0.4", default-features = false, features = ["std", "meta", "nfa", "perf", "unicode", "hybrid"] }
+roxmltree = "0.20"
+pyo3 = { version = "0.25", features = ["extension-module", "abi3-py310"] }
+proptest = "1"
+pn-metadata = { path = "crates/pn-metadata" }
+pn-simd = { path = "crates/pn-simd" }
+pn-core = { path = "crates/pn-core" }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+panic = "unwind"
+
+[profile.bench]
+lto = "fat"
+codegen-units = 1

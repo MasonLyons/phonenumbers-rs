@@ -1,0 +1,9 @@
+target/
+.venv/
+__pycache__/
+*.so
+*.pyd
+dist/
+.pytest_cache/
+*.egg-info/
+python/phonenumbers_rs/_native*.so
