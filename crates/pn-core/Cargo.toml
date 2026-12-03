@@ -9,5 +9,7 @@ repository.workspace = true
 
 [dependencies]
 pn-metadata.workspace = true
+regex-automata.workspace = true
+pn-simd.workspace = true
 
 [dev-dependencies]

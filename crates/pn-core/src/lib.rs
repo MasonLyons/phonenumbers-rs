@@ -1,11 +1,16 @@
 //! `pn-core` — the pure-Rust libphonenumber state machine.
 //!
-//! Implemented across milestone 3: parsing (`parse`, `parse_and_keep_raw_input`
-//! semantics), validation (`is_valid_number`, `is_possible_number*`,
-//! `get_number_type`), formatting (E164 / INTERNATIONAL / NATIONAL / RFC3966,
-//! out-of-country, original format), `PhoneNumberMatcher`,
-//! `AsYouTypeFormatter`, plus geocoder / carrier / timezone lookups backed by
-//! [`pn_metadata`] tables.
+//! Mirrors `python-phonenumbers`' `phonenumberutil` behaviour exactly
+//! (upstream libphonenumber 9.0.44): parsing, validation, type
+//! classification, formatting, matching. Built on the static metadata tables
+//! from [`pn_metadata`] and the SIMD kernels from [`pn_simd`].
+
+pub mod engine;
+pub mod normalize;
+pub mod number;
+pub mod unicode;
+
+pub use number::{CountryCodeSource, ErrorType, NumberParseException, PhoneNumber};
 
 pub fn crate_version() -> &'static str {
     env!("CARGO_PKG_VERSION")

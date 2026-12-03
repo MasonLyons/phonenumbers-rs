@@ -271,6 +271,8 @@ name = "pn-core"
 version = "0.1.0"
 dependencies = [
  "pn-metadata",
+ "pn-simd",
+ "regex-automata",
 ]
 
 [[package]]
