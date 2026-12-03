@@ -1,0 +1,714 @@
+//! Number parsing — faithful port of the parse pipeline in
+//! `phonenumbers.phonenumberutil` (python-phonenumbers 9.0.44).
+
+use pn_metadata::structs::RegionMetadata;
+
+use crate::engine;
+use crate::normalize::{normalize, normalize_digits_only};
+use crate::region_meta::{
+    is_valid_region_code, metadata_for_region, metadata_for_region_or_calling_code,
+    region_code_for_country_code, test_number_length, ValidationResult,
+};
+use crate::unicode::unicode_digit;
+use crate::{CountryCodeSource, ErrorType, NumberParseException, PhoneNumber};
+
+const MIN_LENGTH_FOR_NSN: usize = 2;
+const MAX_LENGTH_FOR_NSN: usize = 17;
+const MAX_LENGTH_COUNTRY_CODE: usize = 3;
+const MAX_INPUT_STRING_LENGTH: usize = 250;
+
+const PLUS_SIGN: char = '+';
+const STAR_SIGN: char = '*';
+const RFC3966_EXTN_PREFIX: &str = ";ext=";
+const RFC3966_PREFIX: &str = "tel:";
+const RFC3966_PHONE_CONTEXT: &str = ";phone-context=";
+const RFC3966_ISDN_SUBADDRESS: &str = ";isub=";
+
+// --- character classes (verbatim from python) ------------------------------
+
+const PLUS_CHARS: &str = "+\u{FF0B}";
+const PLUS_CHARS_PATTERN: &str = "[+\u{FF0B}]+";
+
+const VALID_PUNCTUATION: &str = "-x\u{2010}-\u{2015}\u{2212}\u{30FC}\u{FF0D}-\u{FF0F} \u{00A0}\u{00AD}\u{200B}\u{2060}\u{3000}()\u{FF08}\u{FF09}\u{FF3B}\u{FF3D}.\\[\\]/~\u{2053}\u{223C}\u{FF5E}";
+
+const DIGITS: &str = r"\d";
+
+const VALID_ALPHA: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+const VALID_START_CHAR_PATTERN: &str = "[+\u{FF0B}\\d]";
+
+const SECOND_NUMBER_START_PATTERN: &str = "[\\\\/] *x";
+
+/// python `_VALID_PHONE_NUMBER`.
+fn valid_phone_number_pattern() -> String {
+    format!(
+        "{DIGITS}{{2}}|[{PLUS_CHARS}]*(?:[{VALID_PUNCTUATION}{STAR_SIGN}]*{DIGITS}){{3,}}[{VALID_PUNCTUATION}{STAR_SIGN}{VALID_ALPHA}{DIGITS}]*"
+    )
+}
+
+// --- extension patterns (verbatim port of `_create_extn_pattern`) ----------
+
+fn extn_digits(max_length: usize) -> String {
+    format!("({DIGITS}{{1,{max_length}}})")
+}
+
+fn create_extn_pattern(for_parsing: bool) -> String {
+    let possible_separators = "[ \u{00A0}\\t,]*";
+    let chars_after_label = "[:\\.\u{FF0E}]?[ \u{00A0}\\t,-]*";
+    let extn_suffix = "#?";
+    let explicit_labels =
+        "(?:e?xt(?:ensi(?:o\u{0301}?|\u{00F3}))?n?|\u{FF45}?\u{FF58}\u{FF54}\u{FF4E}|\u{0434}\u{043E}\u{0431}|anexo)";
+    let ambiguous_labels = "(?:[x\u{FF58}#\u{FF03}~\u{FF5E}]|int|\u{FF49}\u{FF4E}\u{FF54})";
+    let ambiguous_separator = "[- ]+";
+
+    let rfc_extn = format!("{RFC3966_EXTN_PREFIX}{}", extn_digits(20));
+    let explicit_extn = format!(
+        "{possible_separators}{explicit_labels}{chars_after_label}{}{extn_suffix}",
+        extn_digits(20)
+    );
+    let ambiguous_extn = format!(
+        "{possible_separators}{ambiguous_labels}{chars_after_label}{}{extn_suffix}",
+        extn_digits(9)
+    );
+    let american_style = format!(
+        "{ambiguous_separator}{}#",
+        extn_digits(6)
+    );
+
+    let mut pattern = format!("{rfc_extn}|{explicit_extn}|{ambiguous_extn}|{american_style}");
+    if for_parsing {
+        let sep_no_comma = "[ \u{00A0}\\t]*";
+        let auto_dialling_label = "(?:,{2}|;)";
+        let auto_dialling_extn = format!(
+            "{sep_no_comma}{auto_dialling_label}{chars_after_label}{}{extn_suffix}",
+            extn_digits(15)
+        );
+        let only_commas_extn = format!(
+            "{sep_no_comma}(?:,)+{chars_after_label}{}{extn_suffix}",
+            extn_digits(9)
+        );
+        pattern = format!("{pattern}|{auto_dialling_extn}|{only_commas_extn}");
+    }
+    pattern
+}
+
+fn extn_pattern_for_parsing() -> String {
+    format!("(?:{})$", create_extn_pattern(true))
+}
+
+fn valid_phone_number_pattern_full() -> String {
+    format!(
+        "{}(?:{})?",
+        valid_phone_number_pattern(),
+        create_extn_pattern(true)
+    )
+}
+
+// --- python `re` helpers with the right flags ------------------------------
+
+fn regex_search(pattern: &str, text: &str, ci: bool) -> Option<engine::PyMatch> {
+    engine::search(pattern, text, ci)
+}
+
+fn regex_match(pattern: &str, text: &str, ci: bool) -> Option<engine::PyMatch> {
+    engine::match_here(pattern, text, ci)
+}
+
+/// python `re.fullmatch(_VALID_PHONE_NUMBER_PATTERN, number)` — pattern is
+/// compiled with IGNORECASE.
+fn valid_phone_number_fullmatch(text: &str) -> bool {
+    engine::fullmatch(&valid_phone_number_pattern_full(), text, true)
+}
+
+/// python `unicodedata.decimal`-aware `len(number)`.
+fn chlen(s: &str) -> usize {
+    s.chars().count()
+}
+
+// --- pipeline stages --------------------------------------------------------
+
+fn extract_possible_number(number: &str) -> String {
+    let Some(m) = regex_search(VALID_START_CHAR_PATTERN, number, false) else {
+        return String::new();
+    };
+    let mut number = &number[m.start..];
+    // Remove trailing non-alpha non-numerical characters (python
+    // `_UNWANTED_END_CHAR_PATTERN`, implemented directly): the match is the
+    // maximal run of non-word, non-# characters ending the string (python
+    // `$` also permits a single trailing newline).
+    let chars: Vec<char> = number.chars().collect();
+    if !chars.is_empty() {
+        let mut cut = chars.len();
+        if chars[cut - 1] == '\n' {
+            cut -= 1;
+        }
+        let mut i = cut;
+        while i > 0 {
+            let c = chars[i - 1];
+            if c != '#' && !crate::unicode::is_word_char(c) {
+                i -= 1;
+            } else {
+                break;
+            }
+        }
+        if i < cut {
+            // truncate at the run start
+            let byte_i = chars[..i].iter().map(|c| c.len_utf8()).sum::<usize>();
+            number = &number[..byte_i];
+        }
+    }
+    // Check for extra numbers at the end.
+    if let Some(second) = regex_search(SECOND_NUMBER_START_PATTERN, number, false) {
+        number = &number[..second.start];
+    }
+    number.to_string()
+}
+
+fn is_viable_phone_number(number: &str) -> bool {
+    if chlen(number) < MIN_LENGTH_FOR_NSN {
+        return false;
+    }
+    valid_phone_number_fullmatch(number)
+}
+
+fn maybe_strip_extension(number: &str) -> (String, String) {
+    if let Some(m) = regex_search(&extn_pattern_for_parsing(), number, true) {
+        let before = &number[..m.start];
+        if is_viable_phone_number(before) {
+            // python: first capturing group that captured digits.
+            for g in m.groups.iter().skip(1) {
+                if let Some((s, e)) = g {
+                    return (number[*s..*e].to_string(), before.to_string());
+                }
+            }
+        }
+    }
+    (String::new(), number.to_string())
+}
+
+fn check_region_for_parsing(number: &str, default_region: Option<&str>) -> bool {
+    if default_region.map(is_valid_region_code) != Some(true) {
+        if number.is_empty() {
+            return false;
+        }
+        if regex_match(PLUS_CHARS_PATTERN, number, false).is_none() {
+            return false;
+        }
+    }
+    true
+}
+
+/// python `_extract_country_code`: tries prefixes of length 1..=3. python's
+/// `int()` also accepts unicode Nd digits.
+fn extract_country_code(number: &str) -> (u32, String) {
+    let chars: Vec<char> = number.chars().collect();
+    if chars.is_empty() || unicode_digit(chars[0]) == Some(0) {
+        return (0, number.to_string());
+    }
+    for ii in 1..=chars.len().min(MAX_LENGTH_COUNTRY_CODE) {
+        let mut value: u32 = 0;
+        let mut ok = true;
+        for &c in &chars[..ii] {
+            match unicode_digit(c) {
+                Some(d) => value = value * 10 + d as u32,
+                None => {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        if ok && !pn_metadata::regions_by_country_code(value).is_empty() {
+            let rest: String = chars[ii..].iter().collect();
+            return (value, rest);
+        }
+    }
+    (0, number.to_string())
+}
+
+fn parse_prefix_as_idd(idd_pattern: &str, number: &str) -> (bool, String) {
+    if let Some(m) = regex_match(idd_pattern, number, false) {
+        let match_end = m.end;
+        // Only strip this if the first digit after the match is not a 0,
+        // since country calling codes cannot begin with 0.
+        let rest = &number[match_end..];
+        if let Some(digit_match) = regex_search(r"(\d)", rest, true) {
+            let group = &rest[digit_match.start..digit_match.end];
+            if normalize_digits_only(group, false) == "0" {
+                return (false, number.to_string());
+            }
+        }
+        return (true, rest.to_string());
+    }
+    (false, number.to_string())
+}
+
+fn maybe_strip_i18n_prefix_and_normalize(
+    number: &str,
+    possible_idd_prefix: &str,
+) -> (CountryCodeSource, String) {
+    if number.is_empty() {
+        return (CountryCodeSource::FromDefaultCountry, number.to_string());
+    }
+    // Check to see if the number begins with one or more plus signs.
+    if let Some(m) = regex_match(PLUS_CHARS_PATTERN, number, false) {
+        let number = &number[m.end..];
+        return (
+            CountryCodeSource::FromNumberWithPlusSign,
+            normalize(number),
+        );
+    }
+    // Attempt to parse the first digits as an international prefix.
+    let number = normalize(number);
+    let (stripped, number) = parse_prefix_as_idd(possible_idd_prefix, &number);
+    if stripped {
+        (CountryCodeSource::FromNumberWithIdd, number)
+    } else {
+        (CountryCodeSource::FromDefaultCountry, number)
+    }
+}
+
+fn match_national_number(number: &str, desc: Option<&pn_metadata::structs::NumberDesc>) -> bool {
+    // python `_match_national_number` with allow_prefix_match = false.
+    let Some(desc) = desc else { return false };
+    let Some(pattern) = desc.national_number_pattern else {
+        return false;
+    };
+    if pattern.is_empty() {
+        return false;
+    }
+    crate::matching::match_number_against_pattern(number, pattern, false)
+}
+
+/// python `_maybe_strip_national_prefix_carrier_code`.
+pub(crate) fn maybe_strip_national_prefix_carrier_code(
+    number: &str,
+    metadata: &RegionMetadata,
+) -> (String, String, bool) {
+    let possible_national_prefix = metadata.national_prefix_for_parsing;
+    if number.is_empty() || possible_national_prefix.map_or(true, |p| p.is_empty()) {
+        return (String::new(), number.to_string(), false);
+    }
+    let npfp = possible_national_prefix.unwrap();
+    let Some(prefix_match) = regex_match(npfp, number, false) else {
+        return (String::new(), number.to_string(), false);
+    };
+    let general_desc = Some(metadata.general_desc);
+    let is_viable_original_number = match_national_number(number, general_desc);
+    let num_groups = prefix_match.groups.len() - 1;
+    let last_group_idx = prefix_match.groups.len() - 1;
+    let transform_rule = metadata.national_prefix_transform_rule.unwrap_or("");
+    if transform_rule.is_empty() || prefix_match.groups[last_group_idx].is_none() {
+        let rest = &number[prefix_match.end..];
+        let national_number_match = match_national_number(rest, general_desc);
+        if is_viable_original_number && !national_number_match {
+            return (String::new(), number.to_string(), false);
+        }
+        let mut carrier_code = String::new();
+        if num_groups > 0 && prefix_match.groups[last_group_idx].is_some() {
+            if let Some((s, e)) = prefix_match.groups[1] {
+                carrier_code = number[s..e].to_string();
+            }
+        }
+        return (carrier_code, rest.to_string(), true);
+    }
+    // Transformation branch.
+    let transformed = engine::sub(npfp, transform_rule, number, false, Some(1))
+        .unwrap_or_else(|| number.to_string());
+    let national_number_match = match_national_number(&transformed, general_desc);
+    if is_viable_original_number && !national_number_match {
+        return (String::new(), number.to_string(), false);
+    }
+    let mut carrier_code = String::new();
+    if num_groups > 1 {
+        if let Some((s, e)) = prefix_match.groups[1] {
+            carrier_code = number[s..e].to_string();
+        }
+    }
+    (carrier_code, transformed, true)
+}
+
+/// python `_maybe_extract_country_code`.
+fn maybe_extract_country_code(
+    number: &str,
+    metadata: Option<&RegionMetadata>,
+    keep_raw_input: bool,
+    numobj: &mut PhoneNumber,
+) -> Result<(u32, String), NumberParseException> {
+    if number.is_empty() {
+        return Ok((0, String::new()));
+    }
+    let mut full_number = number.to_string();
+    let possible_country_idd_prefix = metadata
+        .and_then(|m| m.international_prefix)
+        .unwrap_or("NonMatch");
+    let (country_code_source, full) =
+        maybe_strip_i18n_prefix_and_normalize(&full_number, possible_country_idd_prefix);
+    full_number = full;
+    if keep_raw_input {
+        numobj.country_code_source = country_code_source;
+    }
+    if country_code_source != CountryCodeSource::FromDefaultCountry {
+        if chlen(&full_number) <= MIN_LENGTH_FOR_NSN {
+            return Err(NumberParseException::new(
+                ErrorType::TooShortAfterIdd,
+                "Phone number had an IDD, but after this was not long enough to be a viable phone number.",
+            ));
+        }
+        let (potential_country_code, rest_of_number) = extract_country_code(&full_number);
+        if potential_country_code != 0 {
+            numobj.country_code = Some(potential_country_code);
+            return Ok((potential_country_code, rest_of_number));
+        }
+        return Err(NumberParseException::new(
+            ErrorType::InvalidCountryCode,
+            "Country calling code supplied was not recognised.",
+        ));
+    } else if let Some(metadata) = metadata {
+        let default_country_code = metadata.country_code;
+        let default_country_code_str = default_country_code.to_string();
+        if full_number.starts_with(&default_country_code_str) {
+            let potential_national_number = full_number[default_country_code_str.len()..].to_string();
+            let general_desc = metadata.general_desc;
+            let (_, potential_national_number, _) = maybe_strip_national_prefix_carrier_code(
+                &potential_national_number,
+                metadata,
+            );
+            if (!match_national_number(&full_number, Some(general_desc))
+                && match_national_number(&potential_national_number, Some(general_desc)))
+                || test_number_length(&full_number, metadata, crate::region_meta::PhoneNumberType::Unknown)
+                    == ValidationResult::TooLong
+            {
+                if keep_raw_input {
+                    numobj.country_code_source = CountryCodeSource::FromNumberWithoutPlusSign;
+                }
+                numobj.country_code = Some(default_country_code);
+                return Ok((default_country_code, potential_national_number));
+            }
+        }
+    }
+    numobj.country_code = Some(0);
+    Ok((0, String::new()))
+}
+
+fn set_italian_leading_zeros_for_phone_number(national_number: &str, numobj: &mut PhoneNumber) {
+    let chars: Vec<char> = national_number.chars().collect();
+    if chars.len() > 1 && chars[0] == '0' {
+        numobj.italian_leading_zero = Some(true);
+        let mut number_of_leading_zeros = 1usize;
+        while number_of_leading_zeros < chars.len() - 1 && chars[number_of_leading_zeros] == '0' {
+            number_of_leading_zeros += 1;
+        }
+        if number_of_leading_zeros != 1 {
+            numobj.number_of_leading_zeros = Some(number_of_leading_zeros as u32);
+        }
+    }
+}
+
+// --- RFC3966 ---------------------------------------------------------------
+
+const RFC3966_VISUAL_SEPARATOR: &str = r"[\-\.\(\)]?";
+
+fn rfc3966_global_number_digits() -> String {
+    let phone_digit = format!("({DIGITS}|{RFC3966_VISUAL_SEPARATOR})");
+    format!("\\+{phone_digit}*{DIGITS}{phone_digit}*")
+}
+
+fn rfc3966_domainname() -> String {
+    let alphanum = format!("{VALID_ALPHA}{DIGITS}");
+    let domain_label = format!("[{alphanum}]+(\\-+[{alphanum}]+)*");
+    let top_label = format!("[{VALID_ALPHA}][{alphanum}]*(\\-+[{alphanum}]+)*");
+    format!("({domain_label}\\.)*{top_label}\\.?")
+}
+
+fn extract_phone_context(number: &str, index_of_phone_context: Option<usize>) -> Option<String> {
+    let index = index_of_phone_context?;
+    let start = index + RFC3966_PHONE_CONTEXT.len();
+    if start >= number.len() {
+        return Some(String::new());
+    }
+    let rest = &number[start..];
+    match rest.find(';') {
+        Some(end) => Some(rest[..end].to_string()),
+        None => Some(rest.to_string()),
+    }
+}
+
+fn is_phone_context_valid(phone_context: Option<&str>) -> bool {
+    match phone_context {
+        None => true,
+        Some(c) => {
+            if c.is_empty() {
+                return false;
+            }
+            engine::fullmatch(&rfc3966_global_number_digits(), c, false)
+                || engine::fullmatch(&rfc3966_domainname(), c, false)
+        }
+    }
+}
+
+fn build_national_number_for_parsing(number: &str) -> Result<String, NumberParseException> {
+    let index_of_phone_context = number.find(RFC3966_PHONE_CONTEXT);
+    let phone_context = extract_phone_context(number, index_of_phone_context);
+    if !is_phone_context_valid(phone_context.as_deref()) {
+        return Err(NumberParseException::new(
+            ErrorType::NotANumber,
+            "The phone-context value is invalid",
+        ));
+    }
+    let mut national_number = String::new();
+    if phone_context.is_some() {
+        let ctx = phone_context.unwrap();
+        if ctx.starts_with(PLUS_SIGN) {
+            national_number = ctx;
+        }
+        let index_of_rfc3966_prefix = number.find(RFC3966_PREFIX);
+        let index_of_national_number = index_of_rfc3966_prefix
+            .map(|i| i + RFC3966_PREFIX.len())
+            .unwrap_or(0);
+        let ctx_index = index_of_phone_context.unwrap();
+        if index_of_national_number < ctx_index {
+            national_number.push_str(&number[index_of_national_number..ctx_index]);
+        }
+    } else {
+        national_number = extract_possible_number(number);
+    }
+    if let Some(index_of_isdn) = national_number.find(RFC3966_ISDN_SUBADDRESS) {
+        if index_of_isdn > 0 {
+            national_number = national_number[..index_of_isdn].to_string();
+        }
+    }
+    Ok(national_number)
+}
+
+// --- public entry point ------------------------------------------------------
+
+/// python `parse(number, region, keep_raw_input)`.
+pub fn parse(
+    number: &str,
+    region: Option<&str>,
+    keep_raw_input: bool,
+) -> Result<PhoneNumber, NumberParseException> {
+    parse_inner(number, region, keep_raw_input, true)
+}
+
+/// python `parse(..., _check_region=False)` used by the matcher.
+pub fn parse_without_region_check(
+    number: &str,
+    region: Option<&str>,
+    keep_raw_input: bool,
+) -> Result<PhoneNumber, NumberParseException> {
+    parse_inner(number, region, keep_raw_input, false)
+}
+
+fn parse_inner(
+    number: &str,
+    region: Option<&str>,
+    keep_raw_input: bool,
+    check_region: bool,
+) -> Result<PhoneNumber, NumberParseException> {
+    let mut numobj = PhoneNumber::new();
+    if number.is_empty() {
+        return Err(NumberParseException::new(
+            ErrorType::NotANumber,
+            "The phone number supplied was None.",
+        ));
+    } else if chlen(number) > MAX_INPUT_STRING_LENGTH {
+        return Err(NumberParseException::new(
+            ErrorType::TooLong,
+            "The string supplied was too long to parse.",
+        ));
+    }
+
+    let mut national_number = build_national_number_for_parsing(number)?;
+
+    if !is_viable_phone_number(&national_number) {
+        return Err(NumberParseException::new(
+            ErrorType::NotANumber,
+            "The string supplied did not seem to be a phone number.",
+        ));
+    }
+
+    if check_region && !check_region_for_parsing(&national_number, region) {
+        return Err(NumberParseException::new(
+            ErrorType::InvalidCountryCode,
+            "Missing or invalid default region.",
+        ));
+    }
+    if keep_raw_input {
+        numobj.raw_input = Some(number.to_string());
+    }
+
+    let (extension, rest) = maybe_strip_extension(&national_number);
+    national_number = rest;
+    if !extension.is_empty() {
+        numobj.extension = Some(extension);
+    }
+
+    let region_upper = region.map(|r| r.to_uppercase());
+    let region = region_upper.as_deref();
+    let mut metadata: Option<&'static RegionMetadata> =
+        region.and_then(|r| metadata_for_region(r));
+
+    let country_code: u32;
+    let normalized_national_number: String;
+    let extraction = maybe_extract_country_code(&national_number, metadata, keep_raw_input, &mut numobj);
+    if let Err(e) = extraction {
+        if e.error_type == ErrorType::InvalidCountryCode {
+            if let Some(m) = regex_match(PLUS_CHARS_PATTERN, &national_number, false) {
+                // Strip the plus-char, and try again.
+                let retry = maybe_extract_country_code(
+                    &national_number[m.end..],
+                    metadata,
+                    keep_raw_input,
+                    &mut numobj,
+                )?;
+                country_code = retry.0;
+                normalized_national_number = retry.1;
+                if country_code == 0 {
+                    return Err(NumberParseException::new(
+                        ErrorType::InvalidCountryCode,
+                        "Could not interpret numbers after plus-sign.",
+                    ));
+                }
+            } else {
+                return Err(e);
+            }
+        } else {
+            return Err(e);
+        }
+    } else {
+        let (cc, norm) = extraction.unwrap();
+        country_code = cc;
+        normalized_national_number = norm;
+    }
+
+    if country_code != 0 {
+        let number_region = region_code_for_country_code(country_code);
+        if Some(number_region) != region {
+            metadata = metadata_for_region_or_calling_code(country_code, number_region);
+        }
+    } else {
+        normalized_national_number.push_str(&normalize(&national_number));
+        if let Some(md) = metadata {
+            let cc = md.country_code;
+            numobj.country_code = Some(cc);
+        } else if keep_raw_input {
+            numobj.country_code_source = CountryCodeSource::Unspecified;
+        }
+    }
+
+    if chlen(&normalized_national_number) < MIN_LENGTH_FOR_NSN {
+        return Err(NumberParseException::new(
+            ErrorType::TooShortNsn,
+            "The string supplied is too short to be a phone number.",
+        ));
+    }
+    if let Some(md) = metadata {
+        let potential = normalized_national_number.clone();
+        let (carrier_code, potential_national_number, _stripped) =
+            maybe_strip_national_prefix_carrier_code(&potential, md);
+        let validation_result = test_number_length(
+            &potential_national_number,
+            md,
+            crate::region_meta::PhoneNumberType::Unknown,
+        );
+        if !matches!(
+            validation_result,
+            ValidationResult::TooShort
+                | ValidationResult::IsPossibleLocalOnly
+                | ValidationResult::InvalidLength
+        ) {
+            normalized_national_number = potential_national_number;
+            if keep_raw_input && !carrier_code.is_empty() {
+                numobj.preferred_domestic_carrier_code = Some(carrier_code);
+            }
+        }
+    }
+    let len_national_number = chlen(&normalized_national_number);
+    if len_national_number < MIN_LENGTH_FOR_NSN {
+        return Err(NumberParseException::new(
+            ErrorType::TooShortNsn,
+            "The string supplied is too short to be a phone number.",
+        ));
+    }
+    if len_national_number > MAX_LENGTH_FOR_NSN {
+        return Err(NumberParseException::new(
+            ErrorType::TooLong,
+            "The string supplied is too long to be a phone number.",
+        ));
+    }
+    set_italian_leading_zeros_for_phone_number(&normalized_national_number, &mut numobj);
+    numobj.national_number = Some(
+        normalized_national_number
+            .parse::<u64>()
+            .unwrap_or(0),
+    );
+    Ok(numobj)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pn(num: &str, region: Option<&str>) -> PhoneNumber {
+        parse(num, region, true).expect("parse ok")
+    }
+
+    #[test]
+    fn us_parse() {
+        let n = pn("6502530000", Some("US"));
+        assert_eq!(n.country_code, Some(1));
+        assert_eq!(n.national_number, Some(6502530000));
+        assert_eq!(n.country_code_source, CountryCodeSource::FromDefaultCountry);
+        assert_eq!(n.raw_input.as_deref(), Some("6502530000"));
+
+        let n = pn("+1 650 253 0000", None);
+        assert_eq!(n.country_code, Some(1));
+        assert_eq!(n.national_number, Some(6502530000));
+        assert_eq!(n.country_code_source, CountryCodeSource::FromNumberWithPlusSign);
+    }
+
+    #[test]
+    fn italy_leading_zero() {
+        let n = pn("+3902123456789", None);
+        assert_eq!(n.country_code, Some(39));
+        assert_eq!(n.national_number, Some(2123456789));
+        assert_eq!(n.italian_leading_zero, Some(true));
+    }
+
+    #[test]
+    fn extension_and_carrier() {
+        let n = pn("1-800-FOO-BAR-1234 ext. 5678", Some("US"));
+        assert_eq!(n.extension.as_deref(), Some("5678"));
+        assert_eq!(n.national_number, Some(8003662271234));
+    }
+
+    #[test]
+    fn german_national_prefix_strip() {
+        let n = pn("030 123456", Some("DE"));
+        assert_eq!(n.country_code, Some(49));
+        assert_eq!(n.national_number, Some(30123456));
+    }
+
+    #[test]
+    fn error_cases() {
+        assert_eq!(
+            parse("", Some("US"), false).unwrap_err().error_type,
+            ErrorType::NotANumber
+        );
+        // "12" matches the two-digit alternative of VALID_PHONE_NUMBER and is
+        // accepted against the US default country code (parity-checked).
+        let n = parse("12", Some("US"), false).unwrap();
+        assert_eq!((n.country_code, n.national_number), (Some(1), Some(12)));
+        assert!(parse("1", Some("US"), false).is_err());
+        assert_eq!(
+            parse("0011", None, false).unwrap_err().error_type,
+            ErrorType::InvalidCountryCode
+        );
+        assert_eq!(
+            parse("+0011", None, false).unwrap_err().error_type,
+            ErrorType::InvalidCountryCode
+        );
+        assert!(parse("6502530000", None, false).is_err());
+    }
+}

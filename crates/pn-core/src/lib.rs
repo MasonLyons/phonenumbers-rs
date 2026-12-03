@@ -6,11 +6,15 @@
 //! from [`pn_metadata`] and the SIMD kernels from [`pn_simd`].
 
 pub mod engine;
+pub mod matching;
 pub mod normalize;
 pub mod number;
+pub mod parse;
+pub mod region_meta;
 pub mod unicode;
 
 pub use number::{CountryCodeSource, ErrorType, NumberParseException, PhoneNumber};
+pub use parse::parse;
 
 pub fn crate_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
