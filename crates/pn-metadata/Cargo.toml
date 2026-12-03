@@ -10,5 +10,6 @@ repository.workspace = true
 [dependencies]
 phf.workspace = true
 regex-automata.workspace = true
+pn-simd.workspace = true
 
 [dev-dependencies]

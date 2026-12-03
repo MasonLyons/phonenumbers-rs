@@ -16,18 +16,12 @@ pub struct DigitLut {
 }
 
 impl DigitLut {
-    /// Scalar reference implementation of the nibble-LUT filter.
+    /// Nibble-LUT filter; dispatched to the SIMD kernel (bit-for-bit
+    /// identical to the scalar reference in `pn_simd::reference`). Digits
+    /// must be values `0..=9`; out-of-range digits are rejected.
     #[inline]
     pub fn accepts(&self, digits: &[u8]) -> bool {
-        let n = digits.len().min(self.depth as usize);
-        let mut k = 0usize;
-        while k < n {
-            if self.masks[k] & (1u16 << digits[k]) == 0 {
-                return false;
-            }
-            k += 1;
-        }
-        true
+        pn_simd::lut_accepts(self.masks, digits)
     }
 }
 

@@ -1,17 +1,38 @@
 //! `pn-simd` — runtime-dispatched SIMD kernels used by the phonenumbers-rs
 //! hot paths.
 //!
-//! Kernels (implemented in milestone 2, each with an exact scalar reference
-//! implementation and proptest-based differential equivalence tests):
+//! Every kernel has an exact scalar reference implementation (also used as
+//! the fallback when no SIMD extension is available) and differential
+//! proptests tying the SIMD variants to the reference:
 //!
-//! * [`extract_digits_simd`] — ASCII digit compaction (AVX2 `pshufb`+`pmovmskb`
-//!   / NEON `vqtbl1q_u8`, BMI2 `pext` fast path).
-//! * [`ascii_digits_to_u64_simd`] — parallel multiply-add integer parse.
-//! * [`scan_candidates_simd`] — free-text phone-number candidate scanner for
+//! * [`extract_digits`] / [`count_digits`] — ASCII digit compaction
+//!   (AVX2 range-classify + bitmask walk / NEON, scalar fallback).
+//! * [`ascii_digits_to_u64`] — parallel multiply-add integer parse
+//!   (SWAR `fold8`).
+//! * [`digit_runs`] — free-text phone-number candidate scanner for
 //!   `PhoneNumberMatcher`.
-//! * [`match_nibble_lut`] — branchless nibble-LUT prefix validation against
-//!   compiled `PhoneNumberDesc` masks.
+//! * [`lut_accepts`] — branchless nibble-LUT prefix validation against
+//!   compiled `PhoneNumberDesc` masks (AVX2 variable-shift variant).
 //!
-//! [macro@std::arch::is_x86_feature_detected] / `std::arch::new_streaming`
-//! style runtime detection selects the widest available instruction set at
-//! process start; the scalar fallbacks are bit-for-bit identical.
+//! Runtime detection (`is_x86_feature_detected!`) selects the widest
+//! available instruction set; the scalar fallbacks are bit-for-bit identical
+//! to the SIMD variants.
+
+mod digits;
+mod lut;
+mod parse;
+mod scan;
+
+pub use digits::{all_ascii_digits, count_digits, extract_digits};
+pub use lut::lut_accepts;
+pub use parse::ascii_digits_to_u64;
+pub use scan::digit_runs;
+
+/// Exact scalar references, re-exported so differential tests (and
+/// benchmarks) can pin against them.
+pub mod reference {
+    pub use crate::digits::scalar::extract_digits;
+    pub use crate::lut::scalar::lut_accepts;
+    pub use crate::parse::scalar::{ascii_digits_to_u64_ref, fold_u64};
+    pub use crate::scan::scalar::digit_runs;
+}
