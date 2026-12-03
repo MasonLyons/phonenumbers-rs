@@ -48,7 +48,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # Includes the 5k differential vectors recorded from python-phonenumbers
       # and the SIMD-vs-scalar property tests (AVX2 on x86_64, NEON on arm).
-      - run: cargo test --workspace --release
+      # pn-py has no Rust tests and, built as an extension module, leaves the
+      # Python C API unresolved, so its test binary cannot link; the pytest
+      # jobs cover it.
+      - run: cargo test --workspace --release --exclude pn-py
         env:
           LD_LIBRARY_PATH: ${{ env.pythonLocation }}/lib
 
@@ -78,7 +81,9 @@ jobs:
       - name: Generated tables match vendor/
         run: cargo run -p xtask -- verify-metadata
       - name: Tables match the vendored python-phonenumbers data
-        run: python tools/check_vs_upstream.py
+        run: |
+          cargo run -p xtask -- dump-metadata
+          python tools/check_vs_upstream.py
 
   package:
     name: Package crates
