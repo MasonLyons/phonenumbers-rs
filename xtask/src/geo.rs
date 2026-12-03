@@ -182,6 +182,7 @@ pub fn gen_geo_module(vendor: &Path) -> Result<(String, usize), String> {
     out.push_str("#![allow(dead_code, clippy::all)]\n//! Generated extended-geodata tables.\n\n");
     let n_geo = emit_lang_table(&mut out, "GEOCODING", &geo);
     let n_carrier = emit_lang_table(&mut out, "CARRIER", &carrier);
+    out.push_str(&gen_locale_tables(&supp.join("locale.tsv"))?);
 
     // Time zones: prefix -> list of canonical zone ids.
     let tz_text = read_to_string(&lib.join("timezones").join("map_data.txt"))?;
@@ -264,6 +265,73 @@ pub fn gen_geo_module(vendor: &Path) -> Result<(String, usize), String> {
         "pub static TIMEZONES: crate::structs::TimeZoneIndex = crate::structs::TimeZoneIndex {\n    keys: &TZ_KEYS,\n    vals: &TZ_VALS,\n    list_off: &TZ_LIST_OFF,\n    list_len: &TZ_LIST_LEN,\n    ids_flat: &TZ_IDS_FLAT,\n    zone_names: &TZ_NAMES,\n};\n",
     );
     Ok((out, n_geo + n_carrier + rows.len()))
+}
+
+/// Country display names (python `LOCALE_DATA`, `*` indirection resolved).
+fn gen_locale_tables(locale_tsv: &Path) -> Result<String, String> {
+    if !locale_tsv.exists() {
+        return Err(format!("missing {}", locale_tsv.display()));
+    }
+    let mut lang_ids: BTreeMap<String, u8> = BTreeMap::new();
+    let mut names: Vec<String> = Vec::new();
+    let mut name_ids: BTreeMap<String, u32> = BTreeMap::new();
+    let mut rows: Vec<((u16, u8), u32)> = Vec::new();
+    for line in read_to_string(locale_tsv)?.lines() {
+        let mut parts = line.splitn(3, '\t');
+        let (Some(region), Some(lang), Some(name)) = (parts.next(), parts.next(), parts.next())
+        else {
+            return Err(format!("bad locale line: {line:?}"));
+        };
+        let rb = region.as_bytes();
+        if rb.len() != 2 || !rb.iter().all(|b| b.is_ascii_alphabetic()) {
+            return Err(format!("bad locale region: {line:?}"));
+        }
+        let rk = ((rb[0] as u16) << 8) | rb[1] as u16;
+        let lid = match lang_ids.get(lang) {
+            Some(i) => *i,
+            None => {
+                let i = lang_ids.len() as u8;
+                lang_ids.insert(lang.to_string(), i);
+                i
+            }
+        };
+        let vid = match name_ids.get(name) {
+            Some(i) => *i,
+            None => {
+                let i = names.len() as u32;
+                names.push(name.to_string());
+                name_ids.insert(name.to_string(), i);
+                i
+            }
+        };
+        rows.push(((rk, lid), vid));
+    }
+    rows.sort_unstable();
+    let mut langs: Vec<(&str, u8)> = lang_ids.iter().map(|(l, i)| (l.as_str(), *i)).collect();
+    langs.sort_by_key(|(_, i)| *i);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "static LOCALE_KEYS: [(u16, u8); {}] = [{}];\n",
+        rows.len(),
+        rows.iter().map(|((k, l), _)| format!("({k}u16, {l}u8)")).collect::<Vec<_>>().join(", ")
+    ));
+    out.push_str(&format!(
+        "static LOCALE_VALS: [u32; {}] = [{}];\n",
+        rows.len(),
+        rows.iter().map(|(_, v)| format!("{v}u32")).collect::<Vec<_>>().join(", ")
+    ));
+    out.push_str(&format!(
+        "static LOCALE_LANGS: [&str; {}] = [{}];\n",
+        langs.len(),
+        langs.iter().map(|(l, _)| crate::gen::rs_str(l)).collect::<Vec<_>>().join(", ")
+    ));
+    out.push_str(&format!(
+        "static LOCALE_NAMES: [&str; {}] = [{}];\n",
+        names.len(),
+        names.iter().map(|n| crate::gen::rs_str(n)).collect::<Vec<_>>().join(", ")
+    ));
+    out.push_str("pub static LOCALES: crate::structs::LocaleIndex = crate::structs::LocaleIndex {\n    keys: &LOCALE_KEYS,\n    vals: &LOCALE_VALS,\n    languages: &LOCALE_LANGS,\n    names: &LOCALE_NAMES,\n};\n");
+    Ok(out)
 }
 
 /// JSON dump of the extended datasets (used by the python parity checker).

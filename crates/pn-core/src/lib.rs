@@ -8,6 +8,7 @@
 pub mod as_you_type;
 pub mod engine;
 pub mod format;
+pub mod geodata;
 pub mod matching;
 pub mod normalize;
 pub mod number;

@@ -62,6 +62,18 @@ fn differential_parse_vectors() {
         }
         let rec: V = serde_json::from_str(line)
             .unwrap_or_else(|e| panic!("bad vector at line {}: {e}", lineno + 1));
+        if rec["step"] == "geo" {
+            if let Some(msg) = check_geo(&rec) {
+                failures.push(format!(
+                    "line {} geo num={:?} region={:?}: {msg}",
+                    lineno + 1,
+                    rec["num"].as_str().unwrap(),
+                    rec.get("region").and_then(|r| r.as_str())
+                ));
+            }
+            checked += 1;
+            continue;
+        }
         if rec["step"] == "aytf" {
             if let Some(msg) = check_aytf(&rec) {
                 failures.push(format!(
@@ -206,6 +218,39 @@ fn check_fmt(rec: &V) -> Option<String> {
     let py_rc = out["rc4n"].as_str();
     if rc != py_rc {
         return Some(format!("rc4n: rust={rc:?} py={py_rc:?}"));
+    }
+    None
+}
+
+fn check_geo(rec: &V) -> Option<String> {
+    use pn_core::geodata::{
+        carrier_name_for_number, carrier_safe_display_name, country_name_for_number,
+        description_for_number, description_for_valid_number, time_zones_for_number,
+    };
+    let num = rec["num"].as_str().unwrap();
+    let region = rec.get("region").and_then(|r| r.as_str());
+    let n = match parse(num, region, true) {
+        Ok(n) => n,
+        Err(e) => return Some(format!("rust parse failed: {e}")),
+    };
+    let out = &rec["out"];
+    let mut cmp: Vec<(String, String)> = Vec::new();
+    for lang in ["en", "fr", "ja", "zh"] {
+        cmp.push((format!("desc:{lang}"), description_for_number(&n, lang, None, None)));
+        cmp.push((format!("cname:{lang}"), country_name_for_number(&n, lang, None, None)));
+    }
+    cmp.push((
+        "desc_us:en".into(),
+        description_for_valid_number(&n, "en", None, Some("US")),
+    ));
+    cmp.push(("carrier:en".into(), carrier_name_for_number(&n, "en", None, None)));
+    cmp.push(("safe:en".into(), carrier_safe_display_name(&n, "en", None, None)));
+    cmp.push(("tz".into(), time_zones_for_number(&n).join(",")));
+    for (key, got) in cmp {
+        let expected = out[&key].as_str().unwrap_or("<missing>");
+        if expected != got {
+            return Some(format!("{key}: rust={got:?} py={expected:?}"));
+        }
     }
     None
 }

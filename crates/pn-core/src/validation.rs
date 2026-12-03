@@ -304,6 +304,16 @@ pub fn can_be_internationally_dialled(numobj: &PhoneNumber) -> bool {
     !is_number_matching_desc(&nsn, metadata.no_international_dialling)
 }
 
+/// python `is_mobile_number_portable_region`.
+pub fn is_mobile_number_portable_region(region_code: Option<&str>) -> bool {
+    match region_code {
+        Some(region) => metadata_for_region(&region.to_uppercase())
+            .map(|m| m.mobile_number_portable_region)
+            .unwrap_or(false),
+        None => false,
+    }
+}
+
 /// python `is_alpha_number`.
 pub fn is_alpha_number(number: &str) -> bool {
     if number.chars().count() > crate::parse::MAX_INPUT_STRING_LENGTH {

@@ -80,6 +80,24 @@ def aytf_vector(digits, region):
     }
 
 
+def geo_vector(numstr, region):
+    import phonenumbers.geocoder as g
+    import phonenumbers.carrier as c
+    import phonenumbers.timezone as z
+    try:
+        n = pu.parse(numstr, region, keep_raw_input=True)
+    except pu.NumberParseException:
+        return None
+    out = {"tz": ",".join(z.time_zones_for_number(n))}
+    for lang in ("en", "fr", "ja", "zh"):
+        out[f"desc:{lang}"] = g.description_for_number(n, lang)
+        out[f"cname:{lang}"] = g.country_name_for_number(n, lang)
+    out["desc_us:en"] = g.description_for_valid_number(n, "en", region="US")
+    out["carrier:en"] = c.name_for_number(n, "en")
+    out["safe:en"] = c.safe_display_name(n, "en")
+    return {"step": "geo", "num": numstr, "region": region, "out": out}
+
+
 def parse_vector(numstr, region):
     rec = {"step": "parse", "num": numstr, "region": region}
     try:
@@ -149,6 +167,9 @@ def extra_vectors():
         a = aytf_vector(num, region or "US")
         if a:
             yield a
+        geo = geo_vector(num, region)
+        if geo:
+            yield geo
 
 
 def corpus_numbers(rng):
@@ -178,6 +199,10 @@ def random_vectors(rng):
             yield parse_vector(digits, region)
             yield parse_vector(f"+{cc}{digits}", None)
             for num in (digits, f"+{cc}{digits}"):
+                if rng.random() < 0.2:
+                    geo = geo_vector(num, region if num == digits else None)
+                    if geo and rng.random() < 0.5:
+                        yield geo
                 if rng.random() < 0.2:
                     a = aytf_vector(num, region)
                     if a:

@@ -204,6 +204,61 @@ impl LangGeoIndex {
     pub fn language_id(&self, tag: &str) -> Option<u8> {
         self.languages.iter().position(|&l| l == tag).map(|i| i as u8)
     }
+
+    /// Raw equal-range of keys for the prefix `digits[..len]`; used to
+    /// reproduce python's `_find_lang` locale-key policy on top of the flat
+    /// table.
+    pub fn prefix_range(&self, digits: &[u8], len: usize) -> Option<(usize, usize)> {
+        if len == 0 || len > digits.len().min(16) {
+            return None;
+        }
+        let key = crate::structs::pack_prefix(&digits[..len]);
+        let lo = self.keys.partition_point(|&(k, l)| (k, l) < key);
+        let hi = self.keys.partition_point(|&(k, l)| (k, l) <= key);
+        if lo < hi {
+            Some((lo, hi))
+        } else {
+            None
+        }
+    }
+
+    /// Entry `i` as `(language tag, description)`.
+    pub fn entry(&self, i: usize) -> (&'static str, &'static str) {
+        (
+            self.languages[self.langs[i] as usize],
+            self.descriptions[self.vals[i] as usize],
+        )
+    }
+}
+
+/// Country display names: `(region, language) -> localized name`, mirroring
+/// python `phonenumbers.geodata.locale.LOCALE_DATA` with `*` indirection
+/// resolved at generation time.
+#[derive(Debug)]
+pub struct LocaleIndex {
+    pub keys: &'static [(u16, u8)],
+    pub vals: &'static [u32],
+    pub languages: &'static [&'static str],
+    pub names: &'static [&'static str],
+}
+
+impl LocaleIndex {
+    fn pack_region(region: &str) -> Option<u16> {
+        let b = region.as_bytes();
+        if b.len() != 2 {
+            return None;
+        }
+        Some(((b[0] as u16) << 8) | b[1] as u16)
+    }
+
+    /// python `_region_display_name` for an exact language tag.
+    pub fn name(&self, region: &str, lang: &str) -> Option<&'static str> {
+        let rk = Self::pack_region(region)?;
+        let lid = self.languages.iter().position(|&l| l == lang)? as u8;
+        let key = (rk, lid);
+        let i = self.keys.binary_search(&key).ok()?;
+        Some(self.names[self.vals[i] as usize])
+    }
 }
 
 /// Timezone table: `prefix -> [zone id list]`.
