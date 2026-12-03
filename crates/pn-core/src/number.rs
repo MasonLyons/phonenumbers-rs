@@ -18,6 +18,13 @@ impl Default for CountryCodeSource {
     }
 }
 
+impl CountryCodeSource {
+    /// The python-compatible integer value.
+    pub fn as_int(self) -> u8 {
+        self as u8
+    }
+}
+
 /// An international phone number. `national_number` is the national
 /// (significant) number without any trunk prefix, kept as an integer exactly
 /// like python (`None` distinguishes "unset").

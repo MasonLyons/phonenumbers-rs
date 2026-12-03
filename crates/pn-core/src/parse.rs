@@ -550,7 +550,7 @@ fn parse_inner(
         region.and_then(|r| metadata_for_region(r));
 
     let country_code: u32;
-    let normalized_national_number: String;
+    let mut normalized_national_number: String;
     let extraction = maybe_extract_country_code(&national_number, metadata, keep_raw_input, &mut numobj);
     if let Err(e) = extraction {
         if e.error_type == ErrorType::InvalidCountryCode {

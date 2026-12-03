@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Generate differential-parity vectors by running the real python-phonenumbers.
+
+Every vector records the *python* behaviour of a pipeline step so the Rust
+implementation can replay and assert identical results. Add new steps here as
+pn-core functions land; vectors stay append-compatible (step name per record).
+
+Usage: python3 tools/difftest/gen_vectors.py --out tests/vectors/vectors.jsonl
+"""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import random
+import string
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "vendor" / "python-phonenumbers" / "python"))
+
+import phonenumbers  # noqa: E402
+from phonenumbers import phonenumberutil as pu  # noqa: E402
+import unicodedata  # noqa: E402
+
+
+def country_source_name(src):
+    return int(src)
+
+
+def parse_vector(numstr, region):
+    rec = {"step": "parse", "num": numstr, "region": region}
+    try:
+        n = pu.parse(numstr, region, keep_raw_input=True)
+        rec["out"] = {
+            "cc": n.country_code,
+            "natl": n.national_number,
+            "ext": n.extension,
+            "ilz": n.italian_leading_zero,
+            "nlz": n.number_of_leading_zeros,
+            "raw": n.raw_input,
+            "src": country_source_name(n.country_code_source),
+            "carrier": n.preferred_domestic_carrier_code,
+        }
+    except pu.NumberParseException as e:
+        rec["err"] = e.error_type
+    return rec
+
+
+def extra_vectors():
+    # curated edge cases (unicode, vanity, idd, extensions, rfc3966, weird)
+    corpus = [
+        ("+1 650-253-0000", "US"), ("650 253 0000", "US"), ("650-253-0000", "US"),
+        ("+442034811396", "GB"), ("020 3481 1396", "GB"), ("(020) 7188 6688", "GB"),
+        ("+4930123456", "DE"), ("030 123456", "DE"), ("+3902123456789", None),
+        ("+3902123456789", "US"), ("+33 12 34 56 78", "FR"), ("0123456789", "FR"),
+        ("+815012345678", "JP"), ("09012345678", "JP"), ("+861065443322", None),
+        ("+14255259999,,1234", None), ("+1 425 525 9999 x1234", None),
+        ("1-800-FOO-BAR-1234 ext. 5678", "US"), ("0011 800 FOO BAR", "US"),
+        ("+8001234567890", None), ("tel:+44-20-7183-8750", None),
+        ("tel:020-7183-8750;phone-context=www.nokia.com", "GB"),
+        ("tel:123456;isub=1234", None), ("tel:+1234;phone-context=example.com", None),
+        ("٠١٢٣٤٥٦٧٨٩", "SA"), ("+١٢٣٤٥٦٧٨٩", "US"),
+        ("＋650 253 0000", "US"), ("+650\u00a0253\u00a00000", "US"),
+        ("1 (650) 253-0000, 12345", None), ("+44 20 7183 8750 ext 4352", None),
+        ("+81 10-1234-5678", None), ("3543", None), ("+447188997711", None),
+        ("+52 33 1234 5678", "MX"), ("01 33 1234 5678", "MX"),
+        ("+54 11 1234-5678", None), ("+999 123456", None), ("+011 123456", None),
+        ("+0 123456", None), ("1 1", "US"), ("+", "US"), ("+", None),
+        ("", "US"), ("   ", "US"), ("a" * 300, None),
+        ("+1 425 525 9999;phone-context=+", None),
+        ("+49-(0)30-123456", None), ("+1-408-555-5555,1234", None),
+        ("1999 1234", "NZ"), ("+380 50 1234567", None), ("+91123456780", None),
+        ("+351911111111", None), ("+94112345678", None),
+        ("011 3 8888 7777", "US"), ("+55 11 5525 3553", None),
+        ("+302107777777", None), ("+81*123456", None),
+        ("+3902123456", None), ("02 1234 5678", "NZ"),
+        ("+34912345678", None), ("+599712345678", None),
+        ("2345678901", "US"), ("+5956691234", None), ("+59566012345", None),
+        ("+595661234567", None), ("00 800 12345671", "NZ"),
+        ("(855) 8-1234", "KH"), ("(224) 12-34567", "KH"),
+        ("+2302087779", None), ("+2971234567", None),
+        ("+675659784", None), ("+27 11 123 4567", None),
+        ("+30 2999 99999", None), ("301", "US"), ("+1 30 1", None),
+        ("1-800-COLLECT", "US"), ("1-800-DOCTOR", "US"),
+        ("+44 20 7183 8750 x 4352", None), ("02 7183 8750 int 4352", "GB"),
+        ("02 7183 8750#4352", "GB"), ("02 7183 8750 ext4352", "GB"),
+        ("1 234 5678 9012", "GB"), ("02-7183-8750", "GB"),
+        ("07183456789", "CN"), ("+86 10 12345678", None), ("861065443322", None),
+        ("0800 123 456", "GB"), ("020 7183 8750", "GB"), ("+599 7 1234567", None),
+    ]
+    for num, region in corpus:
+        yield parse_vector(num, region)
+
+
+def corpus_numbers(rng):
+    # Numbers derived from upstream metadata (per-region prefixes).
+    from phonenumbers.phonemetadata import PhoneMetadata
+    for region in pu.SUPPORTED_REGIONS:
+        meta = PhoneMetadata.metadata_for_region(region, None)
+        if meta is None:
+            continue
+        # use the general desc national pattern prefix to build plausible numbers
+        cc = meta.country_code
+        pfx = meta.international_prefix or ""
+        if pfx:
+            yield parse_vector(f"{pfx.split('|')[0]}{cc}", region)
+def random_vectors(rng):
+    from phonenumbers.phonemetadata import PhoneMetadata
+    regions = list(pu.SUPPORTED_REGIONS)
+    # random digits per region at plausible lengths
+    for region in regions:
+        cc = pu.country_code_for_region(region)
+        meta = PhoneMetadata.metadata_for_region(region, None)
+        gen = meta.general_desc
+        lengths = gen.possible_length or (10,)
+        for _ in range(4):
+            ln = rng.choice(list(lengths))
+            digits = "".join(str(rng.randint(0, 9)) for _ in range(ln))
+            yield parse_vector(digits, region)
+            yield parse_vector(f"+{cc}{digits}", None)
+        # random ascii soup
+        for _ in range(2):
+            pool = string.digits + "() -+.~x/,; ext " + string.ascii_letters + PLUS
+            junk = "".join(rng.choice(pool) for _ in range(rng.randint(4, 24)))
+            yield parse_vector(junk, region)
+
+
+PLUS = "\uFF0B\u2060\u00A0"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(ROOT / "tests" / "vectors" / "vectors.jsonl"))
+    args = ap.parse_args()
+
+    rng = random.Random(20260714)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    n = 0
+    with out.open("w", encoding="utf-8") as f:
+        seen = set()
+        for rec in itertools.chain(extra_vectors(), corpus_numbers(rng), random_vectors(rng)):
+            key = (rec["step"], rec["num"], rec["region"])
+            if key in seen:
+                continue
+            seen.add(key)
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            n += 1
+    print(f"wrote {n} vectors -> {out}")
+
+
+if __name__ == "__main__":
+    main()
