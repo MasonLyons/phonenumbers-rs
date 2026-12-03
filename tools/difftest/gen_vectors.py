@@ -80,6 +80,54 @@ def aytf_vector(digits, region):
     }
 
 
+FIND_JUNK = [
+    "Call me ", "Fax: ", "+", "tel:", "abc", " (", " or ", ".", ",", " -- ",
+    "3/10/2011", "211-227 (2003)", "ext. ", "x", "#", "2012-01-02 08:00",
+    "%", "\u00a3", "\u2013", "[", "]", "(", ")", "/", "\\", "555-1234 is my",
+    "pub 211-227 (2003) x", "3892++400", "_", "12345 - 332-445-1234 is",
+    "651-234-2345/332-445-1234", "(650) 223 3345 (754) 223 3321",
+    "+41 79 123 45 67 / 68", "1(555) 123-4567", "011 555 1234",
+]
+FIND_LEN = ["POSSIBLE", "VALID", "STRICT_GROUPING", "EXACT_GROUPING"]
+
+
+def find_vector(rng):
+    from phonenumbers import PhoneNumberMatcher, Leniency
+    from phonenumbers.phonenumberutil import PhoneNumberFormat
+    parts = []
+    for _ in range(rng.randint(2, 6)):
+        r = rng.random()
+        if r < 0.5:
+            cc = rng.choice(["US", "GB", "DE", "FR", "JP", "AU", "CN", "BR", "IN", "IT", "ES", "MX"])
+            digits = "".join(rng.choice("0123456789") for _ in range(rng.randint(6, 12)))
+            if rng.random() < 0.6:
+                parts.append(f"+{rng.randint(1, 99)} {digits}")
+            else:
+                parts.append(digits)
+        else:
+            parts.append(rng.choice(FIND_JUNK))
+    sep = rng.choice([" ", ", ", "  ", "\n", " | ", ""])
+    text = sep.join(parts)
+    region = rng.choice(["US", "GB", "DE", None, "AU", "JP"])
+    leniency_name = rng.choice(FIND_LEN)
+    leniency = getattr(Leniency, leniency_name)
+    try:
+        matches = [
+            {
+                "start": m.start,
+                "end": m.end,
+                "raw": m.raw_string,
+                "e164": pu.format_number(m.number, PhoneNumberFormat.E164),
+            }
+            for m in PhoneNumberMatcher(text, region, leniency=leniency)
+        ]
+    except Exception as exc:  # noqa: BLE001
+        return {"step": "find", "text": text, "region": region, "leniency": leniency_name,
+                "error": str(exc)}
+    return {"step": "find", "text": text, "region": region, "leniency": leniency_name,
+            "matches": matches}
+
+
 def geo_vector(numstr, region):
     import phonenumbers.geocoder as g
     import phonenumbers.carrier as c
@@ -185,6 +233,8 @@ def corpus_numbers(rng):
         if pfx:
             yield parse_vector(f"{pfx.split('|')[0]}{cc}", region)
 def random_vectors(rng):
+    for _ in range(500):
+        yield find_vector(rng)
     from phonenumbers.phonemetadata import PhoneMetadata
     regions = list(pu.SUPPORTED_REGIONS)
     # random digits per region at plausible lengths
@@ -235,7 +285,7 @@ def main():
     with out.open("w", encoding="utf-8") as f:
         seen = set()
         for rec in itertools.chain(extra_vectors(), corpus_numbers(rng), random_vectors(rng)):
-            key = (rec["step"], rec.get("num", rec.get("seq")), rec["region"])
+            key = (rec["step"], rec.get("num", rec.get("seq", rec.get("text"))), rec["region"])
             if key in seen:
                 continue
             seen.add(key)

@@ -62,6 +62,17 @@ fn differential_parse_vectors() {
         }
         let rec: V = serde_json::from_str(line)
             .unwrap_or_else(|e| panic!("bad vector at line {}: {e}", lineno + 1));
+        if rec["step"] == "find" {
+            if let Some(msg) = check_find(&rec) {
+                failures.push(format!(
+                    "line {} find text={:?}: {msg}",
+                    lineno + 1,
+                    rec["text"].as_str().unwrap()
+                ));
+            }
+            checked += 1;
+            continue;
+        }
         if rec["step"] == "geo" {
             if let Some(msg) = check_geo(&rec) {
                 failures.push(format!(
@@ -218,6 +229,58 @@ fn check_fmt(rec: &V) -> Option<String> {
     let py_rc = out["rc4n"].as_str();
     if rc != py_rc {
         return Some(format!("rc4n: rust={rc:?} py={py_rc:?}"));
+    }
+    None
+}
+
+fn check_find(rec: &V) -> Option<String> {
+    use pn_core::format::PhoneNumberFormat;
+    use pn_core::matcher::{find_numbers, Leniency};
+    let text = rec["text"].as_str().unwrap();
+    let region = rec.get("region").and_then(|r| r.as_str());
+    let leniency = match rec["leniency"].as_str().unwrap() {
+        "POSSIBLE" => Leniency::Possible,
+        "VALID" => Leniency::Valid,
+        "STRICT_GROUPING" => Leniency::StrictGrouping,
+        _ => Leniency::ExactGrouping,
+    };
+    if rec.get("error").is_some() {
+        return Some("python raised".to_string());
+    }
+    let got = find_numbers(text, region, leniency, 65535, 1);
+    let expected = rec["matches"].as_array().unwrap();
+    if got.len() != expected.len() {
+        let got_raw: Vec<&str> = got.iter().map(|m| m.raw_string.as_str()).collect();
+        let exp_raw: Vec<&str> = expected
+            .iter()
+            .map(|e| e["raw"].as_str().unwrap_or("?"))
+            .collect();
+        return Some(format!(
+            "count {} != {} rust={got_raw:?} py={exp_raw:?}",
+            got.len(),
+            expected.len()
+        ));
+    }
+    for (m, e) in got.iter().zip(expected.iter()) {
+        let (es, ee) = (e["start"].as_u64().unwrap(), e["end"].as_u64().unwrap());
+        if m.start as u64 != es
+            || m.end() as u64 != ee
+            || m.raw_string != e["raw"].as_str().unwrap()
+            || format_number(&m.number, PhoneNumberFormat::E164) != e["e164"].as_str().unwrap()
+        {
+            return Some(format!(
+                "match {:?}@{}..{} != py {:?}@{}..{} ({}) e164 {} vs {}",
+                m.raw_string,
+                m.start,
+                m.end(),
+                e["raw"].as_str().unwrap_or("?"),
+                es,
+                ee,
+                e["e164"].as_str().unwrap_or("?"),
+                format_number(&m.number, PhoneNumberFormat::E164),
+                e["e164"].as_str().unwrap_or("?")
+            ));
+        }
     }
     None
 }

@@ -447,3 +447,163 @@ mod tests {
         assert_eq!(n.national_number, Some(6502530000));
     }
 }
+
+// --- is_number_match (python MatchType) ------------------------------------
+
+/// python `MatchType`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum MatchType {
+    NotANumber = 0,
+    NoMatch = 1,
+    ShortNsnMatch = 2,
+    NsnMatch = 3,
+    ExactMatch = 4,
+}
+
+impl MatchType {
+    pub fn to_string(self) -> &'static str {
+        match self {
+            MatchType::NotANumber => "NOT_A_NUMBER",
+            MatchType::NoMatch => "NO_MATCH",
+            MatchType::ShortNsnMatch => "SHORT_NSN_MATCH",
+            MatchType::NsnMatch => "NSN_MATCH",
+            MatchType::ExactMatch => "EXACT_MATCH",
+        }
+    }
+}
+
+/// Core identity fields of a number (python `_copy_core_fields_only`), using
+/// proto presence semantics for extension / italian leading zero.
+#[derive(PartialEq, Eq)]
+struct Core<'a> {
+    cc: u32,
+    nn: u64,
+    ext: Option<&'a str>,
+    ilz: bool,
+    nlz: Option<u32>,
+}
+
+fn copy_core_fields_only<'a>(inobj: &'a PhoneNumber) -> Core<'a> {
+    let ilz = inobj.has_italian_leading_zero() && inobj.italian_leading_zero == Some(true);
+    Core {
+        cc: inobj.country_code.unwrap_or(0),
+        nn: inobj.national_number.unwrap_or(0),
+        ext: inobj
+            .extension
+            .as_deref()
+            .filter(|e| !e.is_empty()),
+        ilz,
+        nlz: if ilz {
+            Some(inobj.number_of_leading_zeros.unwrap_or(1))
+        } else {
+            None
+        },
+    }
+}
+
+fn is_national_number_suffix_of_other(a: &Core, b: &Core) -> bool {
+    let nn1 = a.nn.to_string();
+    let nn2 = b.nn.to_string();
+    nn1.ends_with(&nn2) || nn2.ends_with(&nn1)
+}
+
+/// python `_is_number_match_OO`.
+pub fn is_number_match_objs(numobj1_in: &PhoneNumber, numobj2_in: &PhoneNumber) -> MatchType {
+    let mut numobj1 = copy_core_fields_only(numobj1_in);
+    let numobj2 = copy_core_fields_only(numobj2_in);
+
+    // Early exit if both had extensions and these are different.
+    if let (Some(e1), Some(e2)) = (numobj1.ext, numobj2.ext) {
+        if e1 != e2 {
+            return MatchType::NoMatch;
+        }
+    }
+
+    let country_code1 = numobj1.cc;
+    let country_code2 = numobj2.cc;
+    if country_code1 != 0 && country_code2 != 0 {
+        if numobj1 == numobj2 {
+            return MatchType::ExactMatch;
+        } else if country_code1 == country_code2
+            && is_national_number_suffix_of_other(&numobj1, &numobj2)
+        {
+            return MatchType::ShortNsnMatch;
+        }
+        return MatchType::NoMatch;
+    }
+
+    numobj1.cc = country_code2;
+    if numobj1 == numobj2 {
+        return MatchType::NsnMatch;
+    }
+    if is_national_number_suffix_of_other(&numobj1, &numobj2) {
+        return MatchType::ShortNsnMatch;
+    }
+    MatchType::NoMatch
+}
+
+fn parse_with_region(number: &str, region: Option<&str>) -> Result<PhoneNumber, crate::NumberParseException> {
+    crate::parse::parse(number, region, true)
+}
+
+/// python `_is_number_match_OS`.
+pub fn is_number_match_obj_str(numobj1: &PhoneNumber, number2: &str) -> MatchType {
+    let err = match parse_with_region(number2, Some(crate::region_meta::UNKNOWN_REGION)) {
+        Ok(numobj2) => return is_number_match_objs(numobj1, &numobj2),
+        Err(e) => e,
+    };
+    if err.error_type == crate::ErrorType::InvalidCountryCode {
+        let region1 =
+            crate::region_meta::region_code_for_country_code(numobj1.country_code.unwrap_or(0));
+        let inner = if region1 != crate::region_meta::UNKNOWN_REGION {
+            match parse_with_region(number2, Some(region1)) {
+                Ok(numobj2) => {
+                    let m = is_number_match_objs(numobj1, &numobj2);
+                    if m == MatchType::ExactMatch {
+                        MatchType::NsnMatch
+                    } else {
+                        m
+                    }
+                }
+                Err(_) => return MatchType::NotANumber,
+            }
+        } else {
+            match crate::parse::parse(number2, None, false) {
+                Ok(numobj2) => is_number_match_objs(numobj1, &numobj2),
+                Err(_) => return MatchType::NotANumber,
+            }
+        };
+        return inner;
+    }
+    MatchType::NotANumber
+}
+
+/// python `_is_number_match_SS`.
+pub fn is_number_match_strs(number1: &str, number2: &str) -> MatchType {
+    let zz = crate::region_meta::UNKNOWN_REGION;
+    let err = match parse_with_region(number1, Some(zz)) {
+        Ok(numobj1) => return is_number_match_obj_str(&numobj1, number2),
+        Err(e) => e,
+    };
+    if err.error_type == crate::ErrorType::InvalidCountryCode {
+        let err2 = match parse_with_region(number2, Some(zz)) {
+            Ok(numobj2) => return is_number_match_obj_str(&numobj2, number1),
+            Err(e) => e,
+        };
+        if err2.error_type == crate::ErrorType::InvalidCountryCode {
+            let a = parse_with_region(number1, None);
+            let b = parse_with_region(number2, None);
+            return match (a, b) {
+                (Ok(numobj1), Ok(numobj2)) => is_number_match_objs(&numobj1, &numobj2),
+                _ => MatchType::NotANumber,
+            };
+        }
+    }
+    MatchType::NotANumber
+}
+
+/// python public `is_number_match` for the two most useful combinations.
+pub fn is_number_match(a: &PhoneNumber, b: &str) -> MatchType {
+    is_number_match_obj_str(a, b)
+}

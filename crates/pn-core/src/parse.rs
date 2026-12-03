@@ -13,8 +13,8 @@ use crate::unicode::unicode_digit;
 use crate::{CountryCodeSource, ErrorType, NumberParseException, PhoneNumber};
 
 const MIN_LENGTH_FOR_NSN: usize = 2;
-const MAX_LENGTH_FOR_NSN: usize = 17;
-const MAX_LENGTH_COUNTRY_CODE: usize = 3;
+pub(crate) const MAX_LENGTH_FOR_NSN: usize = 17;
+pub(crate) const MAX_LENGTH_COUNTRY_CODE: usize = 3;
 pub const MAX_INPUT_STRING_LENGTH: usize = 250;
 
 const PLUS_SIGN: char = '+';
@@ -26,7 +26,7 @@ const RFC3966_ISDN_SUBADDRESS: &str = ";isub=";
 
 // --- character classes (verbatim from python) ------------------------------
 
-const PLUS_CHARS: &str = "+\u{FF0B}";
+pub(crate) const PLUS_CHARS: &str = "+\u{FF0B}";
 pub(crate) const PLUS_CHARS_PATTERN: &str = "[+\u{FF0B}]+";
 
 pub(crate) const VALID_PUNCTUATION: &str = "-x\u{2010}-\u{2015}\u{2212}\u{30FC}\u{FF0D}-\u{FF0F} \u{00A0}\u{00AD}\u{200B}\u{2060}\u{3000}()\u{FF08}\u{FF09}\u{FF3B}\u{FF3D}.\\[\\]/~\u{2053}\u{223C}\u{FF5E}";
@@ -37,7 +37,7 @@ const VALID_ALPHA: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 
 const VALID_START_CHAR_PATTERN: &str = "[+\u{FF0B}\\d]";
 
-const SECOND_NUMBER_START_PATTERN: &str = "[\\\\/] *x";
+pub(crate) const SECOND_NUMBER_START_PATTERN: &str = "[\\\\/] *x";
 
 /// python `_VALID_PHONE_NUMBER`.
 fn valid_phone_number_pattern() -> String {
@@ -52,7 +52,7 @@ fn extn_digits(max_length: usize) -> String {
     format!("({DIGITS}{{1,{max_length}}})")
 }
 
-fn create_extn_pattern(for_parsing: bool) -> String {
+pub(crate) fn create_extn_pattern(for_parsing: bool) -> String {
     let possible_separators = "[ \u{00A0}\\t,]*";
     let chars_after_label = "[:\\.\u{FF0E}]?[ \u{00A0}\\t,-]*";
     let extn_suffix = "#?";
@@ -127,6 +127,34 @@ fn chlen(s: &str) -> usize {
 
 // --- pipeline stages --------------------------------------------------------
 
+/// python `_UNWANTED_END_CHAR_PATTERN` search + trim: removes the maximal
+/// trailing run of `_` or non-word (non-`#`) characters (`$` additionally
+/// permitting a single trailing newline).
+pub(crate) fn trim_unwanted_end(number: &str) -> String {
+    let chars: Vec<char> = number.chars().collect();
+    if chars.is_empty() {
+        return String::new();
+    }
+    let mut cut = chars.len();
+    if chars[cut - 1] == '\n' {
+        cut -= 1;
+    }
+    let mut i = cut;
+    while i > 0 {
+        let c = chars[i - 1];
+        if c != '#' && (c == '_' || !crate::unicode::is_word_char(c)) {
+            i -= 1;
+        } else {
+            break;
+        }
+    }
+    if i < cut {
+        let byte_i = chars[..i].iter().map(|c| c.len_utf8()).sum::<usize>();
+        return number[..byte_i].to_string();
+    }
+    number.to_string()
+}
+
 fn extract_possible_number(number: &str) -> String {
     let Some(m) = regex_search(VALID_START_CHAR_PATTERN, number, false) else {
         return String::new();
@@ -145,7 +173,8 @@ fn extract_possible_number(number: &str) -> String {
         let mut i = cut;
         while i > 0 {
             let c = chars[i - 1];
-            if c != '#' && !crate::unicode::is_word_char(c) {
+            // python pattern `(?:_|[^#\w])+$`
+            if c != '#' && (c == '_' || !crate::unicode::is_word_char(c)) {
                 i -= 1;
             } else {
                 break;

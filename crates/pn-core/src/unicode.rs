@@ -5,7 +5,7 @@
 #[path = "unicode_tables.rs"]
 mod unicode_tables;
 
-use unicode_tables::{ISDIGIT_RANGES, LETTER_RANGES, ND_RANGES, NUM_RANGES};
+use unicode_tables::{ISDIGIT_RANGES, LETTER_RANGES, MN_RANGES, ND_RANGES, NUM_RANGES, SC_RANGES};
 
 fn in_ranges(ranges: &[(u32, u32)], c: char) -> bool {
     let cp = c as u32;
@@ -49,6 +49,34 @@ pub fn is_letter(c: char) -> bool {
 #[inline]
 pub fn py_isdigit(c: char) -> bool {
     in_ranges(ISDIGIT_RANGES, c)
+}
+
+/// python unicodedata category Mn (non-spacing mark).
+#[inline]
+pub fn is_non_spacing_mark(c: char) -> bool {
+    in_ranges(MN_RANGES, c)
+}
+
+/// python unicodedata category Sc (currency symbol).
+#[inline]
+pub fn is_currency_symbol(c: char) -> bool {
+    in_ranges(SC_RANGES, c)
+}
+
+/// python `unicodedata.block(...) in (BASIC_LATIN, LATIN_1_SUPPLEMENT,
+/// LATIN_EXTENDED_A, LATIN_EXTENDED_ADDITIONAL, LATIN_EXTENDED_B,
+/// COMBINING_DIACRITICAL_MARKS)` — the latin-letter blocks the matcher uses.
+#[inline]
+pub fn in_latin_blocks(c: char) -> bool {
+    let cp = c as u32;
+    matches!(cp,
+        0x0000..=0x007F   // Basic Latin
+        | 0x0080..=0x00FF // Latin-1 Supplement
+        | 0x0100..=0x017F // Latin Extended-A
+        | 0x0180..=0x024F // Latin Extended-B
+        | 0x1E00..=0x1EFF // Latin Extended Additional
+        | 0x0300..=0x036F // Combining Diacritical Marks
+    )
 }
 
 /// python `str.isnumeric()`-style: Nd, Nl or No.

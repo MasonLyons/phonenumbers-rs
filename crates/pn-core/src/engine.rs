@@ -80,6 +80,17 @@ pub fn search(pattern: &str, text: &str, case_insensitive: bool) -> Option<PyMat
     extract(&re, &caps)
 }
 
+/// `re.search(pattern, text[pos:])` — leftmost match at or after `pos`.
+pub fn search_at(pattern: &str, text: &str, case_insensitive: bool, pos: usize) -> Option<PyMatch> {
+    if pos > text.len() {
+        return None;
+    }
+    let re = get(pattern, case_insensitive)?;
+    let mut caps = re.create_captures();
+    re.captures(Input::new(text).span(pos..text.len()).anchored(Anchored::No), &mut caps);
+    extract(&re, &caps)
+}
+
 /// `re.match`: anchored at the start of the subject.
 pub fn match_here(pattern: &str, text: &str, case_insensitive: bool) -> Option<PyMatch> {
     let re = get(pattern, case_insensitive)?;
