@@ -30,6 +30,37 @@ def country_source_name(src):
     return int(src)
 
 
+FORMAT_REGIONS = ["US", "GB", "DE", "NZ", "MX", "BR", "JP", "FR", "ZZ", "001"]
+
+
+def fmt_vector(numstr, region):
+    """Format/validation outputs for one parsed number (python ground truth)."""
+    try:
+        n = pu.parse(numstr, region, keep_raw_input=True)
+    except pu.NumberParseException:
+        return None
+    F = pu.PhoneNumberFormat
+    out = {}
+    out["e164"] = pu.format_number(n, F.E164)
+    out["intl"] = pu.format_number(n, F.INTERNATIONAL)
+    out["natl"] = pu.format_number(n, F.NATIONAL)
+    out["rfc"] = pu.format_number(n, F.RFC3966)
+    out["type"] = int(pu.number_type(n))
+    out["valid"] = bool(pu.is_valid_number(n))
+    out["possible"] = int(pu.is_possible_number_with_reason(n))
+    out["rc4n"] = pu.region_code_for_number(n)
+    for r in FORMAT_REGIONS:
+        out[f"ooc:{r}"] = pu.format_out_of_country_calling_number(n, r)
+        out[f"ooca:{r}"] = pu.format_out_of_country_keeping_alpha_chars(n, r)
+        out[f"md:{r}"] = pu.format_number_for_mobile_dialing(n, r, True)
+        out[f"mdx:{r}"] = pu.format_number_for_mobile_dialing(n, r, False)
+    out["carrier"] = pu.format_national_number_with_carrier_code(n, "123")
+    out["prefcarrier"] = pu.format_national_number_with_preferred_carrier_code(n, "456")
+    out["orig:US"] = pu.format_in_original_format(n, "US")
+    out["orig:GB"] = pu.format_in_original_format(n, "GB")
+    return {"step": "fmt", "num": numstr, "region": region, "out": out}
+
+
 def parse_vector(numstr, region):
     rec = {"step": "parse", "num": numstr, "region": region}
     try:
@@ -93,6 +124,9 @@ def extra_vectors():
     ]
     for num, region in corpus:
         yield parse_vector(num, region)
+        f = fmt_vector(num, region)
+        if f:
+            yield f
 
 
 def corpus_numbers(rng):
@@ -121,6 +155,10 @@ def random_vectors(rng):
             digits = "".join(str(rng.randint(0, 9)) for _ in range(ln))
             yield parse_vector(digits, region)
             yield parse_vector(f"+{cc}{digits}", None)
+            for num in (digits, f"+{cc}{digits}"):
+                f = fmt_vector(num, region if num == digits else None)
+                if f and rng.random() < 0.35:
+                    yield f
         # random ascii soup
         for _ in range(2):
             pool = string.digits + "() -+.~x/,; ext " + string.ascii_letters + PLUS

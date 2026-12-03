@@ -15,7 +15,7 @@ use crate::{CountryCodeSource, ErrorType, NumberParseException, PhoneNumber};
 const MIN_LENGTH_FOR_NSN: usize = 2;
 const MAX_LENGTH_FOR_NSN: usize = 17;
 const MAX_LENGTH_COUNTRY_CODE: usize = 3;
-const MAX_INPUT_STRING_LENGTH: usize = 250;
+pub const MAX_INPUT_STRING_LENGTH: usize = 250;
 
 const PLUS_SIGN: char = '+';
 const STAR_SIGN: char = '*';
@@ -29,7 +29,7 @@ const RFC3966_ISDN_SUBADDRESS: &str = ";isub=";
 const PLUS_CHARS: &str = "+\u{FF0B}";
 const PLUS_CHARS_PATTERN: &str = "[+\u{FF0B}]+";
 
-const VALID_PUNCTUATION: &str = "-x\u{2010}-\u{2015}\u{2212}\u{30FC}\u{FF0D}-\u{FF0F} \u{00A0}\u{00AD}\u{200B}\u{2060}\u{3000}()\u{FF08}\u{FF09}\u{FF3B}\u{FF3D}.\\[\\]/~\u{2053}\u{223C}\u{FF5E}";
+pub(crate) const VALID_PUNCTUATION: &str = "-x\u{2010}-\u{2015}\u{2212}\u{30FC}\u{FF0D}-\u{FF0F} \u{00A0}\u{00AD}\u{200B}\u{2060}\u{3000}()\u{FF08}\u{FF09}\u{FF3B}\u{FF3D}.\\[\\]/~\u{2053}\u{223C}\u{FF5E}";
 
 const DIGITS: &str = r"\d";
 
@@ -164,14 +164,14 @@ fn extract_possible_number(number: &str) -> String {
     number.to_string()
 }
 
-fn is_viable_phone_number(number: &str) -> bool {
+pub(crate) fn is_viable_phone_number(number: &str) -> bool {
     if chlen(number) < MIN_LENGTH_FOR_NSN {
         return false;
     }
     valid_phone_number_fullmatch(number)
 }
 
-fn maybe_strip_extension(number: &str) -> (String, String) {
+pub(crate) fn maybe_strip_extension(number: &str) -> (String, String) {
     if let Some(m) = regex_search(&extn_pattern_for_parsing(), number, true) {
         let before = &number[..m.start];
         if is_viable_phone_number(before) {

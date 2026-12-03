@@ -9,7 +9,16 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use pn_core::format::{
+    format_in_original_format, format_national_number_with_carrier_code,
+    format_national_number_with_preferred_carrier_code, format_number,
+    format_number_for_mobile_dialing, format_out_of_country_calling_number,
+    format_out_of_country_keeping_alpha_chars, PhoneNumberFormat,
+};
 use pn_core::parse;
+use pn_core::validation::{
+    is_possible_number_with_reason, is_valid_number, number_type, region_code_for_number,
+};
 use pn_core::CountryCodeSource;
 
 type V = serde_json::Value;
@@ -53,6 +62,18 @@ fn differential_parse_vectors() {
         }
         let rec: V = serde_json::from_str(line)
             .unwrap_or_else(|e| panic!("bad vector at line {}: {e}", lineno + 1));
+        if rec["step"] == "fmt" {
+            if let Some(msg) = check_fmt(&rec) {
+                failures.push(format!(
+                    "line {} fmt num={:?} region={:?}: {msg}",
+                    lineno + 1,
+                    rec["num"].as_str().unwrap(),
+                    rec.get("region").and_then(|r| r.as_str())
+                ));
+            }
+            checked += 1;
+            continue;
+        }
         if rec["step"] != "parse" {
             continue;
         }
@@ -127,6 +148,54 @@ fn differential_parse_vectors() {
             failures.len()
         );
     }
+}
+
+fn check_fmt(rec: &V) -> Option<String> {
+    let num = rec["num"].as_str().unwrap();
+    let region = rec.get("region").and_then(|r| r.as_str());
+    let n = match parse(num, region, true) {
+        Ok(n) => n,
+        Err(e) => return Some(format!("rust parse failed: {e}")),
+    };
+    let out = &rec["out"];
+    let mut cmp: Vec<(String, String)> = Vec::new();
+    cmp.push(("e164".into(), format_number(&n, PhoneNumberFormat::E164)));
+    cmp.push(("intl".into(), format_number(&n, PhoneNumberFormat::International)));
+    cmp.push(("natl".into(), format_number(&n, PhoneNumberFormat::National)));
+    cmp.push(("rfc".into(), format_number(&n, PhoneNumberFormat::Rfc3966)));
+    cmp.push(("carrier".into(), format_national_number_with_carrier_code(&n, "123")));
+    cmp.push(("prefcarrier".into(), format_national_number_with_preferred_carrier_code(&n, "456")));
+    cmp.push(("orig:US".into(), format_in_original_format(&n, "US")));
+    cmp.push(("orig:GB".into(), format_in_original_format(&n, "GB")));
+    for r in ["US", "GB", "DE", "NZ", "MX", "BR", "JP", "FR", "ZZ", "001"] {
+        cmp.push((format!("ooc:{r}"), format_out_of_country_calling_number(&n, r)));
+        cmp.push((format!("ooca:{r}"), format_out_of_country_keeping_alpha_chars(&n, r)));
+        cmp.push((format!("md:{r}"), format_number_for_mobile_dialing(&n, r, true)));
+        cmp.push((format!("mdx:{r}"), format_number_for_mobile_dialing(&n, r, false)));
+    }
+    for (key, got) in cmp {
+        let expected = out[&key].as_str().unwrap_or("<missing>");
+        if expected != got {
+            return Some(format!("{key}: rust={got:?} py={expected:?}"));
+        }
+    }
+    let ty = out["type"].as_i64().unwrap() as i32;
+    if number_type(&n) as i32 != ty {
+        return Some(format!("type: rust={:?} py={ty}", number_type(&n)));
+    }
+    if is_valid_number(&n) != out["valid"].as_bool().unwrap() {
+        return Some("valid mismatch".into());
+    }
+    let reason = is_possible_number_with_reason(&n) as i64;
+    if reason != out["possible"].as_i64().unwrap() {
+        return Some(format!("possible: rust={reason} py={}", out["possible"]));
+    }
+    let rc = region_code_for_number(&n);
+    let py_rc = out["rc4n"].as_str();
+    if rc != py_rc {
+        return Some(format!("rc4n: rust={rc:?} py={py_rc:?}"));
+    }
+    None
 }
 
 /// Ensure vector file path is valid even when tests run from odd cwds.
