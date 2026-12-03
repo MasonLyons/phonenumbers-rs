@@ -897,30 +897,10 @@ fn parse_many(
 ) -> PyResult<Py<PyList>> {
     let region: Option<&str> = default_region.as_deref();
     let parsed: Vec<Option<CorePhoneNumber>> = py.allow_threads(|| {
-        std::thread::scope(|s| {
-            // chunk across a few workers; pn-core is fully thread-safe & static.
-            let nthreads = std::thread::available_parallelism()
-                .map(|n| n.get())
-                .unwrap_or(1)
-                .min(numbers.len().max(1))
-                .min(16);
-            let chunk = numbers.len().div_ceil(nthreads.max(1));
-            let mut handles = Vec::new();
-            for chunk_ref in numbers.chunks(chunk) {
-                let chunk_ref: Vec<String> = chunk_ref.to_vec();
-                handles.push(s.spawn(move || {
-                    chunk_ref
-                        .iter()
-                        .map(|n| pn_core::parse::parse(n, region, false).ok())
-                        .collect::<Vec<_>>()
-                }));
-            }
-            let mut out = Vec::with_capacity(numbers.len());
-            for h in handles {
-                out.extend(h.join().unwrap());
-            }
-            out
-        })
+        numbers
+            .iter()
+            .map(|n| pn_core::parse::parse(n, region, false).ok())
+            .collect()
     });
     let list = PyList::empty(py);
     for p in parsed {
@@ -941,6 +921,9 @@ fn validate_many(
     default_region: Option<String>,
 ) -> PyResult<Vec<bool>> {
     let region: Option<&str> = default_region.as_deref();
+    // Single GIL-free loop: multi-core chunking regresses on the shared
+    // regex cache; per-pattern parallelism is planned to land with a
+    // lock-free pattern table.
     Ok(py.allow_threads(|| {
         numbers
             .iter()

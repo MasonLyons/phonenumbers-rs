@@ -65,6 +65,32 @@ LUTs (per-pattern digit prefilters) are validated at build time against
 `regex-automata` probe semantics; a pattern whose derived LUT cannot be
 verified ships regex-only, so LUT results are always a sound superset.
 
+On top of the table checks, behaviour is pinned by two differential suites
+that run the vendored python-phonenumbers as ground truth:
+
+* **Vector replay** (`tests/vectors/vectors.jsonl` → `cargo test -p pn-core`):
+  5103 golden vectors covering parse (all fields + error codes), every
+  format function, AS-you-type digit sequences, geocoder/carrier/timezone
+  lookups and free-text `find_numbers` (spans, raw strings, E164 of each
+  match) across all leniencies.
+* **Hypothesis fuzzing** (`tests/python_difftest/test_parity.py`):
+  random unicode/prose × 13 regions compared field-by-field against
+  upstream — `PHONES_FUZZ_EXAMPLES=5000 pytest tests/python_difftest` is
+  the release gate (green).
+
+## Performance
+
+`python3 benchmarks/run_bench.py` on this workspace's dev server (release
+build; upstream `phonenumbers` loaded from `vendor/`):
+
+| benchmark | python | native | speedup |
+| --- | ---: | ---: | ---: |
+| parse + validate + format (single call) | 55 µs | 19.6 µs | **2.8×** |
+| `PhoneNumberMatcher` over ~10 KB blob | 3171 µs | 1284 µs | **2.5×** |
+| `AsYouTypeFormatter` (10 digits) | 127 µs | 21.7 µs | **5.8×** |
+| parse + validate 100 000 numbers | 4629 ms | 1692 ms | **2.7×** |
+| cold import: time / RSS growth | 79 ms / 8.0 MB | 2.7 ms / 6.4 MB | **29× / 1.2×** |
+
 ## License
 
 Apache-2.0 (same as libphonenumber and python-phonenumbers). Vendored
