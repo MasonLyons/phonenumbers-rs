@@ -223,7 +223,7 @@ def extra_vectors():
 def corpus_numbers(rng):
     # Numbers derived from upstream metadata (per-region prefixes).
     from phonenumbers.phonemetadata import PhoneMetadata
-    for region in pu.SUPPORTED_REGIONS:
+    for region in sorted(pu.SUPPORTED_REGIONS):
         meta = PhoneMetadata.metadata_for_region(region, None)
         if meta is None:
             continue
@@ -236,7 +236,7 @@ def random_vectors(rng):
     for _ in range(500):
         yield find_vector(rng)
     from phonenumbers.phonemetadata import PhoneMetadata
-    regions = list(pu.SUPPORTED_REGIONS)
+    regions = sorted(pu.SUPPORTED_REGIONS)
     # random digits per region at plausible lengths
     for region in regions:
         cc = pu.country_code_for_region(region)

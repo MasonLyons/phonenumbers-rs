@@ -1,0 +1,121 @@
+name: Metadata sync
+
+# Weekly: if google/libphonenumber and python-phonenumbers have both tagged a
+# release newer than vendor/libphonenumber/VERSION, vendor it, regenerate
+# everything derived from it (tools/sync_upstream.sh) and open a PR.
+# python-phonenumbers usually tags a few days after libphonenumber; parity
+# is checked against its data, so a version is only taken once both exist.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to sync to, e.g. 9.0.45 (default: newest tagged by both upstreams)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metadata-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync upstream metadata
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the sync branch
+      pull-requests: write # open the PR
+      actions: write # dispatch CI on the branch (see the last step)
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pick the version
+        id: pick
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          current=$(sed 's/^v//' vendor/libphonenumber/VERSION)
+          tags() {
+            git ls-remote --tags --refs "https://github.com/$1.git" 'v*' \
+              | sed 's#.*refs/tags/v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort
+          }
+          if [ -n "$REQUESTED" ]; then
+            target="${REQUESTED#v}"
+          else
+            target=$(comm -12 <(tags google/libphonenumber) \
+                              <(tags daviddrysdale/python-phonenumbers) | sort -V | tail -1)
+          fi
+          newest=$(printf '%s\n%s\n' "$current" "$target" | sort -V | tail -1)
+          branch="metadata-sync/v$target"
+          echo "vendored v$current, candidate v$target"
+          if [ -z "$target" ] || [ "$target" = "$current" ]; then
+            echo "::notice::Already on v$current"; exit 0
+          fi
+          if [ -z "$REQUESTED" ] && [ "$newest" != "$target" ]; then
+            echo "::notice::v$target is not newer than v$current"; exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "::notice::$branch already exists; see its PR"; exit 0
+          fi
+          { echo "version=$target"; echo "current=$current"; echo "branch=$branch"; } >> "$GITHUB_OUTPUT"
+
+      - if: steps.pick.outputs.version
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - if: steps.pick.outputs.version
+        uses: Swatinem/rust-cache@v2
+
+      - name: Vendor and regenerate
+        if: steps.pick.outputs.version
+        run: tools/sync_upstream.sh "${{ steps.pick.outputs.version }}"
+
+      - name: Parity with python-phonenumbers
+        id: parity
+        if: steps.pick.outputs.version
+        continue-on-error: true # reported in the PR; CI gates the merge
+        run: |
+          cargo run -q -p xtask -- dump-metadata
+          python tools/check_vs_upstream.py
+
+      - name: Open the PR and run CI on it
+        if: steps.pick.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pick.outputs.version }}
+          CURRENT: ${{ steps.pick.outputs.current }}
+          BRANCH: ${{ steps.pick.outputs.branch }}
+          PARITY: ${{ steps.parity.outcome }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add -A
+          git commit -q -m "Sync upstream metadata to v$VERSION"
+          git push -q origin "$BRANCH"
+          if [ "$PARITY" = success ]; then
+            parity="passed"
+          else
+            parity="**failed**: see the [sync run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          fi
+          {
+            echo "Vendors libphonenumber and python-phonenumbers **v$VERSION** (was v$CURRENT) and regenerates the metadata tables, geo supplements and test vectors with \`tools/sync_upstream.sh\`."
+            echo
+            echo "- Upstream changes: https://github.com/google/libphonenumber/compare/v$CURRENT...v$VERSION"
+            echo "- Table parity with python-phonenumbers: $parity"
+            echo
+            echo '```'
+            git diff --stat HEAD~1 -- . ':!vendor' | tail -15
+            echo '```'
+            echo
+            echo "Merging does not publish. Bump the version and tag a release to ship it."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head "$BRANCH" \
+            --title "Sync upstream metadata to v$VERSION" --body-file "$RUNNER_TEMP/body.md"
+          # Pushes and PRs made with GITHUB_TOKEN do not trigger workflows, but
+          # a dispatch does; its checks attach to the branch head commit.
+          gh workflow run ci.yml --ref "$BRANCH"
