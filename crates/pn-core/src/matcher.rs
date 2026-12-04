@@ -568,13 +568,14 @@ impl PhoneNumberMatcher {
     }
 
     fn find(&mut self, index: usize) -> Option<PhoneNumberMatch> {
-        let pattern = matching_pattern();
         let mut byte_index = self.cp_to_byte(index);
-        let mut matches = engine::search_at(pattern, &self.text_utf8, true, byte_index);
+        let mut matches = self.next_candidate(byte_index);
         while self.max_tries > 0 {
-            let Some(m) = matches else { break };
-            let start_cp = self.byte_to_cp(m.start);
-            let candidate_full = self.text_utf8[m.start..m.end].to_string();
+            let Some((m_start, m_end)) = matches else {
+                break;
+            };
+            let start_cp = self.byte_to_cp(m_start);
+            let candidate_full = self.text_utf8[m_start..m_end].to_string();
 
             // Check for extra numbers at the end.
             let candidate = match crate::parse::second_number_start(&candidate_full) {
@@ -590,19 +591,46 @@ impl PhoneNumberMatcher {
                 }
                 self.max_tries -= 1;
             }
-            byte_index = m.start + candidate.chars().map(char::len_utf8).sum::<usize>();
-            matches = engine::search_at(pattern, &self.text_utf8, true, byte_index);
+            byte_index = m_start + candidate.chars().map(char::len_utf8).sum::<usize>();
+            matches = self.next_candidate(byte_index);
         }
         None
     }
 
+    /// The bounds of `re.search(MATCHING_PATTERN, text, pos)`, without
+    /// running the regex over text that can't start a match. A match starts
+    /// with a digit, a plus sign or an opening bracket, so the pattern is
+    /// only tried, anchored, where one of those could begin; the first
+    /// anchored match is the leftmost match the search would find. Capture
+    /// groups aren't needed, which lets the regex use its fastest engines.
+    fn next_candidate(&self, pos: usize) -> Option<(usize, usize)> {
+        let text = &self.text_utf8;
+        let bytes = text.as_bytes();
+        let mut pos = pos;
+        loop {
+            // Any byte that starts a non-ASCII character could be a Unicode
+            // digit or a full-width bracket or plus sign.
+            let offset = bytes
+                .get(pos..)?
+                .iter()
+                .position(|&b| matches!(b, b'0'..=b'9' | b'(' | b'[' | b'+' | 0xC0..))?;
+            pos += offset;
+            if let Some(bounds) =
+                engine::match_bounds_at_static(matching_pattern(), text, true, pos)
+            {
+                return Some(bounds);
+            }
+            pos += next_cp(text, pos);
+        }
+    }
+
     fn extract_match(&mut self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
-        if engine::search(slash_separated_dates_pattern(), candidate, false).is_some() {
+        if engine::search_static(slash_separated_dates_pattern(), candidate, false).is_some() {
             return None;
         }
-        if engine::search(time_stamps_pattern(), candidate, false).is_some() {
+        if engine::search_static(time_stamps_pattern(), candidate, false).is_some() {
             let following = self.text_from(offset + candidate.chars().count());
-            if engine::is_match_here(time_stamps_suffix_pattern(), following, false) {
+            if engine::is_match_here_static(time_stamps_suffix_pattern(), following) {
                 return None;
             }
         }
@@ -614,7 +642,7 @@ impl PhoneNumberMatcher {
 
     fn extract_inner_match(&mut self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
         for pattern in INNER_MATCHES_PATTERNS {
-            let mut group_match = engine::search(pattern, candidate, false);
+            let mut group_match = engine::search_static(pattern, candidate, false);
             let mut is_first_match = true;
             while let Some(gm) = group_match {
                 if self.max_tries <= 0 {
@@ -638,7 +666,7 @@ impl PhoneNumberMatcher {
                 }
                 self.max_tries -= 1;
                 let next = gm.start + next_cp(candidate, gm.start);
-                group_match = engine::search_at(pattern, candidate, false, next);
+                group_match = engine::search_at_static(pattern, candidate, false, next);
             }
         }
         None
@@ -646,15 +674,15 @@ impl PhoneNumberMatcher {
 
     fn parse_and_verify(&self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
         // brackets must match and this shouldn't be a publication page.
-        if !engine::fullmatch(matching_brackets_pattern(), candidate, false)
-            || engine::search(pub_pages_pattern(), candidate, false).is_some()
+        if !engine::fullmatch_static(matching_brackets_pattern(), candidate)
+            || engine::search_static(pub_pages_pattern(), candidate, false).is_some()
         {
             return None;
         }
         if self.leniency >= Leniency::Valid {
             if offset > 0 {
                 let lead = lead_class();
-                if !engine::is_match_here(lead, candidate, false) {
+                if !engine::is_match_here_static(lead, candidate) {
                     let previous_char = self.text[offset - 1];
                     if is_invalid_punctuation_symbol(previous_char)
                         || is_latin_letter(previous_char)
@@ -706,7 +734,7 @@ impl PhoneNumberMatcher {
             if !alternate_format.leading_digits_pattern.is_empty() {
                 // There is only one leading digits pattern for alternate formats.
                 let pattern = alternate_format.leading_digits_pattern[0];
-                if !engine::is_match_here(pattern, &nsn, false) {
+                if !engine::is_match_here_static(pattern, &nsn) {
                     continue;
                 }
             }
@@ -769,6 +797,57 @@ fn next_cp(s: &str, pos: usize) -> usize {
 
 #[cfg(test)]
 mod tests {
+    /// `next_candidate` against the plain unanchored search it replaces,
+    /// from every start position of a mix of texts.
+    #[test]
+    fn next_candidate_matches_search() {
+        let mut texts: Vec<String> = [
+            "",
+            "no digits here at all",
+            "call +1 650-253-0000 or (020) 7183 8750 today",
+            "brackets ( [ + without digits, then 42",
+            "(((((",
+            "++++1",
+            "[+44] 20",
+            "full-width （０２０）３４８１ and ＋４４ ２０",
+            "arabic ١٢٣٤٥٦ and devanagari ४२ and thai ๑๒๓",
+            "emoji 📞 12 🙂 (3) é 4 ß ( ẞ",
+            "ext. 1234 x56 #78 ; 9",
+            "1",
+            "a1b2c3(4)[5]+6",
+            "\u{FF08}12\u{FF09}",
+            "12/03/2024 10:30 +1-800-FLOWERS",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        // Pseudo-random strings over characters that matter here.
+        let alphabet: Vec<char> = "0123456789 ()[]+-./x#,;:abcX（）［］＋０１٣ é📞\u{2010}"
+            .chars()
+            .collect();
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        for len in 0..40 {
+            for _ in 0..25 {
+                let mut t = String::new();
+                for _ in 0..len {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    t.push(alphabet[(seed % alphabet.len() as u64) as usize]);
+                }
+                texts.push(t);
+            }
+        }
+        for text in &texts {
+            let matcher = super::PhoneNumberMatcher::with_defaults(text, Some("US"));
+            for (pos, _) in text.char_indices().chain([(text.len(), ' ')]) {
+                let expected = super::engine::search_at(super::matching_pattern(), text, true, pos)
+                    .map(|m| (m.start, m.end));
+                assert_eq!(matcher.next_candidate(pos), expected, "{text:?} from {pos}");
+            }
+        }
+    }
+
     #[test]
     fn split_on_non_digits_ascii_matches_reference() {
         let fixed = [

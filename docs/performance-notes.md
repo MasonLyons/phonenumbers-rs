@@ -241,3 +241,62 @@ in every round except `normalize_digits_only/short_formatted`, 53 → 77 ns
 doesn't use the regex engine; the difference is code layout (see the
 comment on `normalize_digits_only`), and the parse benchmarks, which call
 it, show no consistent change.
+
+## Matcher
+
+Effect of the matcher pass on `cargo bench -p phonenumbers-rs --bench
+engine` (three alternating rounds of `main` and the branch on cores 8–15;
+ranges are across rounds):
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `matcher/find_numbers_10k_blob` | 213–215 µs | 114–117 µs | **1.84–1.87×** |
+| `matcher/find_numbers_10k_blob_strict_grouping` | 254–264 µs | 154–173 µs | **1.52–1.65×** |
+| `validate/is_valid_number` | 6.2–7.3 µs | 5.1–5.9 µs | 1.05–1.29× |
+| `validate/number_type` | 6.1–6.8 µs | 5.1–5.4 µs | 1.13–1.26× |
+| everything else | | | within noise |
+
+Five more alternating rounds of the `validate` benchmarks alone, on one
+core, gave 1.16–1.31× for both, and `parse_validate_format` within noise.
+The `validate` gain comes from the invalid inputs in that set (`"1234"` in
+`US`, `"+44 1 2345"`); valid numbers take the same path as before.
+
+Where the time went, from temporary timers around each stage of
+`find_numbers` on the 10 KB benchmark text (the timers add some overhead of
+their own):
+
+| stage | before | after |
+| --- | ---: | ---: |
+| finding candidates (the main regex) | 60 µs\* | 16 µs |
+| `is_valid_number` on candidates | 50 µs | 7 µs |
+| parsing candidates | 60 µs | 60 µs |
+
+\* Measured before the per-thread regex search cache from the parallel
+batches pass, which took some of it off as well.
+
+What changed:
+
+* Finding candidates ran a large case-insensitive Unicode regex over all of
+  the text, about 6 ns a byte, mostly over prose. A match can only start
+  with a digit, a plus sign or an opening bracket, so the matcher now skips
+  to the next byte that could start one (an ASCII digit, `+`, `(`, `[`, or
+  any non-ASCII character) and tries the regex anchored there. The first
+  anchored match is the leftmost match the unanchored search finds; a test
+  checks the two agree from every position of mixed ASCII, Unicode-digit,
+  full-width and random texts. It also asks only for the match bounds, not
+  capture groups, which lets the regex use its faster engines.
+* `is_valid_number` and `number_type` return at once when no region using
+  the number's calling code allows a national number of its length. Python
+  reaches the same answer only after picking a region, which for +1 means
+  checking up to 25 regions in turn: about 1.4 µs for each short fragment
+  the matcher tries (`"020"`, `"3481"` when searching UK text with region
+  `US`), now about 60 ns. A table built on first use holds each calling
+  code's possible lengths; a test compares the result with the full check
+  for every calling code and lengths 1–18.
+* The matcher's fixed patterns (bracket, publication page, date, timestamp
+  and inner-match patterns) and alternate-format leading digits use the
+  address-keyed cache of `'static` patterns instead of hashing the pattern
+  text on every call.
+
+Parsing the candidates is now the largest cost. Dropping capture groups
+from the international-prefix match was tried and measured within noise.

@@ -649,6 +649,68 @@ pub(crate) fn fullmatch_static_ci(
     .unwrap_or(false)
 }
 
+/// [`search`] for a `'static` pattern; see [`fullmatch_static`].
+pub(crate) fn search_static(
+    pattern: &'static str,
+    text: &str,
+    case_insensitive: bool,
+) -> Option<PyMatch> {
+    with_static(pattern, Form::Plain, case_insensitive, |c, cell| {
+        match &c.digits {
+            // The leftmost match, if any, starts at 0 (see DigitGroups).
+            Some(d) if d.applies(text) => d.py_match(text.len()),
+            _ => captures_in(c, cell, Input::new(text).anchored(Anchored::No)),
+        }
+    })?
+}
+
+/// [`search_at`] for a `'static` pattern; see [`fullmatch_static`].
+pub(crate) fn search_at_static(
+    pattern: &'static str,
+    text: &str,
+    case_insensitive: bool,
+    pos: usize,
+) -> Option<PyMatch> {
+    if pos > text.len() {
+        return None;
+    }
+    with_static(pattern, Form::Plain, case_insensitive, |c, cell| {
+        captures_in(
+            c,
+            cell,
+            Input::new(text)
+                .span(pos..text.len())
+                .anchored(Anchored::No),
+        )
+    })?
+}
+
+/// The bounds of python `pattern.match(text, pos)` for a `'static`
+/// pattern: a match starting exactly at byte `pos`, with the rest of `text`
+/// as context. Without capture groups, which lets the regex use its fastest
+/// engines.
+pub(crate) fn match_bounds_at_static(
+    pattern: &'static str,
+    text: &str,
+    case_insensitive: bool,
+    pos: usize,
+) -> Option<(usize, usize)> {
+    if pos > text.len() {
+        return None;
+    }
+    with_static(pattern, Form::Plain, case_insensitive, |c, cell| {
+        let input = Input::new(text)
+            .span(pos..text.len())
+            .anchored(Anchored::Yes);
+        let mut scratch = cell.borrow_mut();
+        let cache = scratch
+            .cache
+            .get_or_insert_with(|| Box::new(c.re.create_cache()));
+        c.re.search_with(cache, &input)
+            .map(|m| (m.start(), m.end()))
+    })?
+}
+
 /// [`match_here`] for a `'static` pattern; see [`fullmatch_static`].
 pub(crate) fn match_here_static(
     pattern: &'static str,
