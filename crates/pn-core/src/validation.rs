@@ -522,32 +522,165 @@ pub fn desc_has_data(desc: Option<&NumberDesc>) -> bool {
     }
 }
 
-/// python `_supported_types_for_metadata`.
+/// python `_supported_types_for_metadata`, in `PhoneNumberType` order.
+/// Never includes `FixedLineOrMobile` or `Unknown`.
 pub fn supported_types_for_metadata(metadata: &RegionMetadata) -> Vec<PhoneNumberType> {
-    let mut supported_types: Vec<PhoneNumberType> = Vec::new();
-    for candidate in [
-        PhoneNumberType::PremiumRate,
+    [
+        PhoneNumberType::FixedLine,
+        PhoneNumberType::Mobile,
         PhoneNumberType::TollFree,
+        PhoneNumberType::PremiumRate,
         PhoneNumberType::SharedCost,
         PhoneNumberType::Voip,
         PhoneNumberType::PersonalNumber,
         PhoneNumberType::Pager,
         PhoneNumberType::Uan,
-        PhoneNumberType::Unknown,
-    ] {
-        if desc_has_data(number_desc_by_type(metadata, candidate)) {
-            supported_types.push(candidate);
+        PhoneNumberType::Voicemail,
+    ]
+    .into_iter()
+    .filter(|&t| desc_has_data(number_desc_by_type(metadata, t)))
+    .collect()
+}
+
+/// python `supported_types_for_region`: empty for an unknown region.
+pub fn supported_types_for_region(region_code: &str) -> Vec<PhoneNumberType> {
+    if !is_valid_region_code(region_code) {
+        return Vec::new();
+    }
+    metadata_for_region(region_code).map_or_else(Vec::new, supported_types_for_metadata)
+}
+
+/// python `supported_types_for_non_geo_entity`: empty for an unknown code.
+pub fn supported_types_for_non_geo_entity(country_code: u32) -> Vec<PhoneNumberType> {
+    crate::region_meta::metadata_for_nongeo_region(country_code)
+        .map_or_else(Vec::new, supported_types_for_metadata)
+}
+
+/// Country calling codes that use a mobile token before the area code.
+const MOBILE_TOKEN_MAPPINGS: [(u32, &str); 1] = [(54, "9")];
+/// Countries with geographically assigned mobile numbers that are not based
+/// on area codes (China: a carrier indicator comes first).
+const GEO_MOBILE_COUNTRIES_WITHOUT_MOBILE_AREA_CODES: [u32; 1] = [86];
+/// Countries without a national prefix that still have area codes.
+const COUNTRIES_WITHOUT_NATIONAL_PREFIX_WITH_AREA_CODES: [u32; 1] = [52];
+/// Countries with geographically assigned mobile numbers (includes
+/// `GEO_MOBILE_COUNTRIES_WITHOUT_MOBILE_AREA_CODES`).
+const GEO_MOBILE_COUNTRIES: [u32; 5] = [86, 52, 54, 55, 62];
+
+/// python `country_mobile_token`: the mobile token for a country calling
+/// code, or "" if it has none.
+pub fn country_mobile_token(country_code: u32) -> &'static str {
+    MOBILE_TOKEN_MAPPINGS
+        .iter()
+        .find(|(cc, _)| *cc == country_code)
+        .map_or("", |(_, token)| token)
+}
+
+/// python `is_number_type_geographical`.
+pub fn is_number_type_geographical(num_type: PhoneNumberType, country_code: Option<u32>) -> bool {
+    match num_type {
+        PhoneNumberType::FixedLine | PhoneNumberType::FixedLineOrMobile => true,
+        PhoneNumberType::Mobile => {
+            country_code.is_some_and(|cc| GEO_MOBILE_COUNTRIES.contains(&cc))
+        }
+        _ => false,
+    }
+}
+
+/// python `is_number_geographical`.
+pub fn is_number_geographical(numobj: &PhoneNumber) -> bool {
+    is_number_type_geographical(number_type(numobj), numobj.country_code)
+}
+
+/// python `length_of_geographical_area_code`.
+pub fn length_of_geographical_area_code(numobj: &PhoneNumber) -> usize {
+    let Some(metadata) = region_code_for_number(numobj).and_then(metadata_for_region) else {
+        return 0;
+    };
+    let ntype = number_type(numobj);
+    let country_code = numobj.country_code;
+    let in_set = |set: &[u32]| country_code.is_some_and(|cc| set.contains(&cc));
+    // A country without a national prefix, and a number without an Italian
+    // leading zero, is assumed to be a closed plan with no area codes.
+    if metadata.national_prefix.is_none()
+        && !numobj.italian_leading_zero.unwrap_or(false)
+        && !in_set(&COUNTRIES_WITHOUT_NATIONAL_PREFIX_WITH_AREA_CODES)
+    {
+        return 0;
+    }
+    if ntype == PhoneNumberType::Mobile && in_set(&GEO_MOBILE_COUNTRIES_WITHOUT_MOBILE_AREA_CODES) {
+        return 0;
+    }
+    if !is_number_type_geographical(ntype, country_code) {
+        return 0;
+    }
+    length_of_national_destination_code(numobj)
+}
+
+/// python `re.split(NON_DIGITS_PATTERN, s)` with `NON_DIGITS_PATTERN =
+/// (?:\D+)`: the runs of digits, plus an empty first or last group when `s`
+/// starts or ends with a non-digit.
+fn split_on_non_digits(s: &str) -> Vec<&str> {
+    let is_digit = |c: char| crate::unicode::unicode_digit(c).is_some();
+    let mut groups = Vec::new();
+    let mut rest = s;
+    loop {
+        let end = rest.find(|c: char| !is_digit(c)).unwrap_or(rest.len());
+        groups.push(&rest[..end]);
+        if end == rest.len() {
+            return groups;
+        }
+        rest = rest[end..].trim_start_matches(|c: char| !is_digit(c));
+    }
+}
+
+/// python `length_of_national_destination_code`.
+pub fn length_of_national_destination_code(numobj: &PhoneNumber) -> usize {
+    let formatted = if numobj.extension.is_some() {
+        let mut copy = numobj.clone();
+        copy.extension = None;
+        crate::format::format_number(&copy, crate::format::PhoneNumberFormat::International)
+    } else {
+        crate::format::format_number(numobj, crate::format::PhoneNumberFormat::International)
+    };
+    let groups = split_on_non_digits(&formatted);
+    // "+CC NDC ...": the first group is the empty string before "+", the
+    // second the country calling code, the third the NDC unless it is last.
+    if groups.len() <= 3 {
+        return 0;
+    }
+    let chars = |g: &str| g.chars().count();
+    if number_type(numobj) == PhoneNumberType::Mobile
+        && numobj
+            .country_code
+            .is_some_and(|cc| !country_mobile_token(cc).is_empty())
+    {
+        // e.g. Argentina, "+54 9 NDC ...": the mobile token is part of the
+        // national significant number.
+        return chars(groups[2]) + chars(groups[3]);
+    }
+    chars(groups[2])
+}
+
+/// python `invalid_example_number`: an invalid but parseable number for the
+/// region, made by shortening its fixed-line example number.
+pub fn invalid_example_number(region_code: &str) -> Option<PhoneNumber> {
+    const MIN_LENGTH_FOR_NSN: usize = 2;
+    if !is_valid_region_code(region_code) {
+        return None;
+    }
+    let metadata = metadata_for_region(&region_code.to_uppercase())?;
+    let example = number_desc_by_type(metadata, PhoneNumberType::FixedLine)?.example_number?;
+    let chars: Vec<char> = example.chars().collect();
+    for len in (MIN_LENGTH_FOR_NSN..chars.len()).rev() {
+        let number_to_try: String = chars[..len].iter().collect();
+        if let Ok(numobj) = crate::parse::parse(&number_to_try, Some(region_code), false) {
+            if !is_valid_number(&numobj) {
+                return Some(numobj);
+            }
         }
     }
-    if desc_has_data(metadata.fixed_line) {
-        supported_types.push(PhoneNumberType::FixedLine);
-        if metadata.same_mobile_and_fixed_line_pattern() {
-            supported_types.push(PhoneNumberType::FixedLineOrMobile);
-        } else {
-            supported_types.push(PhoneNumberType::Mobile);
-        }
-    }
-    supported_types
+    None
 }
 
 /// Trivial python `_match`-style helper used by matching code paths that

@@ -193,6 +193,7 @@ impl Interner {
             ("uan", &r.uan),
             ("voicemail", &r.voicemail),
             ("no_international_dialling", &r.no_international_dialling),
+            ("emergency", &r.emergency),
             ("short_code", &r.short_code),
             ("standard_rate", &r.standard_rate),
             ("carrier_specific", &r.carrier_specific),

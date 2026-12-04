@@ -46,6 +46,13 @@ pub fn regions_by_country_code(cc: u32) -> &'static [CountryCodeEntry] {
     }
 }
 
+/// Every country calling code in the main metadata, ascending.
+pub fn country_codes() -> Vec<u32> {
+    let mut codes: Vec<u32> = generated::maps::CC_TO_REGIONS.keys().copied().collect();
+    codes.sort_unstable();
+    codes
+}
+
 /// Alternate formats registered for a country calling code.
 pub fn alt_formats(cc: u32) -> &'static [NumberFormat] {
     generated::alt::ALT_FORMATS

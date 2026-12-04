@@ -120,7 +120,7 @@ pub fn phoneish_text(u: &mut Unstructured, max_chars: usize) -> arbitrary::Resul
 }
 
 use phonenumbers_rs::region_meta::PhoneNumberType;
-use phonenumbers_rs::{format, geodata, validation, PhoneNumber};
+use phonenumbers_rs::{format, geodata, short_number, validation, PhoneNumber};
 
 pub const TYPES: &[PhoneNumberType] = &[
     PhoneNumberType::FixedLine,
@@ -179,6 +179,22 @@ pub fn exercise(n: &PhoneNumber, u: &mut Unstructured) -> arbitrary::Result<()> 
         geodata::carrier_safe_display_name(n, lang, None, region),
         geodata::time_zones_for_number(n),
         geodata::time_zones_for_geographical_number(n),
+    ));
+    std::hint::black_box((
+        validation::is_number_geographical(n),
+        validation::length_of_geographical_area_code(n),
+        validation::length_of_national_destination_code(n),
+    ));
+    std::hint::black_box((
+        short_number::is_possible_short_number(n),
+        short_number::is_possible_short_number_for_region(n, from),
+        short_number::is_valid_short_number(n),
+        short_number::is_valid_short_number_for_region(n, from),
+        short_number::expected_cost(n),
+        short_number::expected_cost_for_region(n, from),
+        short_number::is_carrier_specific(n),
+        short_number::is_carrier_specific_for_region(n, from),
+        short_number::is_sms_service_for_region(n, from),
     ));
     Ok(())
 }

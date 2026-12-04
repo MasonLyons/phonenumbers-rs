@@ -31,6 +31,7 @@ _SUBMODULES: tuple[str, ...] = (
     "geocoder",
     "carrier",
     "timezone",
+    "shortnumberinfo",
 )
 
 # Upstream implementation modules whose public names are all re-exported at
@@ -42,6 +43,10 @@ _ROOT_ALIASES: tuple[str, ...] = (
     "asyoutypeformatter",
     "phonenumbermatcher",
 )
+
+
+# Names left as upstream's when patching an already-imported phonenumbers.
+_KEEP_UPSTREAM: frozenset[str] = frozenset({"NumberFormat"})
 
 
 def _target_for(fullname: str) -> Optional[str]:
@@ -69,7 +74,7 @@ class _RsFinder(MetaPathFinder):
             return None
         rs_name = _target_for(fullname)
         if rs_name is None:
-            # Not implemented natively (e.g. shortnumberinfo): fail loudly
+            # Not implemented natively (e.g. phonemetadata): fail loudly
             # rather than silently mixing in the pure-Python package.
             raise ModuleNotFoundError(
                 f"{fullname} is not provided by phonenumbers_rs", name=fullname
@@ -128,7 +133,10 @@ def apply_patch(force: bool = False) -> None:
     upstream_exc = getattr(existing, "NumberParseException", None)
     if isinstance(upstream_exc, type) and issubclass(upstream_exc, BaseException):
         _errors.use_upstream_base(upstream_exc)
-    names = _public_names(phonenumbers_rs)
+    # Upstream's own PhoneMetadata (which phonenumbers_rs doesn't replace)
+    # builds upstream NumberFormat objects; keep that class so isinstance
+    # checks on them still hold. format_by_pattern accepts either.
+    names = [n for n in _public_names(phonenumbers_rs) if n not in _KEEP_UPSTREAM]
     _copy_attributes(existing, phonenumbers_rs, names)
     # Upstream's implementation modules keep their own references (code may
     # call phonenumbers.phonenumberutil.parse): replace the names they

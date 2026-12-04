@@ -44,6 +44,7 @@ static R_AC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC1),
     short_code: Some(&DESC1),
     standard_rate: None,
     carrier_specific: None,
@@ -92,6 +93,7 @@ static R_AD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC3),
     short_code: Some(&DESC3),
     standard_rate: None,
     carrier_specific: None,
@@ -156,6 +158,7 @@ static R_AE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC5),
     short_code: Some(&DESC6),
     standard_rate: None,
     carrier_specific: None,
@@ -220,6 +223,7 @@ static R_AF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC9),
     short_code: Some(&DESC10),
     standard_rate: None,
     carrier_specific: Some(&DESC11),
@@ -284,6 +288,7 @@ static R_AG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC1),
     short_code: Some(&DESC14),
     standard_rate: None,
     carrier_specific: Some(&DESC15),
@@ -299,13 +304,21 @@ static DESC16: crate::structs::NumberDesc = crate::structs::NumberDesc {
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT16),
 };
-static LUT17: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 386, 322] };
+static LUT17: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 2] };
 static DESC17: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("911"),
+    example_number: Some("911"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT17),
+};
+static LUT18: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 386, 322] };
+static DESC18: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("176|9(?:11|88)"),
     example_number: Some("176"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT17),
+    pattern_lut: Some(&LUT18),
 };
 static R_AI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AI",
@@ -332,59 +345,68 @@ static R_AI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC17),
+    emergency: Some(&DESC17),
+    short_code: Some(&DESC18),
     standard_rate: None,
     carrier_specific: Some(&DESC15),
     sms_services: Some(&DESC15),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT18: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[34] };
-static DESC18: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT19: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[34] };
+static DESC19: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[15]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT18),
+    pattern_lut: Some(&LUT19),
 };
-static LUT19: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 30, 998, 3] };
-static DESC19: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT20: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 30, 998, 3] };
+static DESC20: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6[01]\\d\\d)|2[7-9]|3[15]|41)"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT19),
+    pattern_lut: Some(&LUT20),
 };
-static LUT20: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[32] };
-static DESC20: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT21: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[32] };
+static DESC21: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("5\\d{4}"),
     example_number: Some("50000"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT20),
-};
-static LUT21: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[34, 1023, 1023, 1023, 1023, 75] };
-static DESC21: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1(?:6(?:000|1(?:06|11|23))|8\\d\\d)|65\\d|89[12])|5\\d{4}|1(?:[1349]\\d|2[2-9])"),
-    example_number: Some("110"),
-    possible_length: &[3, 4, 5, 6],
-    possible_length_local_only: &[],
     pattern_lut: Some(&LUT21),
 };
-static LUT22: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 4, 8] };
+static LUT22: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 900] };
 static DESC22: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("123"),
-    example_number: Some("123"),
+    national_number_pattern: Some("1(?:12|2[7-9])"),
+    example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT22),
 };
+static LUT23: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[34, 1023, 1023, 1023, 1023, 75] };
 static DESC23: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1(?:6(?:000|1(?:06|11|23))|8\\d\\d)|65\\d|89[12])|5\\d{4}|1(?:[1349]\\d|2[2-9])"),
+    example_number: Some("110"),
+    possible_length: &[3, 4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT23),
+};
+static LUT24: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 4, 8] };
+static DESC24: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("123"),
+    example_number: Some("123"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT24),
+};
+static DESC25: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("131|5\\d{4}"),
     example_number: Some("131"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT18),
+    pattern_lut: Some(&LUT19),
 };
 static R_AL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AL",
@@ -399,11 +421,11 @@ static R_AL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC18,
+    general_desc: &DESC19,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC19),
-    premium_rate: Some(&DESC20),
+    toll_free: Some(&DESC20),
+    premium_rate: Some(&DESC21),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -411,36 +433,37 @@ static R_AL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC21),
+    emergency: Some(&DESC22),
+    short_code: Some(&DESC23),
     standard_rate: None,
-    carrier_specific: Some(&DESC22),
-    sms_services: Some(&DESC23),
+    carrier_specific: Some(&DESC24),
+    sms_services: Some(&DESC25),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT23: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[274] };
-static DESC24: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT25: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[274] };
+static DESC26: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[148]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT23),
+    pattern_lut: Some(&LUT25),
 };
-static LUT24: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 14] };
-static DESC25: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT26: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 14] };
+static DESC27: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("10[1-3]"),
     example_number: Some("101"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT24),
+    pattern_lut: Some(&LUT26),
 };
-static LUT25: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[274, 1023, 1023, 1023, 16] };
-static DESC26: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT27: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[274, 1023, 1023, 1023, 16] };
+static DESC28: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:1|8[1-7])\\d\\d|40404"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT25),
+    pattern_lut: Some(&LUT27),
 };
 static R_AM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AM",
@@ -455,10 +478,10 @@ static R_AM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC24,
+    general_desc: &DESC26,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC25),
+    toll_free: Some(&DESC27),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -467,20 +490,21 @@ static R_AM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC26),
+    emergency: Some(&DESC27),
+    short_code: Some(&DESC28),
     standard_rate: None,
     carrier_specific: Some(&DESC11),
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT26: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 44] };
-static DESC27: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT28: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 44] };
+static DESC29: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[235]"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT26),
+    pattern_lut: Some(&LUT28),
 };
 static R_AO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AO",
@@ -498,7 +522,7 @@ static R_AO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC27),
+    toll_free: Some(&DESC29),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -507,52 +531,61 @@ static R_AO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC27),
+    emergency: Some(&DESC29),
+    short_code: Some(&DESC29),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT27: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[779] };
-static DESC28: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT29: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[779] };
+static DESC30: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[01389]\\d{1,4}"),
     example_number: None,
     possible_length: &[2, 3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT27),
+    pattern_lut: Some(&LUT29),
 };
-static LUT28: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[515, 543, 511] };
-static DESC29: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT30: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[515, 543, 511] };
+static DESC31: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("000|1(?:0[0-35-7]|1[0245]|2[015]|3[47]|4[478]|9)|911"),
     example_number: Some("19"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT28),
+    pattern_lut: Some(&LUT30),
 };
-static LUT29: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[779, 543, 511, 12, 256] };
-static DESC30: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT31: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 131] };
+static DESC32: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("10[017]|911"),
+    example_number: Some("100"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT31),
+};
+static LUT32: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[779, 543, 511, 12, 256] };
+static DESC33: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("000|1(?:0[0-35-7]|1[02-5]|2[015]|3[47]|4[478]|9)|3372|89338|911"),
     example_number: Some("19"),
     possible_length: &[2, 3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT29),
+    pattern_lut: Some(&LUT32),
 };
-static LUT30: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 512, 8] };
-static DESC31: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT33: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 512, 8] };
+static DESC34: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("893\\d\\d"),
     example_number: Some("89300"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT30),
+    pattern_lut: Some(&LUT33),
 };
-static LUT31: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[264, 520, 136] };
-static DESC32: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT34: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[264, 520, 136] };
+static DESC35: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:337|893\\d)\\d"),
     example_number: Some("3370"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT31),
+    pattern_lut: Some(&LUT34),
 };
 static R_AR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AR",
@@ -567,10 +600,10 @@ static R_AR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC28,
+    general_desc: &DESC30,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC29),
+    toll_free: Some(&DESC31),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -579,28 +612,29 @@ static R_AR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC30),
+    emergency: Some(&DESC32),
+    short_code: Some(&DESC33),
     standard_rate: None,
-    carrier_specific: Some(&DESC31),
-    sms_services: Some(&DESC32),
+    carrier_specific: Some(&DESC34),
+    sms_services: Some(&DESC35),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT32: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[528] };
-static DESC33: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT35: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[528] };
+static DESC36: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[49]\\d\\d(?:\\d{2})?"),
     example_number: None,
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT32),
+    pattern_lut: Some(&LUT35),
 };
-static LUT33: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[528, 259, 274, 1, 16] };
-static DESC34: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT36: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[528, 259, 274, 1, 16] };
+static DESC37: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("40404|9(?:11|88)"),
     example_number: Some("911"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT33),
+    pattern_lut: Some(&LUT36),
 };
 static R_AS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AS",
@@ -615,7 +649,7 @@ static R_AS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC33,
+    general_desc: &DESC36,
     fixed_line: None,
     mobile: None,
     toll_free: Some(&DESC16),
@@ -627,52 +661,61 @@ static R_AS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC34),
+    emergency: Some(&DESC17),
+    short_code: Some(&DESC37),
     standard_rate: None,
     carrier_specific: None,
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT34: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[326] };
-static DESC35: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT37: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[326] };
+static DESC38: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1268]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT34),
+    pattern_lut: Some(&LUT37),
 };
-static LUT35: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 30, 511] };
-static DESC36: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT38: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 30, 511] };
+static DESC39: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|2[0238]|3[03]|4[0-247])|1(?:16\\d\\d|4[58])\\d"),
     example_number: Some("112"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT35),
+    pattern_lut: Some(&LUT38),
 };
-static LUT36: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[326, 31, 511, 371, 15, 201] };
-static DESC37: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT39: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 30, 28] };
+static DESC40: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:[12]2|33|44)"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT39),
+};
+static LUT40: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[326, 31, 511, 371, 15, 201] };
+static DESC41: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6(?:00[06]|1(?:17|23)))|2[0238]|3[03]|4(?:[0-247]|5[05]|84))|(?:2(?:066|20)|61|8108[1-3])0"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT36),
+    pattern_lut: Some(&LUT40),
 };
-static LUT37: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[324, 7, 65] };
-static DESC38: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT41: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[324, 7, 65] };
+static DESC42: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("220\\d|610|(?:206|810\\d)\\d\\d"),
     example_number: Some("610"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT37),
+    pattern_lut: Some(&LUT41),
 };
-static LUT38: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[4, 1, 64] };
-static DESC39: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT42: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[4, 1, 64] };
+static DESC43: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("206\\d\\d"),
     example_number: Some("20600"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT38),
+    pattern_lut: Some(&LUT42),
 };
 static R_AT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AT",
@@ -687,10 +730,10 @@ static R_AT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC35,
+    general_desc: &DESC38,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC36),
+    toll_free: Some(&DESC39),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -699,68 +742,77 @@ static R_AT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC37),
+    emergency: Some(&DESC40),
+    short_code: Some(&DESC41),
     standard_rate: None,
-    carrier_specific: Some(&DESC38),
-    sms_services: Some(&DESC39),
+    carrier_specific: Some(&DESC42),
+    sms_services: Some(&DESC43),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT39: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[135] };
-static DESC40: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT43: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[135] };
+static DESC44: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[0-27]\\d{2,7}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6, 7, 8],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT39),
+    pattern_lut: Some(&LUT43),
 };
-static LUT40: crate::structs::DigitLut = crate::structs::DigitLut { depth: 7, masks: &[131, 47, 109, 1023, 256, 256, 32] };
-static DESC41: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT44: crate::structs::DigitLut = crate::structs::DigitLut { depth: 7, masks: &[131, 47, 109, 1023, 256, 256, 32] };
+static DESC45: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("000|1(?:06|12|258885|55\\d)|733"),
     example_number: Some("000"),
     possible_length: &[3, 4, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT40),
+    pattern_lut: Some(&LUT44),
 };
-static LUT41: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 516] };
-static DESC42: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT45: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 516] };
+static DESC46: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:2(?:34|456)|9\\d{4,6})"),
     example_number: Some("1234"),
     possible_length: &[4, 5, 6, 7, 8],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT41),
+    pattern_lut: Some(&LUT45),
 };
-static LUT42: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[135, 623] };
-static DESC43: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT46: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 3, 69] };
+static DESC47: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("000|1(?:06|12)"),
+    example_number: Some("000"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT46),
+};
+static LUT47: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[135, 623] };
+static DESC48: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("000|1(?:06|1(?:00|2|9[46])|2(?:014[1-3]|[23]\\d|(?:4|5\\d)\\d{2,3}|68[689]|72(?:20|3\\d\\d)|8(?:[013-9]\\d|2))|555|9\\d{4,6})|225|7(?:33|67)"),
     example_number: Some("000"),
     possible_length: &[3, 4, 5, 6, 7, 8],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT42),
+    pattern_lut: Some(&LUT47),
 };
-static LUT43: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[134, 70, 689, 1023, 8, 8] };
-static DESC44: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT48: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[134, 70, 689, 1023, 8, 8] };
+static DESC49: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[09]\\d|24733)|225|767"),
     example_number: Some("225"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT43),
+    pattern_lut: Some(&LUT48),
 };
-static LUT44: crate::structs::DigitLut = crate::structs::DigitLut { depth: 7, masks: &[2, 36, 32, 1023, 256, 256, 32] };
-static DESC45: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT49: crate::structs::DigitLut = crate::structs::DigitLut { depth: 7, masks: &[2, 36, 32, 1023, 256, 256, 32] };
+static DESC50: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:258885|55\\d)"),
     example_number: Some("1550"),
     possible_length: &[4, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT44),
+    pattern_lut: Some(&LUT49),
 };
-static LUT45: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 512] };
-static DESC46: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT50: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 512] };
+static DESC51: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("19\\d{4,6}"),
     example_number: Some("190000"),
     possible_length: &[6, 7, 8],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT45),
+    pattern_lut: Some(&LUT50),
 };
 static R_AU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AU",
@@ -775,11 +827,11 @@ static R_AU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC40,
+    general_desc: &DESC44,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC41),
-    premium_rate: Some(&DESC42),
+    toll_free: Some(&DESC45),
+    premium_rate: Some(&DESC46),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -787,28 +839,29 @@ static R_AU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC43),
-    standard_rate: Some(&DESC44),
-    carrier_specific: Some(&DESC45),
-    sms_services: Some(&DESC46),
+    emergency: Some(&DESC47),
+    short_code: Some(&DESC48),
+    standard_rate: Some(&DESC49),
+    carrier_specific: Some(&DESC50),
+    sms_services: Some(&DESC51),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT46: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 3] };
-static DESC47: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT51: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 3] };
+static DESC52: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("100|911"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT46),
+    pattern_lut: Some(&LUT51),
 };
-static LUT47: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 131, 331] };
-static DESC48: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT52: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 131, 331] };
+static DESC53: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:00|18|76)|91[13]"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT47),
+    pattern_lut: Some(&LUT52),
 };
 static R_AW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AW",
@@ -826,7 +879,7 @@ static R_AW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC47),
+    toll_free: Some(&DESC52),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -835,36 +888,37 @@ static R_AW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC48),
+    emergency: Some(&DESC52),
+    short_code: Some(&DESC53),
     standard_rate: None,
     carrier_specific: Some(&DESC15),
     sms_services: Some(&DESC15),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT48: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[130] };
-static DESC49: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT53: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[130] };
+static DESC54: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[17]\\d\\d(?:\\d{2})?"),
     example_number: None,
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT48),
+    pattern_lut: Some(&LUT53),
 };
-static LUT49: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 4] };
-static DESC50: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT54: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 4] };
+static DESC55: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT49),
+    pattern_lut: Some(&LUT54),
 };
-static LUT50: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[130, 34, 6] };
-static DESC51: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT55: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[130, 34, 6] };
+static DESC56: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|75[12]\\d\\d"),
     example_number: Some("112"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT50),
+    pattern_lut: Some(&LUT55),
 };
 static R_AX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AX",
@@ -879,10 +933,10 @@ static R_AX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC49,
+    general_desc: &DESC54,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC50),
+    toll_free: Some(&DESC55),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -891,43 +945,44 @@ static R_AX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC51),
+    emergency: Some(&DESC55),
+    short_code: Some(&DESC56),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC52: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC57: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[148]\\d{2,3}"),
     example_number: None,
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT23),
+    pattern_lut: Some(&LUT25),
 };
-static LUT51: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 14] };
-static DESC53: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT56: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 14] };
+static DESC58: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[1-3]|12)"),
     example_number: Some("101"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT51),
+    pattern_lut: Some(&LUT56),
 };
-static LUT52: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[274, 259, 31, 1] };
-static DESC54: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT57: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[274, 259, 31, 1] };
+static DESC59: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[1-3]|12)|(?:404|880)0"),
     example_number: Some("101"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT52),
+    pattern_lut: Some(&LUT57),
 };
-static LUT53: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[272, 257, 17] };
-static DESC55: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT58: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[272, 257, 17] };
+static DESC60: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:404|880)\\d"),
     example_number: Some("4040"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT53),
+    pattern_lut: Some(&LUT58),
 };
 static R_AZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "AZ",
@@ -942,10 +997,10 @@ static R_AZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC52,
+    general_desc: &DESC57,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC53),
+    toll_free: Some(&DESC58),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -954,35 +1009,44 @@ static R_AZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC54),
+    emergency: Some(&DESC58),
+    short_code: Some(&DESC59),
     standard_rate: None,
-    carrier_specific: Some(&DESC55),
-    sms_services: Some(&DESC55),
+    carrier_specific: Some(&DESC60),
+    sms_services: Some(&DESC60),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC56: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC61: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT2),
 };
-static LUT54: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 92] };
-static DESC57: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT59: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 92] };
+static DESC62: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:16\\d{3}|2[2-4])"),
     example_number: Some("122"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT54),
+    pattern_lut: Some(&LUT59),
 };
-static LUT55: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 190] };
-static DESC58: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT60: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 4, 28] };
+static DESC63: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("12[2-4]"),
+    example_number: Some("122"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT60),
+};
+static LUT61: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 190] };
+static DESC64: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:16(?:00[06]|1(?:1[17]|23))|2(?:0[0-7]|[2-5]|6[0-26])|(?:[3-5]|7\\d)\\d\\d)|1(?:18|2[78])\\d\\d?"),
     example_number: Some("122"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT55),
+    pattern_lut: Some(&LUT61),
 };
 static R_BA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BA",
@@ -997,10 +1061,10 @@ static R_BA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC56,
+    general_desc: &DESC61,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC57),
+    toll_free: Some(&DESC62),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1009,44 +1073,53 @@ static R_BA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC58),
+    emergency: Some(&DESC63),
+    short_code: Some(&DESC64),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT56: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[892] };
-static DESC59: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT62: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[892] };
+static DESC65: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[2-689]\\d\\d"),
     example_number: None,
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT56),
+    pattern_lut: Some(&LUT62),
 };
-static LUT57: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[556, 258, 258] };
-static DESC60: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT63: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[556, 258, 258] };
+static DESC66: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("988|[2359]11"),
     example_number: Some("211"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT57),
+    pattern_lut: Some(&LUT63),
 };
-static LUT58: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[892, 258, 258] };
-static DESC61: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT64: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[556, 2, 2] };
+static DESC67: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[2359]11"),
+    example_number: Some("211"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT64),
+};
+static LUT65: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[892, 258, 258] };
+static DESC68: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("988|[2-689]11"),
     example_number: Some("211"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT58),
+    pattern_lut: Some(&LUT65),
 };
-static LUT59: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[336, 2, 2] };
-static DESC62: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT66: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[336, 2, 2] };
+static DESC69: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[468]11"),
     example_number: Some("411"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT59),
+    pattern_lut: Some(&LUT66),
 };
 static R_BB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BB",
@@ -1061,10 +1134,10 @@ static R_BB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC59,
+    general_desc: &DESC65,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC60),
+    toll_free: Some(&DESC66),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1073,52 +1146,61 @@ static R_BB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC61),
+    emergency: Some(&DESC67),
+    short_code: Some(&DESC68),
     standard_rate: None,
-    carrier_specific: Some(&DESC62),
+    carrier_specific: Some(&DESC69),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT60: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[674] };
-static DESC63: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT67: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[674] };
+static DESC70: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1579]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT60),
+    pattern_lut: Some(&LUT67),
 };
-static LUT61: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 513, 583] };
-static DESC64: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT68: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 513, 583] };
+static DESC71: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("10[0-26]|[19]99"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT61),
+    pattern_lut: Some(&LUT68),
 };
-static LUT62: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[674, 831] };
-static DESC65: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT69: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 513, 519] };
+static DESC72: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("10[0-2]|[19]99"),
+    example_number: Some("100"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT69),
+};
+static LUT70: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[674, 831] };
+static DESC73: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:[0-369]|5[1-4]|7[0-4]|8[0-29])|1[16-9]|2(?:[134]|2[0-5])|3(?:1\\d?|6[3-6])|5[2-9])|5012|786|9594|[19]99|1(?:0(?:50|6\\d)|33|4(?:0|1\\d))\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT62),
+    pattern_lut: Some(&LUT70),
 };
-static LUT63: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[674, 295, 586] };
-static DESC66: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT71: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[674, 295, 586] };
+static DESC74: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:11|2[13])|(?:501|959)\\d|786"),
     example_number: Some("111"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT63),
+    pattern_lut: Some(&LUT71),
 };
-static LUT64: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 32, 512] };
-static DESC67: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT72: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 32, 512] };
+static DESC75: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("959\\d"),
     example_number: Some("9590"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT64),
+    pattern_lut: Some(&LUT72),
 };
 static R_BD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BD",
@@ -1133,10 +1215,10 @@ static R_BD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC63,
+    general_desc: &DESC70,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC64),
+    toll_free: Some(&DESC71),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1145,52 +1227,61 @@ static R_BD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC65),
+    emergency: Some(&DESC72),
+    short_code: Some(&DESC73),
     standard_rate: None,
-    carrier_specific: Some(&DESC66),
-    sms_services: Some(&DESC67),
+    carrier_specific: Some(&DESC74),
+    sms_services: Some(&DESC75),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT65: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[1022] };
-static DESC68: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT73: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[1022] };
+static DESC76: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-9]\\d\\d(?:\\d(?:\\d{2})?)?"),
     example_number: None,
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
+    pattern_lut: Some(&LUT73),
 };
-static LUT66: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[258] };
-static DESC69: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT74: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[258] };
+static DESC77: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-35-8]|1[0269]|7(?:12|77)|813)|(?:116|8)\\d{3}"),
     example_number: Some("100"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT66),
+    pattern_lut: Some(&LUT74),
 };
-static LUT67: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[766] };
-static DESC70: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT75: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[766] };
+static DESC78: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:2[03]|40)4|(?:1(?:[24]1|3[01])|[2-79]\\d\\d)\\d"),
     example_number: Some("1204"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT67),
+    pattern_lut: Some(&LUT75),
 };
-static LUT68: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[1022, 1023, 1023, 1023, 3, 129] };
-static DESC71: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT76: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 7] };
+static DESC79: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0[01]|12)"),
+    example_number: Some("100"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT76),
+};
+static LUT77: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[1022, 1023, 1023, 1023, 3, 129] };
+static DESC80: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-8]|16117|2(?:12|3[0-24])|313|414|5(?:1[05]|5[15]|66|95)|6(?:1[167]|36|6[16])|7(?:[07][017]|1[27-9]|22|33|65)|81[39])|[2-9]\\d{3}|11[02679]|1(?:1600|45)0|1(?:[2-4]9|78)9|1[2-4]0[47]"),
     example_number: Some("100"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT68),
+    pattern_lut: Some(&LUT77),
 };
-static LUT69: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[1020] };
-static DESC72: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT78: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[1020] };
+static DESC81: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[2-9]\\d{3}"),
     example_number: Some("2000"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT69),
+    pattern_lut: Some(&LUT78),
 };
 static R_BE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BE",
@@ -1205,11 +1296,11 @@ static R_BE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC68,
+    general_desc: &DESC76,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC69),
-    premium_rate: Some(&DESC70),
+    toll_free: Some(&DESC77),
+    premium_rate: Some(&DESC78),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -1217,27 +1308,28 @@ static R_BE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC71),
+    emergency: Some(&DESC79),
+    short_code: Some(&DESC80),
     standard_rate: None,
     carrier_specific: None,
-    sms_services: Some(&DESC72),
+    sms_services: Some(&DESC81),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC73: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC82: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d"),
     example_number: None,
     possible_length: &[2],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT2),
 };
-static LUT70: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 384] };
-static DESC74: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT79: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 384] };
+static DESC83: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[78]"),
     example_number: Some("17"),
     possible_length: &[2],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT70),
+    pattern_lut: Some(&LUT79),
 };
 static R_BF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BF",
@@ -1252,10 +1344,10 @@ static R_BF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC73,
+    general_desc: &DESC82,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC74),
+    toll_free: Some(&DESC83),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1264,190 +1356,46 @@ static R_BF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC74),
+    emergency: Some(&DESC83),
+    short_code: Some(&DESC83),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC75: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC84: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d\\d(?:\\d{3})?"),
     example_number: None,
     possible_length: &[3, 6],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT2),
 };
-static LUT71: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 98, 69] };
-static DESC76: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT80: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 98, 69] };
+static DESC85: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6\\d{3})|50|6[06])"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT71),
+    pattern_lut: Some(&LUT80),
 };
-static LUT72: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 98, 69, 3, 3, 3] };
-static DESC77: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1(?:2|6(?:000|111))|50|6[06])"),
-    example_number: Some("112"),
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT72),
-};
-static R_BG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "BG",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC75,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC76),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC77),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT73: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[771] };
-static DESC78: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[0189]\\d\\d(?:\\d{2})?"),
-    example_number: None,
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT73),
-};
-static LUT74: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[771, 706] };
-static DESC79: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:0[167]|81)\\d{3}|[19]99"),
-    example_number: Some("199"),
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT74),
-};
-static LUT75: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[512, 274] };
-static DESC80: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("9[148]\\d{3}"),
-    example_number: Some("91000"),
-    possible_length: &[5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT75),
-};
-static LUT76: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[771, 1015] };
-static DESC81: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:[02]\\d|12|4[01]|51|8[18]|9[169])|99[02489]|(?:0[167]|8[158]|9[148])\\d{3}"),
-    example_number: Some("100"),
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT76),
-};
-static LUT77: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[769, 448] };
-static DESC82: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("0[67]\\d{3}|88000|98555"),
-    example_number: Some("06000"),
-    possible_length: &[5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT77),
-};
-static LUT78: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[768, 256, 33, 33, 33] };
-static DESC83: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("88000|98555"),
-    example_number: Some("88000"),
-    possible_length: &[5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT78),
-};
-static R_BH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "BH",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC78,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC79),
-    premium_rate: Some(&DESC80),
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC81),
-    standard_rate: None,
-    carrier_specific: Some(&DESC82),
-    sms_services: Some(&DESC83),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT79: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[962] };
-static DESC84: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[16-9]\\d{2,3}"),
-    example_number: None,
-    possible_length: &[3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT79),
-};
-static LUT80: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[66, 2, 142] };
-static DESC85: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11[237]|611"),
+static DESC86: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|50|6[06])"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT80),
 };
-static LUT81: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[962, 999, 1023, 512] };
-static DESC86: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1\\d|5[2-9]|6[0-256])|611|7(?:10|77|979)|8[28]8|900"),
-    example_number: Some("110"),
-    possible_length: &[3, 4],
+static LUT81: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 98, 69, 3, 3, 3] };
+static DESC87: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1(?:2|6(?:000|111))|50|6[06])"),
+    example_number: Some("112"),
+    possible_length: &[3, 6],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT81),
 };
-static LUT82: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[960, 387, 387] };
-static DESC87: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("611|7(?:10|77)|888|900"),
-    example_number: Some("611"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT82),
-};
-static LUT83: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[640, 3, 1] };
-static DESC88: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:71|90)0"),
-    example_number: Some("710"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT83),
-};
-static R_BI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "BI",
+static R_BG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "BG",
     country_code: 0,
     international_prefix: None,
     preferred_international_prefix: None,
@@ -1471,43 +1419,222 @@ static R_BI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC86),
+    emergency: Some(&DESC86),
+    short_code: Some(&DESC87),
     standard_rate: None,
-    carrier_specific: Some(&DESC87),
-    sms_services: Some(&DESC88),
+    carrier_specific: None,
+    sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
+static LUT82: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[771] };
+static DESC88: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[0189]\\d\\d(?:\\d{2})?"),
+    example_number: None,
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT82),
+};
+static LUT83: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[771, 706] };
 static DESC89: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("(?:0[167]|81)\\d{3}|[19]99"),
+    example_number: Some("199"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT83),
+};
+static LUT84: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[512, 274] };
+static DESC90: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("9[148]\\d{3}"),
+    example_number: Some("91000"),
+    possible_length: &[5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT84),
+};
+static LUT85: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 512, 512] };
+static DESC91: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[19]99"),
+    example_number: Some("199"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT85),
+};
+static LUT86: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[771, 1015] };
+static DESC92: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:[02]\\d|12|4[01]|51|8[18]|9[169])|99[02489]|(?:0[167]|8[158]|9[148])\\d{3}"),
+    example_number: Some("100"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT86),
+};
+static LUT87: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[769, 448] };
+static DESC93: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("0[67]\\d{3}|88000|98555"),
+    example_number: Some("06000"),
+    possible_length: &[5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT87),
+};
+static LUT88: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[768, 256, 33, 33, 33] };
+static DESC94: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("88000|98555"),
+    example_number: Some("88000"),
+    possible_length: &[5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT88),
+};
+static R_BH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "BH",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC88,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC89),
+    premium_rate: Some(&DESC90),
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC91),
+    short_code: Some(&DESC92),
+    standard_rate: None,
+    carrier_specific: Some(&DESC93),
+    sms_services: Some(&DESC94),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT89: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[962] };
+static DESC95: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[16-9]\\d{2,3}"),
+    example_number: None,
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT89),
+};
+static LUT90: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[66, 2, 142] };
+static DESC96: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[237]|611"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT90),
+};
+static LUT91: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 140] };
+static DESC97: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[237]"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT91),
+};
+static LUT92: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[962, 999, 1023, 512] };
+static DESC98: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1\\d|5[2-9]|6[0-256])|611|7(?:10|77|979)|8[28]8|900"),
+    example_number: Some("110"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT92),
+};
+static LUT93: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[960, 387, 387] };
+static DESC99: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("611|7(?:10|77)|888|900"),
+    example_number: Some("611"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT93),
+};
+static LUT94: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[640, 3, 1] };
+static DESC100: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("(?:71|90)0"),
+    example_number: Some("710"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT94),
+};
+static R_BI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "BI",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC95,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC96),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC97),
+    short_code: Some(&DESC98),
+    standard_rate: None,
+    carrier_specific: Some(&DESC99),
+    sms_services: Some(&DESC100),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC101: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[17]\\d{2,3}"),
     example_number: None,
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT48),
+    pattern_lut: Some(&LUT53),
 };
-static LUT84: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[130, 122] };
-static DESC90: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT95: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[130, 122] };
+static DESC102: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[246-8]|3[68]|6[06])|7[3-5]\\d\\d"),
     example_number: Some("112"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT84),
+    pattern_lut: Some(&LUT95),
 };
-static LUT85: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[130, 383] };
-static DESC91: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT96: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 468] };
+static DESC103: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[246-8]"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT96),
+};
+static LUT97: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[130, 383] };
+static DESC104: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:05|1[24-8]|2[02-5]|3[126-8]|5[05]|6[06]|89)|7[0-5]\\d\\d"),
     example_number: Some("105"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT85),
+    pattern_lut: Some(&LUT97),
 };
-static LUT86: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 4, 61] };
-static DESC92: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT98: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 4, 61] };
+static DESC105: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("12[02-5]"),
     example_number: Some("120"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT86),
+    pattern_lut: Some(&LUT98),
 };
 static R_BJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BJ",
@@ -1522,10 +1649,10 @@ static R_BJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC89,
+    general_desc: &DESC101,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC90),
+    toll_free: Some(&DESC102),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1534,44 +1661,53 @@ static R_BJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC91),
+    emergency: Some(&DESC103),
+    short_code: Some(&DESC104),
     standard_rate: None,
-    carrier_specific: Some(&DESC92),
+    carrier_specific: Some(&DESC105),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT87: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[10] };
-static DESC93: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT99: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[10] };
+static DESC106: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[13]\\d(?:\\d\\d(?:\\d{2})?)?"),
     example_number: None,
     possible_length: &[2, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT87),
+    pattern_lut: Some(&LUT99),
 };
-static LUT88: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[10, 259, 895] };
-static DESC94: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT100: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[10, 259, 895] };
+static DESC107: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("18|3(?:00|1[0-689])\\d"),
     example_number: Some("18"),
     possible_length: &[2, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT88),
+    pattern_lut: Some(&LUT100),
 };
-static LUT89: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[8, 596] };
-static DESC95: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT101: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[8, 596] };
+static DESC108: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("3[2469]\\d\\d"),
     example_number: Some("3200"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT89),
+    pattern_lut: Some(&LUT101),
 };
-static LUT90: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[10, 855] };
-static DESC96: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT102: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 256] };
+static DESC109: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("18"),
+    example_number: Some("18"),
+    possible_length: &[2],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT102),
+};
+static LUT103: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[10, 855] };
+static DESC110: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("18|3(?:00[0-79]|1[0-689]\\d)|(?:118[02-9]|3[2469])\\d\\d"),
     example_number: Some("18"),
     possible_length: &[2, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT90),
+    pattern_lut: Some(&LUT103),
 };
 static R_BL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BL",
@@ -1586,11 +1722,11 @@ static R_BL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC93,
+    general_desc: &DESC106,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC94),
-    premium_rate: Some(&DESC95),
+    toll_free: Some(&DESC107),
+    premium_rate: Some(&DESC108),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -1598,7 +1734,8 @@ static R_BL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC96),
+    emergency: Some(&DESC109),
+    short_code: Some(&DESC110),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -1630,20 +1767,21 @@ static R_BM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC17),
+    emergency: Some(&DESC17),
+    short_code: Some(&DESC18),
     standard_rate: None,
     carrier_specific: Some(&DESC15),
     sms_services: Some(&DESC15),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT91: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 42] };
-static DESC97: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT104: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 42] };
+static DESC111: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("99[135]"),
     example_number: Some("991"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT91),
+    pattern_lut: Some(&LUT104),
 };
 static R_BN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BN",
@@ -1661,7 +1799,7 @@ static R_BN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC97),
+    toll_free: Some(&DESC111),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1670,28 +1808,29 @@ static R_BN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC97),
+    emergency: Some(&DESC111),
+    short_code: Some(&DESC111),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT92: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 769] };
-static DESC98: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT105: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 769] };
+static DESC112: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[089]"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT92),
+    pattern_lut: Some(&LUT105),
 };
-static LUT93: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 3, 785, 1, 16] };
-static DESC99: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT106: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 3, 785, 1, 16] };
+static DESC113: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[089]|40404"),
     example_number: Some("110"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT93),
+    pattern_lut: Some(&LUT106),
 };
 static R_BO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BO",
@@ -1709,7 +1848,7 @@ static R_BO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC8,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC98),
+    toll_free: Some(&DESC112),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1718,28 +1857,29 @@ static R_BO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC99),
+    emergency: Some(&DESC112),
+    short_code: Some(&DESC113),
     standard_rate: None,
     carrier_specific: None,
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT94: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 2, 6] };
-static DESC100: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT107: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 2, 6] };
+static DESC114: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|911"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT94),
+    pattern_lut: Some(&LUT107),
 };
-static LUT95: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 130, 70] };
-static DESC101: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT108: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 130, 70] };
+static DESC115: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|76)|911"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT95),
+    pattern_lut: Some(&LUT108),
 };
 static R_BQ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BQ",
@@ -1757,7 +1897,7 @@ static R_BQ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC100),
+    toll_free: Some(&DESC114),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1766,59 +1906,68 @@ static R_BQ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC101),
+    emergency: Some(&DESC114),
+    short_code: Some(&DESC115),
     standard_rate: None,
     carrier_specific: Some(&DESC15),
     sms_services: Some(&DESC15),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT96: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[638] };
-static DESC102: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT109: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[638] };
+static DESC116: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-69]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT96),
+    pattern_lut: Some(&LUT109),
 };
-static LUT97: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[530, 807, 959] };
-static DESC103: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT110: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[530, 807, 959] };
+static DESC117: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:00|12|28|8[015]|9[0-47-9])|4(?:57|82\\d)|911"),
     example_number: Some("100"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT97),
+    pattern_lut: Some(&LUT110),
 };
-static DESC104: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT111: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 518, 271] };
+static DESC118: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|28|9[023])|911"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT111),
+};
+static DESC119: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:[02]|3(?:1[2-579]|2[13-9]|3[124-9]|4[1-3578]|5[1-468]|6[139]|8[149]|9[168])|5[0-35-9]|6(?:0|1[0-35-8]?|2[0145]|3[0137]?|4[37-9]?|5[0-35]|6[016]?|7[137]?|8[5-8]|9[1359]))|1[25-8]|2[357-9]|3[024-68]|4[12568]|5\\d|6[0-8]|8[015]|9[0-47-9])|2(?:7(?:330|878)|85959?)|(?:32|91)1|4(?:0404?|57|828)|55555|6(?:0\\d{4}|10000)|(?:133|411)[12]"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT96),
+    pattern_lut: Some(&LUT109),
 };
-static LUT98: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[14, 133, 14] };
-static DESC105: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT112: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[14, 133, 14] };
+static DESC120: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("102|273\\d\\d|321"),
     example_number: Some("102"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT98),
+    pattern_lut: Some(&LUT112),
 };
-static LUT99: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[54, 163, 434] };
-static DESC106: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT113: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[54, 163, 434] };
+static DESC121: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("151|(?:278|555)\\d\\d|4(?:04\\d\\d?|11\\d|57)"),
     example_number: Some("151"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT99),
+    pattern_lut: Some(&LUT113),
 };
-static LUT100: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[92, 391] };
-static DESC107: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT114: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[92, 391] };
+static DESC122: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("285\\d{2,3}|321|40404|(?:27[38]\\d|482)\\d|6(?:0\\d|10)\\d{3}"),
     example_number: Some("321"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT100),
+    pattern_lut: Some(&LUT114),
 };
 static R_BR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BR",
@@ -1833,10 +1982,10 @@ static R_BR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC102,
+    general_desc: &DESC116,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC103),
+    toll_free: Some(&DESC117),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1845,20 +1994,29 @@ static R_BR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC104),
-    standard_rate: Some(&DESC105),
-    carrier_specific: Some(&DESC106),
-    sms_services: Some(&DESC107),
+    emergency: Some(&DESC118),
+    short_code: Some(&DESC119),
+    standard_rate: Some(&DESC120),
+    carrier_specific: Some(&DESC121),
+    sms_services: Some(&DESC122),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT101: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 258, 770] };
-static DESC108: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT115: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 258, 770] };
+static DESC123: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("9(?:1[19]|88)"),
     example_number: Some("911"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT101),
+    pattern_lut: Some(&LUT115),
+};
+static LUT116: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 514] };
+static DESC124: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("91[19]"),
+    example_number: Some("911"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT116),
 };
 static R_BS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BS",
@@ -1876,7 +2034,7 @@ static R_BS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC108),
+    toll_free: Some(&DESC123),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1885,28 +2043,29 @@ static R_BS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC108),
+    emergency: Some(&DESC124),
+    short_code: Some(&DESC123),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT102: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 13] };
-static DESC109: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT117: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 13] };
+static DESC125: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[023]"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT102),
+    pattern_lut: Some(&LUT117),
 };
-static LUT103: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 3, 127, 1, 16] };
-static DESC110: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT118: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 3, 127, 1, 16] };
+static DESC126: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[0-6]|40404"),
     example_number: Some("110"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT103),
+    pattern_lut: Some(&LUT118),
 };
 static R_BT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BT",
@@ -1924,7 +2083,7 @@ static R_BT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC8,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC109),
+    toll_free: Some(&DESC125),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -1933,51 +2092,60 @@ static R_BT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC110),
+    emergency: Some(&DESC125),
+    short_code: Some(&DESC126),
     standard_rate: None,
     carrier_specific: None,
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC111: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC127: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[19]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT12),
 };
-static LUT104: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 518] };
-static DESC112: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT119: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 518] };
+static DESC128: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[0-246]|9(?:1[0-4]|2[02-69]|9[06-9])"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT104),
+    pattern_lut: Some(&LUT119),
 };
-static LUT105: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 975] };
-static DESC113: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT120: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 902] };
+static DESC129: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[12]|9(?:11|9[7-9])"),
+    example_number: Some("111"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT120),
+};
+static LUT121: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 975] };
+static DESC130: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:(?:[02]|[6-9]\\d\\d)\\d|1[0-2469]|3123)|9(?:1[0-4]|2[02-69]|9\\d)|1[0-28]\\d\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT105),
+    pattern_lut: Some(&LUT121),
 };
-static LUT106: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 527] };
-static DESC114: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT122: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 527] };
+static DESC131: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:[0-2]|31)\\d\\d|9(?:1[02-4]|2[02-69]|9[0-3])|1(?:[02]\\d|1[49])"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT106),
+    pattern_lut: Some(&LUT122),
 };
-static LUT107: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 8, 2] };
-static DESC115: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT123: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 8, 2] };
+static DESC132: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("131\\d\\d"),
     example_number: Some("13100"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT107),
+    pattern_lut: Some(&LUT123),
 };
 static R_BW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BW",
@@ -1992,10 +2160,10 @@ static R_BW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC111,
+    general_desc: &DESC127,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC112),
+    toll_free: Some(&DESC128),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2004,20 +2172,21 @@ static R_BW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC113),
+    emergency: Some(&DESC129),
+    short_code: Some(&DESC130),
     standard_rate: None,
-    carrier_specific: Some(&DESC114),
-    sms_services: Some(&DESC115),
+    carrier_specific: Some(&DESC131),
+    sms_services: Some(&DESC132),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT108: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1003, 1022] };
-static DESC116: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT124: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1003, 1022] };
+static DESC133: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[1-79]|1[246]|35|5[1-35]|6[89]|7[5-7]|8[58]|9[1-7])"),
     example_number: Some("101"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT108),
+    pattern_lut: Some(&LUT124),
 };
 static R_BY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BY",
@@ -2035,7 +2204,7 @@ static R_BY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC53),
+    toll_free: Some(&DESC58),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2044,27 +2213,36 @@ static R_BY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC116),
+    emergency: Some(&DESC58),
+    short_code: Some(&DESC133),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC117: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC134: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("9\\d\\d?"),
     example_number: None,
     possible_length: &[2, 3],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT0),
 };
-static LUT109: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 711, 711] };
-static DESC118: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT125: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 711, 711] };
+static DESC135: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("9(?:0|11|22|66|77|9[09])"),
     example_number: Some("90"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT109),
+    pattern_lut: Some(&LUT125),
+};
+static LUT126: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 515, 3] };
+static DESC136: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("9(?:0|11|90)"),
+    example_number: Some("90"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT126),
 };
 static R_BZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "BZ",
@@ -2079,10 +2257,10 @@ static R_BZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC117,
+    general_desc: &DESC134,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC118),
+    toll_free: Some(&DESC135),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2091,50 +2269,51 @@ static R_BZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC118),
+    emergency: Some(&DESC136),
+    short_code: Some(&DESC135),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC119: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC137: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-9]\\d\\d(?:\\d{2,3})?"),
     example_number: None,
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
+    pattern_lut: Some(&LUT73),
 };
-static LUT110: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[518, 258, 262] };
-static DESC120: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT127: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[518, 258, 262] };
+static DESC138: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|988|[29]11"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT110),
+    pattern_lut: Some(&LUT127),
 };
-static DESC121: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC139: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-35-9]\\d{4,5}|112|[2-8]11|9(?:11|88)"),
     example_number: Some("112"),
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
+    pattern_lut: Some(&LUT73),
 };
-static LUT111: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[236, 2, 2] };
-static DESC122: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT128: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[236, 2, 2] };
+static DESC140: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[235-7]11"),
     example_number: Some("211"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT111),
+    pattern_lut: Some(&LUT128),
 };
-static LUT112: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[1006] };
-static DESC123: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT129: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[1006] };
+static DESC141: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-35-9]\\d{4,5}"),
     example_number: Some("10000"),
     possible_length: &[5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT112),
+    pattern_lut: Some(&LUT129),
 };
 static R_CA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CA",
@@ -2149,10 +2328,10 @@ static R_CA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC119,
+    general_desc: &DESC137,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC120),
+    toll_free: Some(&DESC138),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2161,28 +2340,29 @@ static R_CA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC121),
+    emergency: Some(&DESC114),
+    short_code: Some(&DESC139),
     standard_rate: None,
-    carrier_specific: Some(&DESC122),
-    sms_services: Some(&DESC123),
+    carrier_specific: Some(&DESC140),
+    sms_services: Some(&DESC141),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT113: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[3] };
-static DESC124: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT130: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[3] };
+static DESC142: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[01]\\d\\d"),
     example_number: None,
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT113),
+    pattern_lut: Some(&LUT130),
 };
-static LUT114: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 3, 5] };
-static DESC125: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT131: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 3, 5] };
+static DESC143: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("000|112"),
     example_number: Some("000"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT114),
+    pattern_lut: Some(&LUT131),
 };
 static R_CC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CC",
@@ -2197,10 +2377,10 @@ static R_CC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC124,
+    general_desc: &DESC142,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC125),
+    toll_free: Some(&DESC143),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2209,28 +2389,29 @@ static R_CC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC125),
+    emergency: Some(&DESC143),
+    short_code: Some(&DESC143),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT115: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 386, 408] };
-static DESC126: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT132: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 386, 408] };
+static DESC144: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[348]|77|88)"),
     example_number: Some("113"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT115),
+    pattern_lut: Some(&LUT132),
 };
-static LUT116: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 391, 408, 1, 16] };
-static DESC127: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT133: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 391, 408, 1, 16] };
+static DESC145: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[348]|23|77|88)|40404"),
     example_number: Some("113"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT116),
+    pattern_lut: Some(&LUT133),
 };
 static R_CD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CD",
@@ -2248,7 +2429,7 @@ static R_CD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC8,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC126),
+    toll_free: Some(&DESC144),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2257,35 +2438,44 @@ static R_CD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC127),
+    emergency: Some(&DESC144),
+    short_code: Some(&DESC145),
     standard_rate: None,
     carrier_specific: Some(&DESC11),
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC128: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC146: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d{2,3}"),
     example_number: None,
     possible_length: &[3, 4],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT2),
 };
-static LUT117: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 388] };
-static DESC129: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT134: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 388] };
+static DESC147: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[78]|22\\d)"),
     example_number: Some("117"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT117),
+    pattern_lut: Some(&LUT134),
 };
-static LUT118: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 6, 404, 1] };
-static DESC130: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT135: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 6, 388, 1] };
+static DESC148: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[78]|220)"),
+    example_number: Some("117"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT135),
+};
+static LUT136: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 6, 404, 1] };
+static DESC149: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[478]|220)"),
     example_number: Some("114"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT118),
+    pattern_lut: Some(&LUT136),
 };
 static R_CF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CF",
@@ -2300,10 +2490,10 @@ static R_CF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC129),
+    toll_free: Some(&DESC147),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2312,28 +2502,37 @@ static R_CF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC130),
+    emergency: Some(&DESC148),
+    short_code: Some(&DESC149),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT119: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 386] };
-static DESC131: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT137: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 386] };
+static DESC150: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[178]"),
     example_number: Some("111"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT119),
+    pattern_lut: Some(&LUT137),
 };
-static LUT120: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 454] };
-static DESC132: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT138: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 384] };
+static DESC151: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[78]"),
+    example_number: Some("117"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT138),
+};
+static LUT139: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 454] };
+static DESC152: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[126-8]"),
     example_number: Some("111"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT120),
+    pattern_lut: Some(&LUT139),
 };
 static R_CG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CG",
@@ -2351,7 +2550,7 @@ static R_CG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC131),
+    toll_free: Some(&DESC150),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2360,65 +2559,74 @@ static R_CG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC132),
+    emergency: Some(&DESC151),
+    short_code: Some(&DESC152),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC133: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC153: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-9]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
+    pattern_lut: Some(&LUT73),
 };
-static LUT121: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[34, 22, 469] };
-static DESC134: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT140: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[34, 22, 469] };
+static DESC154: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:[278]|6\\d{3})|4[247])|5200"),
     example_number: Some("112"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT121),
+    pattern_lut: Some(&LUT140),
 };
-static LUT122: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[290, 282, 831, 1023, 2] };
-static DESC135: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT141: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[290, 282, 831, 1023, 2] };
+static DESC155: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:14|8[0-2589])\\d|543|83111"),
     example_number: Some("543"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT122),
+    pattern_lut: Some(&LUT141),
 };
-static DESC136: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT142: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 18, 404] };
+static DESC156: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[278]|44)"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT142),
+};
+static DESC157: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[78]\\d\\d|1(?:[278]|45|6(?:000|111))|4(?:[02-57]|1[0145])|6(?:00|[1-46])|8(?:02|1[189]|[25]0|7|8[08]|99))|[2-9]\\d{2,4}"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
+    pattern_lut: Some(&LUT73),
 };
-static LUT123: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 80, 127] };
-static DESC137: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT143: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 80, 127] };
+static DESC158: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:4[035]|6[1-46])|1(?:41|60)\\d"),
     example_number: Some("140"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT123),
+    pattern_lut: Some(&LUT143),
 };
-static LUT124: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[32, 12, 33, 1] };
-static DESC138: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT144: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[32, 12, 33, 1] };
+static DESC159: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("5(?:200|35)"),
     example_number: Some("535"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT124),
+    pattern_lut: Some(&LUT144),
 };
-static DESC139: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC160: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[2-9]\\d{2,4}"),
     example_number: Some("200"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT69),
+    pattern_lut: Some(&LUT78),
 };
 static R_CH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CH",
@@ -2433,11 +2641,11 @@ static R_CH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC133,
+    general_desc: &DESC153,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC134),
-    premium_rate: Some(&DESC135),
+    toll_free: Some(&DESC154),
+    premium_rate: Some(&DESC155),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -2445,368 +2653,47 @@ static R_CH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC136),
-    standard_rate: Some(&DESC137),
-    carrier_specific: Some(&DESC138),
-    sms_services: Some(&DESC139),
+    emergency: Some(&DESC156),
+    short_code: Some(&DESC157),
+    standard_rate: Some(&DESC158),
+    carrier_specific: Some(&DESC159),
+    sms_services: Some(&DESC160),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC140: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC161: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[14]\\d{2,3}"),
     example_number: None,
     possible_length: &[3, 4],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT8),
 };
-static LUT125: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 386, 3] };
-static DESC141: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT145: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 386, 3] };
+static DESC162: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[01]|[78]0)"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT125),
+    pattern_lut: Some(&LUT145),
 };
-static LUT126: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[18, 402, 19, 8] };
-static DESC142: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT146: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[18, 402, 19, 8] };
+static DESC163: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[01]|[78]0)|4443"),
     example_number: Some("110"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT126),
+    pattern_lut: Some(&LUT146),
 };
-static LUT127: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[16, 16, 16] };
-static DESC143: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT147: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[16, 16, 16] };
+static DESC164: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("444\\d"),
     example_number: Some("4440"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT127),
+    pattern_lut: Some(&LUT147),
 };
 static R_CI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CI",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC140,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC141),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC142),
-    standard_rate: None,
-    carrier_specific: Some(&DESC143),
-    sms_services: Some(&DESC143),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT128: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 832] };
-static DESC144: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("99[689]"),
-    example_number: Some("996"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT128),
-};
-static R_CK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "CK",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC0,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC144),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC144),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC145: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[1-9]\\d{2,4}"),
-    example_number: None,
-    possible_length: &[3, 4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
-};
-static LUT129: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[530, 14, 30] };
-static DESC146: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:213|3[1-3])|434\\d|911"),
-    example_number: Some("131"),
-    possible_length: &[3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT129),
-};
-static DESC147: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:211|3(?:13|[348]0|5[01]))|(?:1(?:[05]6|[48]1|9[18])|2(?:01\\d|[23]2|77|88)|3(?:0[59]|13|3[279]|66)|4(?:[12]4|36\\d|4[017]|55)|5(?:00|41\\d|5[67]|99)|6(?:07\\d|13|22|3[06]|50|69)|787|8(?:[01]1|[48]8)|9(?:01|[12]0|33))\\d"),
-    example_number: Some("1060"),
-    possible_length: &[4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
-};
-static LUT130: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[1022, 1023, 1023, 1023, 85] };
-static DESC148: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:00|21[13]|3(?:13|[348]0|5[01])|4(?:0[02-6]|17|[379])|818|919)|2(?:0(?:01|122)|22[47]|323|777|882)|3(?:0(?:51|99)|132|3(?:29|[37]7)|665)|43656|5(?:(?:00|415)4|5(?:66|77)|995)|6(?:131|222|366|699)|7878|8(?:011|11[28]|482|889)|9(?:01|1)1|13\\d|4(?:[13]42|243|4(?:02|15|77)|554)|(?:1(?:[05]6|98)|339|6(?:07|[35])0|9(?:[12]0|33))0"),
-    example_number: Some("100"),
-    possible_length: &[3, 4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT130),
-};
-static LUT131: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[12, 9, 9] };
-static DESC149: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:200|333)\\d"),
-    example_number: Some("2000"),
-    possible_length: &[4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT131),
-};
-static DESC150: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("13(?:13|[348]0|5[01])|(?:1(?:[05]6|[28]1|4[01]|9[18])|2(?:0(?:0|1\\d)|[23]2|77|88)|3(?:0[59]|13|3[2379]|66)|436\\d|5(?:00|41\\d|5[67]|99)|6(?:07\\d|13|22|3[06]|50|69)|787|8(?:[01]1|[48]8)|9(?:01|[12]0|33))\\d|4(?:[1-3]4|4[017]|55)\\d"),
-    example_number: Some("1060"),
-    possible_length: &[4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
-};
-static R_CL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "CL",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC145,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC146),
-    premium_rate: Some(&DESC147),
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC148),
-    standard_rate: Some(&DESC149),
-    carrier_specific: None,
-    sms_services: Some(&DESC150),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC151: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[18]\\d{1,3}"),
-    example_number: None,
-    possible_length: &[2, 3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT66),
-};
-static LUT132: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 138, 136] };
-static DESC152: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[37]|[37])"),
-    example_number: Some("13"),
-    possible_length: &[2, 3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT132),
-};
-static LUT133: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[258, 138, 138, 2] };
-static DESC153: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[37]|[37])|8711"),
-    example_number: Some("13"),
-    possible_length: &[2, 3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT133),
-};
-static LUT134: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 128, 2] };
-static DESC154: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("871\\d"),
-    example_number: Some("8710"),
-    possible_length: &[4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT134),
-};
-static R_CM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "CM",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC151,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC152),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC153),
-    standard_rate: None,
-    carrier_specific: Some(&DESC154),
-    sms_services: Some(&DESC154),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC155: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[19]\\d\\d(?:\\d(?:\\d(?:\\d(?:\\d\\d(?:\\d{3,4})?)?)?)?)?"),
-    example_number: None,
-    possible_length: &[3, 4, 5, 6, 8, 11, 12],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT12),
-};
-static LUT135: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 527] };
-static DESC156: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[09]|2(?:[02]|1\\d\\d|395))"),
-    example_number: Some("110"),
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT135),
-};
-static LUT136: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 1, 64, 68] };
-static DESC157: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("106[26]\\d{4}"),
-    example_number: Some("10620000"),
-    possible_length: &[8],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT136),
-};
-static LUT137: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 103] };
-static DESC158: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:(?:0(?:[0-2]\\d|6(?:(?:[268]\\d|[39](?:[0-49]|[5-8]\\d{4}))\\d\\d|5)|8)|2[13]\\d)\\d|1[0249]|6[08])|9[56]\\d{3,4}|1(?:0(?:0|690\\d{6})|2[023])"),
-    example_number: Some("100"),
-    possible_length: &[3, 4, 5, 6, 8, 11, 12],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT137),
-};
-static DESC159: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:0(?:(?:[0-2]\\d|8)\\d|6[3589]\\d(?:\\d{3}(?:\\d{3,4})?)?)|1[24]|23(?:[0-8]\\d|9[0-46-9])?|6[08])|9[56]\\d{3,4}|100"),
-    example_number: Some("100"),
-    possible_length: &[3, 4, 5, 6, 8, 11, 12],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT137),
-};
-static LUT138: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 5, 66] };
-static DESC160: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:06\\d\\d(?:\\d{3}(?:\\d{3,4})?)?|2110)"),
-    example_number: Some("10600"),
-    possible_length: &[5, 8, 11, 12],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT138),
-};
-static R_CN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "CN",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC155,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC156),
-    premium_rate: Some(&DESC157),
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC158),
-    standard_rate: Some(&DESC159),
-    carrier_specific: None,
-    sms_services: Some(&DESC160),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT139: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[830] };
-static DESC161: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[1-589]\\d\\d(?:\\d{2,3})?"),
-    example_number: None,
-    possible_length: &[3, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT139),
-};
-static LUT140: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 46, 588] };
-static DESC162: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[29]|23|32|56)"),
-    example_number: Some("112"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT140),
-};
-static LUT141: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[830, 767] };
-static DESC163: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:06|1[2-9]|2[35-7]|3[27]|4[467]|5[36]|6[4-7]|95)|(?:29002|39003)9|40404|5930\\d\\d|89\\d{4}|[23589][57]\\d{3}"),
-    example_number: Some("106"),
-    possible_length: &[3, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT141),
-};
-static LUT142: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[272, 673] };
-static DESC164: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("404\\d\\d|8(?:[57]|9\\d)\\d{3}"),
-    example_number: Some("40400"),
-    possible_length: &[5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT142),
-};
-static R_CO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "CO",
     country_code: 0,
     international_prefix: None,
     preferred_international_prefix: None,
@@ -2830,6 +2717,7 @@ static R_CO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC162),
     short_code: Some(&DESC163),
     standard_rate: None,
     carrier_specific: Some(&DESC164),
@@ -2837,22 +2725,365 @@ static R_CO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     number_format: &[],
     intl_number_format: &[],
 };
+static LUT148: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 832] };
 static DESC165: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("99[689]"),
+    example_number: Some("996"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT148),
+};
+static R_CK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "CK",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC0,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC165),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC165),
+    short_code: Some(&DESC165),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC166: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[1-9]\\d{2,4}"),
+    example_number: None,
+    possible_length: &[3, 4, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT73),
+};
+static LUT149: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[530, 14, 30] };
+static DESC167: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:213|3[1-3])|434\\d|911"),
+    example_number: Some("131"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT149),
+};
+static DESC168: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:211|3(?:13|[348]0|5[01]))|(?:1(?:[05]6|[48]1|9[18])|2(?:01\\d|[23]2|77|88)|3(?:0[59]|13|3[279]|66)|4(?:[12]4|36\\d|4[017]|55)|5(?:00|41\\d|5[67]|99)|6(?:07\\d|13|22|3[06]|50|69)|787|8(?:[01]1|[48]8)|9(?:01|[12]0|33))\\d"),
+    example_number: Some("1060"),
+    possible_length: &[4, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT73),
+};
+static LUT150: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 10, 14] };
+static DESC169: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("13[1-3]|911"),
+    example_number: Some("131"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT150),
+};
+static LUT151: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[1022, 1023, 1023, 1023, 85] };
+static DESC170: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:00|21[13]|3(?:13|[348]0|5[01])|4(?:0[02-6]|17|[379])|818|919)|2(?:0(?:01|122)|22[47]|323|777|882)|3(?:0(?:51|99)|132|3(?:29|[37]7)|665)|43656|5(?:(?:00|415)4|5(?:66|77)|995)|6(?:131|222|366|699)|7878|8(?:011|11[28]|482|889)|9(?:01|1)1|13\\d|4(?:[13]42|243|4(?:02|15|77)|554)|(?:1(?:[05]6|98)|339|6(?:07|[35])0|9(?:[12]0|33))0"),
+    example_number: Some("100"),
+    possible_length: &[3, 4, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT151),
+};
+static LUT152: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[12, 9, 9] };
+static DESC171: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("(?:200|333)\\d"),
+    example_number: Some("2000"),
+    possible_length: &[4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT152),
+};
+static DESC172: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("13(?:13|[348]0|5[01])|(?:1(?:[05]6|[28]1|4[01]|9[18])|2(?:0(?:0|1\\d)|[23]2|77|88)|3(?:0[59]|13|3[2379]|66)|436\\d|5(?:00|41\\d|5[67]|99)|6(?:07\\d|13|22|3[06]|50|69)|787|8(?:[01]1|[48]8)|9(?:01|[12]0|33))\\d|4(?:[1-3]4|4[017]|55)\\d"),
+    example_number: Some("1060"),
+    possible_length: &[4, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT73),
+};
+static R_CL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "CL",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC166,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC167),
+    premium_rate: Some(&DESC168),
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC169),
+    short_code: Some(&DESC170),
+    standard_rate: Some(&DESC171),
+    carrier_specific: None,
+    sms_services: Some(&DESC172),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC173: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[18]\\d{1,3}"),
+    example_number: None,
+    possible_length: &[2, 3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT74),
+};
+static LUT153: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 138, 136] };
+static DESC174: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[37]|[37])"),
+    example_number: Some("13"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT153),
+};
+static LUT154: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[258, 138, 138, 2] };
+static DESC175: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[37]|[37])|8711"),
+    example_number: Some("13"),
+    possible_length: &[2, 3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT154),
+};
+static LUT155: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 128, 2] };
+static DESC176: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("871\\d"),
+    example_number: Some("8710"),
+    possible_length: &[4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT155),
+};
+static R_CM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "CM",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC173,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC174),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC174),
+    short_code: Some(&DESC175),
+    standard_rate: None,
+    carrier_specific: Some(&DESC176),
+    sms_services: Some(&DESC176),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC177: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[19]\\d\\d(?:\\d(?:\\d(?:\\d(?:\\d\\d(?:\\d{3,4})?)?)?)?)?"),
+    example_number: None,
+    possible_length: &[3, 4, 5, 6, 8, 11, 12],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT12),
+};
+static LUT156: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 527] };
+static DESC178: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[09]|2(?:[02]|1\\d\\d|395))"),
+    example_number: Some("110"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT156),
+};
+static LUT157: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 1, 64, 68] };
+static DESC179: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("106[26]\\d{4}"),
+    example_number: Some("10620000"),
+    possible_length: &[8],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT157),
+};
+static LUT158: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 513] };
+static DESC180: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[09]|20)"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT158),
+};
+static LUT159: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 103] };
+static DESC181: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:(?:0(?:[0-2]\\d|6(?:(?:[268]\\d|[39](?:[0-49]|[5-8]\\d{4}))\\d\\d|5)|8)|2[13]\\d)\\d|1[0249]|6[08])|9[56]\\d{3,4}|1(?:0(?:0|690\\d{6})|2[023])"),
+    example_number: Some("100"),
+    possible_length: &[3, 4, 5, 6, 8, 11, 12],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT159),
+};
+static DESC182: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0(?:(?:[0-2]\\d|8)\\d|6[3589]\\d(?:\\d{3}(?:\\d{3,4})?)?)|1[24]|23(?:[0-8]\\d|9[0-46-9])?|6[08])|9[56]\\d{3,4}|100"),
+    example_number: Some("100"),
+    possible_length: &[3, 4, 5, 6, 8, 11, 12],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT159),
+};
+static LUT160: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 5, 66] };
+static DESC183: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:06\\d\\d(?:\\d{3}(?:\\d{3,4})?)?|2110)"),
+    example_number: Some("10600"),
+    possible_length: &[5, 8, 11, 12],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT160),
+};
+static R_CN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "CN",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC177,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC178),
+    premium_rate: Some(&DESC179),
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC180),
+    short_code: Some(&DESC181),
+    standard_rate: Some(&DESC182),
+    carrier_specific: None,
+    sms_services: Some(&DESC183),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT161: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[830] };
+static DESC184: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[1-589]\\d\\d(?:\\d{2,3})?"),
+    example_number: None,
+    possible_length: &[3, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT161),
+};
+static LUT162: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 46, 588] };
+static DESC185: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[29]|23|32|56)"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT162),
+};
+static LUT163: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[830, 767] };
+static DESC186: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:06|1[2-9]|2[35-7]|3[27]|4[467]|5[36]|6[4-7]|95)|(?:29002|39003)9|40404|5930\\d\\d|89\\d{4}|[23589][57]\\d{3}"),
+    example_number: Some("106"),
+    possible_length: &[3, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT163),
+};
+static LUT164: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[272, 673] };
+static DESC187: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("404\\d\\d|8(?:[57]|9\\d)\\d{3}"),
+    example_number: Some("40400"),
+    possible_length: &[5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT164),
+};
+static R_CO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "CO",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC184,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC185),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC185),
+    short_code: Some(&DESC186),
+    standard_rate: None,
+    carrier_specific: Some(&DESC187),
+    sms_services: Some(&DESC187),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC188: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[19]\\d{2,3}"),
     example_number: None,
     possible_length: &[3, 4],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT12),
 };
-static LUT143: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[514, 3, 6, 4] };
-static DESC166: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT165: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[514, 3, 6, 4] };
+static DESC189: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:02|1)2|911"),
     example_number: Some("112"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT143),
+    pattern_lut: Some(&LUT165),
 };
-static DESC167: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC190: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:0[0-2]|1[015]|2[0-46-8]|4[08])|1(?:0[015]|1[135-9]|2[125]?|3[2-4]|4[6-9]|55|6[1569]|7[67]|8[07]|9[0-49])|2(?:00|1[235]|2[12]|34)|3(?:11|2[12]|33)|4(?:1[14-6]|21)|5(?:15|20|5[05])|693|7(?:00|1[79]|2[02]|34|67)|818|975)|911"),
     example_number: Some("112"),
     possible_length: &[3, 4],
@@ -2872,10 +3103,10 @@ static R_CR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC165,
+    general_desc: &DESC188,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC166),
+    toll_free: Some(&DESC189),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2884,36 +3115,45 @@ static R_CR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC167),
+    emergency: Some(&DESC189),
+    short_code: Some(&DESC190),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT144: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[6] };
-static DESC168: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT166: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[6] };
+static DESC191: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[12]\\d\\d(?:\\d{3,4})?"),
     example_number: None,
     possible_length: &[3, 6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT144),
+    pattern_lut: Some(&LUT166),
 };
-static LUT145: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[6, 3, 240] };
-static DESC169: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT167: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[6, 3, 240] };
+static DESC192: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("10[4-7]|(?:116|204\\d)\\d{3}"),
     example_number: Some("104"),
     possible_length: &[3, 6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT145),
+    pattern_lut: Some(&LUT167),
 };
-static LUT146: crate::structs::DigitLut = crate::structs::DigitLut { depth: 7, masks: &[6, 19, 497, 34, 6, 34, 4] };
-static DESC170: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT168: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 112] };
+static DESC193: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("10[4-6]"),
+    example_number: Some("104"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT168),
+};
+static LUT169: crate::structs::DigitLut = crate::structs::DigitLut { depth: 7, masks: &[6, 19, 497, 34, 6, 34, 4] };
+static DESC194: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[4-7]|1(?:6111|8)|40)|2045252"),
     example_number: Some("104"),
     possible_length: &[3, 6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT146),
+    pattern_lut: Some(&LUT169),
 };
 static R_CU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CU",
@@ -2928,10 +3168,10 @@ static R_CU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC168,
+    general_desc: &DESC191,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC169),
+    toll_free: Some(&DESC192),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2940,20 +3180,21 @@ static R_CU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC170),
+    emergency: Some(&DESC193),
+    short_code: Some(&DESC194),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT147: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 8, 7] };
-static DESC171: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT170: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 8, 7] };
+static DESC195: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("13[0-2]"),
     example_number: Some("130"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT147),
+    pattern_lut: Some(&LUT170),
 };
 static R_CV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CV",
@@ -2971,7 +3212,7 @@ static R_CV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC171),
+    toll_free: Some(&DESC195),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -2980,7 +3221,8 @@ static R_CV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC171),
+    emergency: Some(&DESC195),
+    short_code: Some(&DESC195),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -3003,7 +3245,7 @@ static R_CW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC100),
+    toll_free: Some(&DESC114),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3012,7 +3254,8 @@ static R_CW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC101),
+    emergency: Some(&DESC114),
+    short_code: Some(&DESC115),
     standard_rate: None,
     carrier_specific: Some(&DESC15),
     sms_services: Some(&DESC15),
@@ -3032,10 +3275,10 @@ static R_CX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC124,
+    general_desc: &DESC142,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC125),
+    toll_free: Some(&DESC143),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3044,28 +3287,37 @@ static R_CX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC125),
+    emergency: Some(&DESC143),
+    short_code: Some(&DESC143),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT148: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 580] };
-static DESC172: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT171: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 580] };
+static DESC196: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6\\d{3})|99)"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT148),
+    pattern_lut: Some(&LUT171),
 };
-static LUT149: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 514, 580, 3, 3, 3] };
-static DESC173: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT172: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 516] };
+static DESC197: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|99)"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT172),
+};
+static LUT173: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 514, 580, 3, 3, 3] };
+static DESC198: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6(?:000|111))|99)"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT149),
+    pattern_lut: Some(&LUT173),
 };
 static R_CY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CY",
@@ -3080,10 +3332,10 @@ static R_CY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC75,
+    general_desc: &DESC84,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC172),
+    toll_free: Some(&DESC196),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3092,28 +3344,37 @@ static R_CY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC173),
+    emergency: Some(&DESC197),
+    short_code: Some(&DESC198),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT150: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 34, 1023, 3, 7, 75] };
-static DESC174: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT174: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 34, 1023, 3, 7, 75] };
+static DESC199: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6(?:00[06]|1(?:11|23)))|5\\d)"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT150),
+    pattern_lut: Some(&LUT174),
 };
-static LUT151: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 574] };
-static DESC175: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT175: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 34] };
+static DESC200: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|5\\d)"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT175),
+};
+static LUT176: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 574] };
+static DESC201: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|8\\d)|(?:2|3\\d)\\d{2,3}|5\\d|99)|1(?:16|4)\\d{3}"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT151),
+    pattern_lut: Some(&LUT176),
 };
 static R_CZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "CZ",
@@ -3128,10 +3389,10 @@ static R_CZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC56,
+    general_desc: &DESC61,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC174),
+    toll_free: Some(&DESC199),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3140,51 +3401,60 @@ static R_CZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC175),
+    emergency: Some(&DESC200),
+    short_code: Some(&DESC201),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT152: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[478] };
-static DESC176: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT177: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[478] };
+static DESC202: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-46-8]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT152),
+    pattern_lut: Some(&LUT177),
 };
-static LUT153: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 69] };
-static DESC177: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT178: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 69] };
+static DESC203: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:[02]|6\\d{3})"),
     example_number: Some("110"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT153),
+    pattern_lut: Some(&LUT178),
 };
-static LUT154: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[478, 31] };
-static DESC178: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT179: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 5] };
+static DESC204: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[02]"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT179),
+};
+static LUT180: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[478, 31] };
+static DESC205: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:[025]|6(?:00[06]|1(?:1[167]|23))|800\\d)|22(?:044|5(?:43|80)|7700|922)|33(?:11|3[34])|44844|600\\d\\d|7(?:0\\d{3}|464)|80808|118\\d\\d"),
     example_number: Some("110"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT154),
+    pattern_lut: Some(&LUT180),
 };
-static LUT155: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[476, 29] };
-static DESC179: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT181: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[476, 29] };
+static DESC206: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:33[13]|746)\\d|(?:22(?:[059]|7\\d)|(?:44|80)8|600|70\\d)\\d\\d"),
     example_number: Some("3310"),
     possible_length: &[4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT155),
+    pattern_lut: Some(&LUT181),
 };
-static DESC180: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC207: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:333|746)\\d|(?:22(?:[059]|7\\d)|(?:44|80)8|600|70\\d)\\d\\d"),
     example_number: Some("3330"),
     possible_length: &[4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT155),
+    pattern_lut: Some(&LUT181),
 };
 static R_DE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "DE",
@@ -3199,10 +3469,10 @@ static R_DE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC176,
+    general_desc: &DESC202,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC177),
+    toll_free: Some(&DESC203),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3211,10 +3481,11 @@ static R_DE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC178),
+    emergency: Some(&DESC204),
+    short_code: Some(&DESC205),
     standard_rate: None,
-    carrier_specific: Some(&DESC179),
-    sms_services: Some(&DESC180),
+    carrier_specific: Some(&DESC206),
+    sms_services: Some(&DESC207),
     number_format: &[],
     intl_number_format: &[],
 };
@@ -3231,10 +3502,10 @@ static R_DJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC73,
+    general_desc: &DESC82,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC74),
+    toll_free: Some(&DESC83),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3243,28 +3514,37 @@ static R_DJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC74),
+    emergency: Some(&DESC83),
+    short_code: Some(&DESC83),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT156: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 84] };
-static DESC181: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT182: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 84] };
+static DESC208: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:[24]|6\\d{3})"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT156),
+    pattern_lut: Some(&LUT182),
 };
-static LUT157: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 322, 383, 783, 7, 67] };
-static DESC182: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT183: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 20] };
+static DESC209: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[24]"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT183),
+};
+static LUT184: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 322, 383, 783, 7, 67] };
+static DESC210: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:[248]|6(?:00[06]|111))|619[0-2]|8(?:01|1[0238]|28|30|5[13]|8[18]))"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT157),
+    pattern_lut: Some(&LUT184),
 };
 static R_DK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "DK",
@@ -3279,10 +3559,10 @@ static R_DK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC56,
+    general_desc: &DESC61,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC181),
+    toll_free: Some(&DESC208),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3291,28 +3571,37 @@ static R_DK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC182),
+    emergency: Some(&DESC209),
+    short_code: Some(&DESC210),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT158: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[520] };
-static DESC183: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT185: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[520] };
+static DESC211: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[39]\\d\\d"),
     example_number: None,
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT158),
+    pattern_lut: Some(&LUT185),
 };
-static LUT159: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[520, 778, 778] };
-static DESC184: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT186: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[520, 778, 778] };
+static DESC212: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("333|9(?:11|88|99)"),
     example_number: Some("333"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT159),
+    pattern_lut: Some(&LUT186),
+};
+static LUT187: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[520, 522, 522] };
+static DESC213: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("333|9(?:11|99)"),
+    example_number: Some("333"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT187),
 };
 static R_DM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "DM",
@@ -3327,10 +3616,10 @@ static R_DM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC183,
+    general_desc: &DESC211,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC184),
+    toll_free: Some(&DESC212),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3339,20 +3628,21 @@ static R_DM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC184),
+    emergency: Some(&DESC213),
+    short_code: Some(&DESC212),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT160: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 258, 262] };
-static DESC185: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT188: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 258, 262] };
+static DESC214: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|9(?:11|88)"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT160),
+    pattern_lut: Some(&LUT188),
 };
 static R_DO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "DO",
@@ -3370,7 +3660,7 @@ static R_DO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC185),
+    toll_free: Some(&DESC214),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3379,43 +3669,52 @@ static R_DO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC185),
+    emergency: Some(&DESC114),
+    short_code: Some(&DESC214),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC186: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC215: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[17]\\d{1,3}"),
     example_number: None,
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT48),
+    pattern_lut: Some(&LUT53),
 };
-static LUT161: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 178, 20] };
-static DESC187: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT189: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 178, 20] };
+static DESC216: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|[47]|54\\d)"),
     example_number: Some("14"),
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT161),
+    pattern_lut: Some(&LUT189),
 };
-static LUT162: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[130, 187, 53, 288] };
-static DESC188: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT190: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 146, 4] };
+static DESC217: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|[47])"),
+    example_number: Some("14"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT190),
+};
+static LUT191: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[130, 187, 53, 288] };
+static DESC218: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:055|12|[47]|548)|730"),
     example_number: Some("14"),
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT162),
+    pattern_lut: Some(&LUT191),
 };
-static LUT163: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[128, 8, 1] };
-static DESC189: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT192: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[128, 8, 1] };
+static DESC219: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("730"),
     example_number: Some("730"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT163),
+    pattern_lut: Some(&LUT192),
 };
 static R_DZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "DZ",
@@ -3430,10 +3729,10 @@ static R_DZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC186,
+    general_desc: &DESC215,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC187),
+    toll_free: Some(&DESC216),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -3442,551 +3741,24 @@ static R_DZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC188),
+    emergency: Some(&DESC217),
+    short_code: Some(&DESC218),
     standard_rate: None,
-    carrier_specific: Some(&DESC189),
-    sms_services: Some(&DESC189),
+    carrier_specific: Some(&DESC219),
+    sms_services: Some(&DESC219),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT164: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 6] };
-static DESC190: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT193: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 6] };
+static DESC220: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[12]|12)|911"),
     example_number: Some("101"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT164),
+    pattern_lut: Some(&LUT193),
 };
 static R_EC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "EC",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC12,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC190),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC190),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT165: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1022, 895] };
-static DESC191: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1(?:[02]|6\\d{3})|2(?:05|28)|3(?:014|3(?:21|5\\d?)|660)|492|5(?:1[03]|410|501)|6(?:112|333|644)|7(?:012|127|89)|8(?:10|8[57])|9(?:0[134]|14))"),
-    example_number: Some("110"),
-    possible_length: &[3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT165),
-};
-static LUT166: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 1022] };
-static DESC192: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:18(?:00|[12458]\\d?)|2(?:0(?:[02-46-8]\\d?|1[0-36])|1(?:[0-4]\\d?|6[06])|2(?:[0-4]\\d?|5[25])|[367]|4(?:0[04]|[12]\\d?|4[24]|54)|55[12457])|3(?:0(?:[02]\\d?|1[13578]|3[356])|1[1347]|2[02-5]|3(?:[01347]\\d?|2[023]|88)|4(?:[35]\\d?|4[34])|5(?:3[134]|5[035])|666)|4(?:2(?:00|4\\d?)|4(?:0[01358]|1[024]|50|7\\d?)|900)|5(?:0[0-35]|1(?:[1267]\\d?|5[0-7]|82)|2(?:[014-6]\\d?|22)|330|4(?:[35]\\d?|44)|5(?:00|[1-69]\\d?)|9(?:[159]\\d?|[38]0|77))|6(?:1(?:00|1[19]|[35-9]\\d?)|2(?:2[26]|[68]\\d?)|3(?:22|36|6[36])|5|6(?:[0-359]\\d?|6[0-26])|7(?:00|55|7\\d?|8[89])|9(?:00|1\\d?|69))|7(?:0(?:[023]\\d?|1[0578])|1(?:00|2[034]|[4-9]\\d?)|2(?:[07]\\d?|20|44)|7(?:[0-57]\\d?|9[79])|8(?:0[08]|2\\d?|8[0178])|9(?:00|97))|8(?:1[127]|8[1268]|9[269])|9(?:0(?:[02]\\d?|69|9[0269])|1[1-3689]|21))"),
-    example_number: Some("123"),
-    possible_length: &[3, 4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT166),
-};
-static DESC193: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1(?:[02-579]|6(?:000|111)|8(?:[09]\\d|[1-8]))|2[36-9]|3[7-9]|4[05-7]|5[6-8]|6[05]|7[3-6]|8[02-7]|9[3-9])|1(?:2[0-245]|3[0-6]|4[1-489]|5[0-59]|6[1-46-9]|7[0-27-9]|8[189]|9[0-2])\\d\\d?"),
-    example_number: Some("110"),
-    possible_length: &[3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT166),
-};
-static DESC194: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:18[1258]|2(?:0(?:1[036]|[46]\\d?)|166|21|4(?:0[04]|1\\d?|5[47])|[67])|3(?:0(?:1[13-578]|2\\d?|3[56])|1[15]|2[045]|3(?:[13]\\d?|2[13])|43|5(?:00|3[34]|53))|44(?:0[0135]|14|50|7\\d?)|5(?:05|1(?:[12]\\d?|5[1246]|8[12])|2(?:[01]\\d?|22)|3(?:00|3[03])|4(?:15|5\\d?)|500|9(?:5\\d?|77|80))|6(?:1[35-8]|226|3(?:22|3[36]|66)|644|7(?:00|7\\d?|89)|9(?:00|69))|7(?:01[258]|1(?:00|[15]\\d?)|2(?:44|7\\d?)|8(?:00|87|9\\d?))|8(?:1[128]|8[56]|9(?:[26]\\d?|77))|90(?:2\\d?|69|92))"),
-    example_number: Some("126"),
-    possible_length: &[3, 4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT166),
-};
-static R_EE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "EE",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC56,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC191),
-    premium_rate: Some(&DESC192),
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC193),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: Some(&DESC194),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC195: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[13]\\d\\d(?:\\d{2})?"),
-    example_number: None,
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT87),
-};
-static LUT167: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 260, 13] };
-static DESC196: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:2[23]|80)"),
-    example_number: Some("122"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT167),
-};
-static LUT168: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[10, 980] };
-static DESC197: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:2[23]|[679]\\d{3}|80)|34400"),
-    example_number: Some("122"),
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT168),
-};
-static LUT169: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[8, 16, 16] };
-static DESC198: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("344\\d\\d"),
-    example_number: Some("34400"),
-    possible_length: &[5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT169),
-};
-static R_EG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "EG",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC195,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC196),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC197),
-    standard_rate: None,
-    carrier_specific: Some(&DESC198),
-    sms_services: Some(&DESC198),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC199: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1\\d\\d?"),
-    example_number: None,
-    possible_length: &[2, 3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT2),
-};
-static LUT170: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 672, 128] };
-static DESC200: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:[59]|77)"),
-    example_number: Some("15"),
-    possible_length: &[2, 3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT170),
-};
-static R_EH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "EH",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC199,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC200),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC200),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC201: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[12]\\d\\d(?:\\d{3})?"),
-    example_number: None,
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT144),
-};
-static LUT171: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[6, 7, 222] };
-static DESC202: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11[2-46]|(?:12[47]|20[12])\\d{3}"),
-    example_number: Some("112"),
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT171),
-};
-static LUT172: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[6, 7, 254, 721, 519, 724] };
-static DESC203: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[2-6]|24422)|20(?:1(?:606|917)|2914)|(?:1277|2020)99"),
-    example_number: Some("112"),
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT172),
-};
-static R_ER: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "ER",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC201,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC202),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC203),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT173: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[655] };
-static DESC204: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[0-379]\\d{2,5}"),
-    example_number: None,
-    possible_length: &[3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT173),
-};
-static LUT174: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[7, 511] };
-static DESC205: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("0(?:16|20|6[57]|8[58])|1(?:006|12|[3-7]\\d\\d)|2373|(?:116|20\\d)\\d{3}"),
-    example_number: Some("016"),
-    possible_length: &[3, 4, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT174),
-};
-static LUT175: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[654, 943] };
-static DESC206: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[12]2\\d{1,4}|90(?:5\\d|7)|(?:118|2(?:[357]\\d|80)|3[357]\\d)\\d\\d|[79]9[57]\\d{3}"),
-    example_number: Some("120"),
-    possible_length: &[3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT175),
-};
-static DESC207: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("0(?:1[0-267]|2[0148]|6[0-257]|8[058]|9[12])|1(?:0[03-57]\\d{1,3}|1(?:2|6(?:000|111)|8\\d\\d)|2\\d{1,4}|[3-9]\\d\\d)|(?:2[0-2]\\d|3[357]|[79]9[57])\\d{3}|1(?:3[34]|77)|2(?:[2357]\\d|80)\\d\\d|90(?:5[124578]|7)|2(?:2\\d\\d?|373)"),
-    example_number: Some("010"),
-    possible_length: &[3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT173),
-};
-static LUT176: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[5, 838] };
-static DESC208: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("0(?:1[0-27]|2[148]|6[0-2]|80|9[12])|21\\d{4}"),
-    example_number: Some("010"),
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT176),
-};
-static LUT177: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[6, 140] };
-static DESC209: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:3[34]|77)|[12]2\\d{1,4}"),
-    example_number: Some("120"),
-    possible_length: &[3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT177),
-};
-static LUT178: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[652, 943] };
-static DESC210: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:2[0-2]\\d|3[357]|[79]9[57])\\d{3}|2(?:[2357]\\d|80)\\d\\d"),
-    example_number: Some("22000"),
-    possible_length: &[5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT178),
-};
-static R_ES: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "ES",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC204,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC205),
-    premium_rate: Some(&DESC206),
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC207),
-    standard_rate: Some(&DESC208),
-    carrier_specific: Some(&DESC209),
-    sms_services: Some(&DESC210),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT179: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 527, 642] };
-static DESC211: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("9(?:07|11?|2|39?|9[17])"),
-    example_number: Some("91"),
-    possible_length: &[2, 3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT179),
-};
-static LUT180: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 543, 674] };
-static DESC212: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("9(?:07|11?|2|39?|45|9[17])"),
-    example_number: Some("91"),
-    possible_length: &[2, 3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT180),
-};
-static R_ET: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "ET",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC117,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC211),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC212),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC213: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[17]\\d\\d(?:\\d{2,3})?"),
-    example_number: None,
-    possible_length: &[3, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT48),
-};
-static LUT181: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 68] };
-static DESC214: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11(?:2|6\\d{3})"),
-    example_number: Some("112"),
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT181),
-};
-static LUT182: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[130, 510, 1023, 1023, 1023, 203] };
-static DESC215: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11(?:2|6(?:00[06]|1(?:1[17]|23)))|(?:1[2-8]\\d|75[12])\\d\\d"),
-    example_number: Some("112"),
-    possible_length: &[3, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT182),
-};
-static LUT183: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 508] };
-static DESC216: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1[2-8]\\d{3}"),
-    example_number: Some("12000"),
-    possible_length: &[5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT183),
-};
-static R_FI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "FI",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC213,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC214),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC215),
-    standard_rate: Some(&DESC216),
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT184: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[703] };
-static DESC217: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[0-579]\\d(?:\\d(?:\\d{2})?)?"),
-    example_number: None,
-    possible_length: &[2, 3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT184),
-};
-static LUT185: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 130] };
-static DESC218: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("91[17]"),
-    example_number: Some("911"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT185),
-};
-static LUT186: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[703, 823, 670, 1, 16] };
-static DESC219: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("0(?:1[34]|8[1-4])|1(?:0[1-3]|[25]9)|2[289]|30|40404|91[137]|[45]4|75"),
-    example_number: Some("22"),
-    possible_length: &[2, 3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT186),
-};
-static R_FJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "FJ",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC217,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC218),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC219),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: Some(&DESC11),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT187: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 512] };
-static DESC220: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("999"),
-    example_number: Some("999"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT187),
-};
-static DESC221: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1\\d\\d|999"),
-    example_number: Some("100"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT12),
-};
-static R_FK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "FK",
     country_code: 0,
     international_prefix: None,
     preferred_international_prefix: None,
@@ -4010,179 +3782,46 @@ static R_FK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC221),
+    emergency: Some(&DESC220),
+    short_code: Some(&DESC220),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC222: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[39]\\d\\d(?:\\d{3})?"),
-    example_number: None,
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT158),
-};
-static LUT188: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[520, 6, 3] };
-static DESC223: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("320\\d{3}|911"),
-    example_number: Some("911"),
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT188),
-};
-static LUT189: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[520, 6, 3, 4, 4, 2] };
-static DESC224: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:32022|91)1"),
-    example_number: Some("911"),
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT189),
-};
-static R_FM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "FM",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC222,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC223),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC224),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT190: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 258, 22] };
-static DESC225: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[24]|81\\d)"),
-    example_number: Some("112"),
-    possible_length: &[3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT190),
-};
-static LUT191: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 914] };
-static DESC226: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11[248]|1(?:4[124]|71|8[17-9]|9\\d)\\d"),
-    example_number: Some("112"),
-    possible_length: &[3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT191),
-};
-static DESC227: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("19\\d\\d"),
-    example_number: Some("1900"),
-    possible_length: &[4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT45),
-};
-static R_FO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "FO",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC128,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC225),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC226),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: Some(&DESC227),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT192: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[510] };
-static DESC228: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[1-8]\\d{1,5}"),
-    example_number: None,
-    possible_length: &[2, 3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT192),
-};
-static LUT193: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[142, 959] };
-static DESC229: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[02459]|[578]|9[167])|224|(?:3370|74)0|(?:116\\d|3[01])\\d\\d"),
-    example_number: Some("15"),
-    possible_length: &[2, 3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT193),
-};
-static LUT194: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[506] };
-static DESC230: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:1(?:0|18\\d)|366|[4-8]\\d\\d)\\d\\d|3[2-9]\\d\\d"),
-    example_number: Some("1000"),
-    possible_length: &[4, 5, 6],
+static LUT194: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1022, 895] };
+static DESC221: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1(?:[02]|6\\d{3})|2(?:05|28)|3(?:014|3(?:21|5\\d?)|660)|492|5(?:1[03]|410|501)|6(?:112|333|644)|7(?:012|127|89)|8(?:10|8[57])|9(?:0[134]|14))"),
+    example_number: Some("110"),
+    possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT194),
 };
-static DESC231: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:0\\d\\d|1(?:[02459]|6(?:00[06]|11[17])|8\\d{3})|[578]|9[167])|2(?:0(?:00|2)0|24)|[3-8]\\d{4}|3\\d{3}|6(?:1[14]|34)|7(?:0[06]|22|40)"),
-    example_number: Some("15"),
-    possible_length: &[2, 3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT192),
-};
-static LUT195: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[196, 11, 87] };
-static DESC232: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("202\\d|6(?:1[14]|34)|70[06]"),
-    example_number: Some("611"),
-    possible_length: &[3, 4],
+static LUT195: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 1022] };
+static DESC222: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:18(?:00|[12458]\\d?)|2(?:0(?:[02-46-8]\\d?|1[0-36])|1(?:[0-4]\\d?|6[06])|2(?:[0-4]\\d?|5[25])|[367]|4(?:0[04]|[12]\\d?|4[24]|54)|55[12457])|3(?:0(?:[02]\\d?|1[13578]|3[356])|1[1347]|2[02-5]|3(?:[01347]\\d?|2[023]|88)|4(?:[35]\\d?|4[34])|5(?:3[134]|5[035])|666)|4(?:2(?:00|4\\d?)|4(?:0[01358]|1[024]|50|7\\d?)|900)|5(?:0[0-35]|1(?:[1267]\\d?|5[0-7]|82)|2(?:[014-6]\\d?|22)|330|4(?:[35]\\d?|44)|5(?:00|[1-69]\\d?)|9(?:[159]\\d?|[38]0|77))|6(?:1(?:00|1[19]|[35-9]\\d?)|2(?:2[26]|[68]\\d?)|3(?:22|36|6[36])|5|6(?:[0-359]\\d?|6[0-26])|7(?:00|55|7\\d?|8[89])|9(?:00|1\\d?|69))|7(?:0(?:[023]\\d?|1[0578])|1(?:00|2[034]|[4-9]\\d?)|2(?:[07]\\d?|20|44)|7(?:[0-57]\\d?|9[79])|8(?:0[08]|2\\d?|8[0178])|9(?:00|97))|8(?:1[127]|8[1268]|9[269])|9(?:0(?:[02]\\d?|69|9[0269])|1[1-3689]|21))"),
+    example_number: Some("123"),
+    possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT195),
 };
-static LUT196: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[198, 31, 343, 1023, 1023, 128] };
-static DESC233: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("118777|224|6(?:1[14]|34)|7(?:0[06]|22|40)|20(?:0\\d|2)\\d"),
-    example_number: Some("224"),
+static DESC223: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1(?:[02-579]|6(?:000|111)|8(?:[09]\\d|[1-8]))|2[36-9]|3[7-9]|4[05-7]|5[6-8]|6[05]|7[3-6]|8[02-7]|9[3-9])|1(?:2[0-245]|3[0-6]|4[1-489]|5[0-59]|6[1-46-9]|7[0-27-9]|8[189]|9[0-2])\\d\\d?"),
+    example_number: Some("110"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT196),
+    pattern_lut: Some(&LUT195),
 };
-static DESC234: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("114|[3-8]\\d{4}"),
-    example_number: Some("114"),
-    possible_length: &[3, 5],
+static DESC224: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:18[1258]|2(?:0(?:1[036]|[46]\\d?)|166|21|4(?:0[04]|1\\d?|5[47])|[67])|3(?:0(?:1[13-578]|2\\d?|3[56])|1[15]|2[045]|3(?:[13]\\d?|2[13])|43|5(?:00|3[34]|53))|44(?:0[0135]|14|50|7\\d?)|5(?:05|1(?:[12]\\d?|5[1246]|8[12])|2(?:[01]\\d?|22)|3(?:00|3[03])|4(?:15|5\\d?)|500|9(?:5\\d?|77|80))|6(?:1[35-8]|226|3(?:22|3[36]|66)|644|7(?:00|7\\d?|89)|9(?:00|69))|7(?:01[258]|1(?:00|[15]\\d?)|2(?:44|7\\d?)|8(?:00|87|9\\d?))|8(?:1[128]|8[56]|9(?:[26]\\d?|77))|90(?:2\\d?|69|92))"),
+    example_number: Some("126"),
+    possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT194),
+    pattern_lut: Some(&LUT195),
 };
-static R_FR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "FR",
+static R_EE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "EE",
     country_code: 0,
     international_prefix: None,
     preferred_international_prefix: None,
@@ -4194,11 +3833,11 @@ static R_FR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC228,
+    general_desc: &DESC61,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC229),
-    premium_rate: Some(&DESC230),
+    toll_free: Some(&DESC221),
+    premium_rate: Some(&DESC222),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -4206,37 +3845,255 @@ static R_FR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC231),
-    standard_rate: Some(&DESC232),
-    carrier_specific: Some(&DESC233),
-    sms_services: Some(&DESC234),
+    emergency: Some(&DESC204),
+    short_code: Some(&DESC223),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: Some(&DESC224),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC235: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1\\d(?:\\d{2})?"),
+static DESC225: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[13]\\d\\d(?:\\d{2})?"),
     example_number: None,
-    possible_length: &[2, 4],
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT99),
+};
+static LUT196: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 260, 13] };
+static DESC226: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:2[23]|80)"),
+    example_number: Some("122"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT196),
+};
+static LUT197: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[10, 980] };
+static DESC227: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:2[23]|[679]\\d{3}|80)|34400"),
+    example_number: Some("122"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT197),
+};
+static LUT198: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[8, 16, 16] };
+static DESC228: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("344\\d\\d"),
+    example_number: Some("34400"),
+    possible_length: &[5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT198),
+};
+static R_EG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "EG",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC225,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC226),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC226),
+    short_code: Some(&DESC227),
+    standard_rate: None,
+    carrier_specific: Some(&DESC228),
+    sms_services: Some(&DESC228),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC229: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1\\d\\d?"),
+    example_number: None,
+    possible_length: &[2, 3],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT2),
 };
-static LUT197: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 392] };
+static LUT199: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 672, 128] };
+static DESC230: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:[59]|77)"),
+    example_number: Some("15"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT199),
+};
+static R_EH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "EH",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC229,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC230),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC230),
+    short_code: Some(&DESC230),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC231: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[12]\\d\\d(?:\\d{3})?"),
+    example_number: None,
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT166),
+};
+static LUT200: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[6, 7, 222] };
+static DESC232: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[2-46]|(?:12[47]|20[12])\\d{3}"),
+    example_number: Some("112"),
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT200),
+};
+static LUT201: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[6, 7, 222, 721, 519, 724] };
+static DESC233: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[2-46]|24422)|20(?:1(?:606|917)|2914)|(?:1277|2020)99"),
+    example_number: Some("112"),
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT201),
+};
+static LUT202: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[6, 7, 254, 721, 519, 724] };
+static DESC234: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[2-6]|24422)|20(?:1(?:606|917)|2914)|(?:1277|2020)99"),
+    example_number: Some("112"),
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT202),
+};
+static R_ER: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "ER",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC231,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC232),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC233),
+    short_code: Some(&DESC234),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT203: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[655] };
+static DESC235: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[0-379]\\d{2,5}"),
+    example_number: None,
+    possible_length: &[3, 4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT203),
+};
+static LUT204: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[7, 511] };
 static DESC236: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("18|1(?:3\\d|73)\\d"),
-    example_number: Some("18"),
-    possible_length: &[2, 4],
+    national_number_pattern: Some("0(?:16|20|6[57]|8[58])|1(?:006|12|[3-7]\\d\\d)|2373|(?:116|20\\d)\\d{3}"),
+    example_number: Some("016"),
+    possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT197),
+    pattern_lut: Some(&LUT204),
 };
+static LUT205: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[654, 943] };
 static DESC237: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:3\\d\\d|730|8)"),
-    example_number: Some("18"),
-    possible_length: &[2, 4],
+    national_number_pattern: Some("[12]2\\d{1,4}|90(?:5\\d|7)|(?:118|2(?:[357]\\d|80)|3[357]\\d)\\d\\d|[79]9[57]\\d{3}"),
+    example_number: Some("120"),
+    possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT197),
+    pattern_lut: Some(&LUT205),
 };
-static R_GA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "GA",
+static LUT206: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 258, 292] };
+static DESC238: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("08[58]|112"),
+    example_number: Some("085"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT206),
+};
+static DESC239: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("0(?:1[0-267]|2[0148]|6[0-257]|8[058]|9[12])|1(?:0[03-57]\\d{1,3}|1(?:2|6(?:000|111)|8\\d\\d)|2\\d{1,4}|[3-9]\\d\\d)|(?:2[0-2]\\d|3[357]|[79]9[57])\\d{3}|1(?:3[34]|77)|2(?:[2357]\\d|80)\\d\\d|90(?:5[124578]|7)|2(?:2\\d\\d?|373)"),
+    example_number: Some("010"),
+    possible_length: &[3, 4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT203),
+};
+static LUT207: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[5, 838] };
+static DESC240: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("0(?:1[0-27]|2[148]|6[0-2]|80|9[12])|21\\d{4}"),
+    example_number: Some("010"),
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT207),
+};
+static LUT208: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[6, 140] };
+static DESC241: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:3[34]|77)|[12]2\\d{1,4}"),
+    example_number: Some("120"),
+    possible_length: &[3, 4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT208),
+};
+static LUT209: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[652, 943] };
+static DESC242: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("(?:2[0-2]\\d|3[357]|[79]9[57])\\d{3}|2(?:[2357]\\d|80)\\d\\d"),
+    example_number: Some("22000"),
+    possible_length: &[5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT209),
+};
+static R_ES: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "ES",
     country_code: 0,
     international_prefix: None,
     preferred_international_prefix: None,
@@ -4252,6 +4109,63 @@ static R_GA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     fixed_line: None,
     mobile: None,
     toll_free: Some(&DESC236),
+    premium_rate: Some(&DESC237),
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC238),
+    short_code: Some(&DESC239),
+    standard_rate: Some(&DESC240),
+    carrier_specific: Some(&DESC241),
+    sms_services: Some(&DESC242),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT210: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 527, 642] };
+static DESC243: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("9(?:07|11?|2|39?|9[17])"),
+    example_number: Some("91"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT210),
+};
+static LUT211: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 526, 642] };
+static DESC244: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("9(?:11?|2|39?|9[17])"),
+    example_number: Some("91"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT211),
+};
+static LUT212: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 543, 674] };
+static DESC245: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("9(?:07|11?|2|39?|45|9[17])"),
+    example_number: Some("91"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT212),
+};
+static R_ET: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "ET",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC134,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC243),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -4260,51 +4174,491 @@ static R_GA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC237),
+    emergency: Some(&DESC244),
+    short_code: Some(&DESC245),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT198: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[990] };
-static DESC238: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC246: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[17]\\d\\d(?:\\d{2,3})?"),
+    example_number: None,
+    possible_length: &[3, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT53),
+};
+static LUT213: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 68] };
+static DESC247: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11(?:2|6\\d{3})"),
+    example_number: Some("112"),
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT213),
+};
+static LUT214: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[130, 510, 1023, 1023, 1023, 203] };
+static DESC248: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11(?:2|6(?:00[06]|1(?:1[17]|23)))|(?:1[2-8]\\d|75[12])\\d\\d"),
+    example_number: Some("112"),
+    possible_length: &[3, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT214),
+};
+static LUT215: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 508] };
+static DESC249: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1[2-8]\\d{3}"),
+    example_number: Some("12000"),
+    possible_length: &[5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT215),
+};
+static R_FI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "FI",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC246,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC247),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC55),
+    short_code: Some(&DESC248),
+    standard_rate: Some(&DESC249),
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT216: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[703] };
+static DESC250: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[0-579]\\d(?:\\d(?:\\d{2})?)?"),
+    example_number: None,
+    possible_length: &[2, 3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT216),
+};
+static LUT217: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 130] };
+static DESC251: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("91[17]"),
+    example_number: Some("911"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT217),
+};
+static LUT218: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[703, 823, 670, 1, 16] };
+static DESC252: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("0(?:1[34]|8[1-4])|1(?:0[1-3]|[25]9)|2[289]|30|40404|91[137]|[45]4|75"),
+    example_number: Some("22"),
+    possible_length: &[2, 3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT218),
+};
+static R_FJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "FJ",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC250,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC251),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC251),
+    short_code: Some(&DESC252),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: Some(&DESC11),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT219: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 512] };
+static DESC253: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("999"),
+    example_number: Some("999"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT219),
+};
+static DESC254: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1\\d\\d|999"),
+    example_number: Some("100"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT12),
+};
+static R_FK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "FK",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC12,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC253),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC254),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC255: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[39]\\d\\d(?:\\d{3})?"),
+    example_number: None,
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT185),
+};
+static LUT220: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[520, 6, 3] };
+static DESC256: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("320\\d{3}|911"),
+    example_number: Some("911"),
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT220),
+};
+static LUT221: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[520, 6, 3, 4, 4, 2] };
+static DESC257: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("(?:32022|91)1"),
+    example_number: Some("911"),
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT221),
+};
+static R_FM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "FM",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC255,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC256),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC257),
+    short_code: Some(&DESC257),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT222: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 258, 22] };
+static DESC258: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[24]|81\\d)"),
+    example_number: Some("112"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT222),
+};
+static LUT223: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 914] };
+static DESC259: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[248]|1(?:4[124]|71|8[17-9]|9\\d)\\d"),
+    example_number: Some("112"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT223),
+};
+static DESC260: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("19\\d\\d"),
+    example_number: Some("1900"),
+    possible_length: &[4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT50),
+};
+static R_FO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "FO",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC146,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC258),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC209),
+    short_code: Some(&DESC259),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: Some(&DESC260),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT224: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[510] };
+static DESC261: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[1-8]\\d{1,5}"),
+    example_number: None,
+    possible_length: &[2, 3, 4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT224),
+};
+static LUT225: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[142, 959] };
+static DESC262: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[02459]|[578]|9[167])|224|(?:3370|74)0|(?:116\\d|3[01])\\d\\d"),
+    example_number: Some("15"),
+    possible_length: &[2, 3, 4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT225),
+};
+static LUT226: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[506] };
+static DESC263: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("(?:1(?:0|18\\d)|366|[4-8]\\d\\d)\\d\\d|3[2-9]\\d\\d"),
+    example_number: Some("1000"),
+    possible_length: &[4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT226),
+};
+static LUT227: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 418, 4] };
+static DESC264: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|[578])"),
+    example_number: Some("15"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT227),
+};
+static DESC265: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0\\d\\d|1(?:[02459]|6(?:00[06]|11[17])|8\\d{3})|[578]|9[167])|2(?:0(?:00|2)0|24)|[3-8]\\d{4}|3\\d{3}|6(?:1[14]|34)|7(?:0[06]|22|40)"),
+    example_number: Some("15"),
+    possible_length: &[2, 3, 4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT224),
+};
+static LUT228: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[196, 11, 87] };
+static DESC266: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("202\\d|6(?:1[14]|34)|70[06]"),
+    example_number: Some("611"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT228),
+};
+static LUT229: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[198, 31, 343, 1023, 1023, 128] };
+static DESC267: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("118777|224|6(?:1[14]|34)|7(?:0[06]|22|40)|20(?:0\\d|2)\\d"),
+    example_number: Some("224"),
+    possible_length: &[3, 4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT229),
+};
+static DESC268: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("114|[3-8]\\d{4}"),
+    example_number: Some("114"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT226),
+};
+static R_FR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "FR",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC261,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC262),
+    premium_rate: Some(&DESC263),
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC264),
+    short_code: Some(&DESC265),
+    standard_rate: Some(&DESC266),
+    carrier_specific: Some(&DESC267),
+    sms_services: Some(&DESC268),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC269: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1\\d(?:\\d{2})?"),
+    example_number: None,
+    possible_length: &[2, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT2),
+};
+static LUT230: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 392] };
+static DESC270: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("18|1(?:3\\d|73)\\d"),
+    example_number: Some("18"),
+    possible_length: &[2, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT230),
+};
+static DESC271: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:3\\d\\d|730|8)"),
+    example_number: Some("18"),
+    possible_length: &[2, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT230),
+};
+static R_GA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "GA",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC269,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC270),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC271),
+    short_code: Some(&DESC271),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT231: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[990] };
+static DESC272: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-46-9]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT198),
+    pattern_lut: Some(&LUT231),
 };
-static LUT199: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[534, 919, 885] };
-static DESC239: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT232: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[534, 919, 885] };
+static DESC273: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:05|1(?:[29]|6\\d{3})|7[56]\\d|8000)|2(?:20\\d|48)|4444|999"),
     example_number: Some("105"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT199),
+    pattern_lut: Some(&LUT232),
 };
-static DESC240: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT233: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 516] };
+static DESC274: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("112|999"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT233),
+};
+static DESC275: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[015]|1(?:[129]|6(?:000|1(?:11|23))|8\\d{3})|2(?:[1-3]|50)|33|4(?:1|7\\d)|571|7(?:0\\d|[56]0)|800\\d|9[15])|2(?:0202|1300|2(?:02|11)|3(?:02|336|45)|4(?:25|8))|3[13]3|4(?:0[02]|35[01]|44[45]|5\\d)|(?:[68]\\d|7[089])\\d{3}|15\\d|2[02]2|650|789|9(?:01|99)"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT198),
+    pattern_lut: Some(&LUT231),
 };
-static LUT200: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[534, 191, 510] };
-static DESC241: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT234: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[534, 191, 510] };
+static DESC276: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:(?:25|7[56])\\d|571)|2(?:02(?:\\d{2})?|[13]3\\d\\d|48)|4444|901"),
     example_number: Some("202"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT200),
+    pattern_lut: Some(&LUT234),
 };
-static LUT201: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[390, 775] };
-static DESC242: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT235: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[390, 775] };
+static DESC277: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:125|2(?:020|13\\d)|(?:7[089]|8[01])\\d\\d)\\d"),
     example_number: Some("1250"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT201),
+    pattern_lut: Some(&LUT235),
 };
 static R_GB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GB",
@@ -4319,10 +4673,10 @@ static R_GB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC238,
+    general_desc: &DESC272,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC239),
+    toll_free: Some(&DESC273),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -4331,10 +4685,11 @@ static R_GB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC240),
+    emergency: Some(&DESC274),
+    short_code: Some(&DESC275),
     standard_rate: None,
-    carrier_specific: Some(&DESC241),
-    sms_services: Some(&DESC242),
+    carrier_specific: Some(&DESC276),
+    sms_services: Some(&DESC277),
     number_format: &[],
     intl_number_format: &[],
 };
@@ -4363,36 +4718,37 @@ static R_GD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC17),
+    emergency: Some(&DESC17),
+    short_code: Some(&DESC18),
     standard_rate: None,
     carrier_specific: Some(&DESC15),
     sms_services: Some(&DESC15),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT202: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[19] };
-static DESC243: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT236: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[19] };
+static DESC278: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[014]\\d\\d(?:\\d{2})?"),
     example_number: None,
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT202),
+    pattern_lut: Some(&LUT236),
 };
-static LUT203: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 14, 14] };
-static DESC244: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT237: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 14, 14] };
+static DESC279: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0(?:11|33)|11[1-3]|[01]22"),
     example_number: Some("011"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT203),
+    pattern_lut: Some(&LUT237),
 };
-static LUT204: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[19, 15, 30, 1, 16] };
-static DESC245: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT238: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[19, 15, 30, 1, 16] };
+static DESC280: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0(?:11|33)|11[1-3]|40404|[01]22"),
     example_number: Some("011"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT204),
+    pattern_lut: Some(&LUT238),
 };
 static R_GE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GE",
@@ -4407,10 +4763,10 @@ static R_GE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC243,
+    general_desc: &DESC278,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC244),
+    toll_free: Some(&DESC279),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -4419,28 +4775,37 @@ static R_GE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC245),
+    emergency: Some(&DESC279),
+    short_code: Some(&DESC280),
     standard_rate: None,
     carrier_specific: Some(&DESC11),
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT205: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[10, 419] };
-static DESC246: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT239: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[10, 419] };
+static DESC281: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[578]|3(?:0\\d|1[0-689])\\d"),
     example_number: Some("15"),
     possible_length: &[2, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT205),
+    pattern_lut: Some(&LUT239),
 };
-static LUT206: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[10, 1015] };
-static DESC247: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT240: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 416] };
+static DESC282: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1[578]"),
+    example_number: Some("15"),
+    possible_length: &[2],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT240),
+};
+static LUT241: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[10, 1015] };
+static DESC283: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[578]|300[0-79]|(?:118[02-9]\\d|3(?:0[1-9]|1[0-689]|[2469]\\d))\\d"),
     example_number: Some("15"),
     possible_length: &[2, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT206),
+    pattern_lut: Some(&LUT241),
 };
 static R_GF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GF",
@@ -4455,11 +4820,11 @@ static R_GF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC93,
+    general_desc: &DESC106,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC246),
-    premium_rate: Some(&DESC95),
+    toll_free: Some(&DESC281),
+    premium_rate: Some(&DESC108),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -4467,35 +4832,28 @@ static R_GF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC247),
+    emergency: Some(&DESC282),
+    short_code: Some(&DESC283),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC248: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC284: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[19]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT12),
 };
-static LUT207: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 516] };
-static DESC249: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("112|999"),
-    example_number: Some("112"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT207),
-};
-static LUT208: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 823, 1007] };
-static DESC250: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT242: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 823, 1007] };
+static DESC285: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[01]|1[12]|23|41|55|9[05])|999|1(?:1[68]\\d\\d|47|800)\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT208),
+    pattern_lut: Some(&LUT242),
 };
 static R_GG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GG",
@@ -4510,10 +4868,10 @@ static R_GG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC248,
+    general_desc: &DESC284,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC249),
+    toll_free: Some(&DESC274),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -4522,44 +4880,45 @@ static R_GG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC250),
+    emergency: Some(&DESC274),
+    short_code: Some(&DESC285),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT209: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[818] };
-static DESC251: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT243: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[818] };
+static DESC286: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[14589]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT209),
+    pattern_lut: Some(&LUT243),
 };
-static LUT210: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 512, 526] };
-static DESC252: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT244: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 512, 526] };
+static DESC287: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("19[1-3]|999"),
     example_number: Some("191"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT210),
+    pattern_lut: Some(&LUT244),
 };
-static LUT211: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[818, 537, 543, 1, 16] };
-static DESC253: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT245: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[818, 537, 543, 1, 16] };
+static DESC288: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("19[1-3]|40404|(?:54|83)00|999"),
     example_number: Some("191"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT211),
+    pattern_lut: Some(&LUT245),
 };
-static LUT212: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[304, 25, 17] };
-static DESC254: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT246: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[304, 25, 17] };
+static DESC289: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("404\\d\\d|(?:54|83)0\\d"),
     example_number: Some("5400"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT212),
+    pattern_lut: Some(&LUT246),
 };
 static R_GH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GH",
@@ -4574,10 +4933,10 @@ static R_GH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC251,
+    general_desc: &DESC286,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC252),
+    toll_free: Some(&DESC287),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -4586,60 +4945,69 @@ static R_GH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC253),
+    emergency: Some(&DESC287),
+    short_code: Some(&DESC288),
     standard_rate: None,
-    carrier_specific: Some(&DESC254),
-    sms_services: Some(&DESC254),
+    carrier_specific: Some(&DESC289),
+    sms_services: Some(&DESC289),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT213: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[290] };
-static DESC255: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT247: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[290] };
+static DESC290: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[158]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT213),
+    pattern_lut: Some(&LUT247),
 };
-static LUT214: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[290, 567] };
-static DESC256: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT248: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[290, 567] };
+static DESC291: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:00|1[25]|23|4(?:1|7\\d)|5[15]|9[02-49])|555|(?:116\\d|80)\\d\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT214),
+    pattern_lut: Some(&LUT248),
 };
-static LUT215: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[256, 638] };
-static DESC257: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT249: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[256, 638] };
+static DESC292: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("8[1-69]\\d\\d"),
     example_number: Some("8100"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT215),
+    pattern_lut: Some(&LUT249),
 };
-static LUT216: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[290, 1023, 1023, 1023, 1023, 203] };
-static DESC258: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT250: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 517] };
+static DESC293: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|9[09])"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT250),
+};
+static LUT251: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[290, 1023, 1023, 1023, 1023, 203] };
+static DESC294: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:00|1(?:[25]|6(?:00[06]|1(?:1[17]|23))|8\\d\\d)|23|4(?:1|7[014])|5[015]|9[02-49])|555|8[0-79]\\d\\d|8(?:00|4[0-2]|8[0-589])"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT216),
+    pattern_lut: Some(&LUT251),
 };
-static LUT217: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[258, 160] };
-static DESC259: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT252: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[258, 160] };
+static DESC295: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("150|87\\d\\d"),
     example_number: Some("150"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT217),
+    pattern_lut: Some(&LUT252),
 };
-static LUT218: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[290, 823, 831] };
-static DESC260: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT253: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[290, 823, 831] };
+static DESC296: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:00|1(?:5|8\\d\\d)|23|51|9[2-4])|555|8(?:00|4[0-2]|8[0-589])"),
     example_number: Some("100"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT218),
+    pattern_lut: Some(&LUT253),
 };
 static R_GI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GI",
@@ -4654,11 +5022,11 @@ static R_GI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC255,
+    general_desc: &DESC290,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC256),
-    premium_rate: Some(&DESC257),
+    toll_free: Some(&DESC291),
+    premium_rate: Some(&DESC292),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -4666,20 +5034,21 @@ static R_GI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC258),
-    standard_rate: Some(&DESC259),
-    carrier_specific: Some(&DESC260),
+    emergency: Some(&DESC293),
+    short_code: Some(&DESC294),
+    standard_rate: Some(&DESC295),
+    carrier_specific: Some(&DESC296),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT219: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 510] };
-static DESC261: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT254: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 510] };
+static DESC297: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[1-8]\\d"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT219),
+    pattern_lut: Some(&LUT254),
 };
 static R_GL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GL",
@@ -4697,7 +5066,7 @@ static R_GL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC50),
+    toll_free: Some(&DESC55),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -4706,20 +5075,21 @@ static R_GL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC261),
+    emergency: Some(&DESC55),
+    short_code: Some(&DESC297),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT220: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 450, 448] };
-static DESC262: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT255: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 450, 448] };
+static DESC298: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[6-8]|[6-8])"),
     example_number: Some("16"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT220),
+    pattern_lut: Some(&LUT255),
 };
 static R_GM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GM",
@@ -4734,10 +5104,10 @@ static R_GM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC199,
+    general_desc: &DESC229,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC262),
+    toll_free: Some(&DESC298),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -4746,20 +5116,21 @@ static R_GM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC262),
+    emergency: Some(&DESC298),
+    short_code: Some(&DESC298),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT221: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 5, 1023, 1, 16] };
-static DESC263: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT256: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 5, 1023, 1, 16] };
+static DESC299: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("12\\d|40404"),
     example_number: Some("120"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT221),
+    pattern_lut: Some(&LUT256),
 };
 static R_GN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GN",
@@ -4786,27 +5157,28 @@ static R_GN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC263),
+    emergency: None,
+    short_code: Some(&DESC299),
     standard_rate: None,
     carrier_specific: Some(&DESC11),
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT222: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[10, 419, 895] };
-static DESC264: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT257: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[10, 419, 895] };
+static DESC300: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[578]|3(?:00|1[0-689])\\d"),
     example_number: Some("15"),
     possible_length: &[2, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT222),
+    pattern_lut: Some(&LUT257),
 };
-static DESC265: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC301: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[578]|3(?:00[0-79]|1[0-689]\\d)|(?:118[02-9]|3[2469])\\d\\d"),
     example_number: Some("15"),
     possible_length: &[2, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT206),
+    pattern_lut: Some(&LUT241),
 };
 static R_GP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GP",
@@ -4821,11 +5193,11 @@ static R_GP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC93,
+    general_desc: &DESC106,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC264),
-    premium_rate: Some(&DESC95),
+    toll_free: Some(&DESC300),
+    premium_rate: Some(&DESC108),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -4833,43 +5205,52 @@ static R_GP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC265),
+    emergency: Some(&DESC282),
+    short_code: Some(&DESC301),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC266: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC302: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d\\d(?:\\d{2,3})?"),
     example_number: None,
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT2),
 };
-static LUT223: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 579, 837] };
-static DESC267: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT258: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 579, 837] };
+static DESC303: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[089]|1(?:2|6\\d{3})|66|99)"),
     example_number: Some("100"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT223),
+    pattern_lut: Some(&LUT258),
 };
-static LUT224: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 587, 845, 519, 519, 139] };
-static DESC268: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT259: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 579, 581] };
+static DESC304: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:00|12|66|99)"),
+    example_number: Some("100"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT259),
+};
+static LUT260: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 587, 845, 519, 519, 139] };
+static DESC305: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[089]|1(?:2|320|6(?:000|1(?:1[17]|23)))|(?:389|9)9|66)"),
     example_number: Some("100"),
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT224),
+    pattern_lut: Some(&LUT260),
 };
-static LUT225: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 8] };
-static DESC269: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT261: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 8] };
+static DESC306: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("113\\d\\d"),
     example_number: Some("11300"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT225),
+    pattern_lut: Some(&LUT261),
 };
 static R_GR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GR",
@@ -4884,10 +5265,10 @@ static R_GR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC266,
+    general_desc: &DESC302,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC267),
+    toll_free: Some(&DESC303),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -4896,35 +5277,36 @@ static R_GR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC268),
-    standard_rate: Some(&DESC269),
+    emergency: Some(&DESC304),
+    short_code: Some(&DESC305),
+    standard_rate: Some(&DESC306),
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC270: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC307: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[14]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT8),
 };
-static LUT226: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 9] };
-static DESC271: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT262: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 9] };
+static DESC308: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:10|2[03])"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT226),
+    pattern_lut: Some(&LUT262),
 };
-static LUT227: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 167, 1023, 1023, 16] };
-static DESC272: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT263: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 167, 1023, 1023, 16] };
+static DESC309: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("110|40404|1(?:2|[57]\\d)\\d"),
     example_number: Some("110"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT227),
+    pattern_lut: Some(&LUT263),
 };
 static R_GT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GT",
@@ -4939,10 +5321,10 @@ static R_GT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC270,
+    general_desc: &DESC307,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC271),
+    toll_free: Some(&DESC308),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -4951,7 +5333,8 @@ static R_GT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC272),
+    emergency: Some(&DESC308),
+    short_code: Some(&DESC309),
     standard_rate: None,
     carrier_specific: Some(&DESC11),
     sms_services: Some(&DESC11),
@@ -4983,6 +5366,7 @@ static R_GU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC17),
     short_code: Some(&DESC16),
     standard_rate: None,
     carrier_specific: None,
@@ -4990,13 +5374,13 @@ static R_GU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT228: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 392] };
-static DESC273: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT264: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 392] };
+static DESC310: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[378]"),
     example_number: Some("113"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT228),
+    pattern_lut: Some(&LUT264),
 };
 static R_GW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GW",
@@ -5014,7 +5398,7 @@ static R_GW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC273),
+    toll_free: Some(&DESC310),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -5023,44 +5407,53 @@ static R_GW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC273),
+    emergency: Some(&DESC310),
+    short_code: Some(&DESC310),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT229: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[515] };
-static DESC274: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT265: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[515] };
+static DESC311: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[019]\\d{2,3}"),
     example_number: None,
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT229),
+    pattern_lut: Some(&LUT265),
 };
-static LUT230: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 30] };
-static DESC275: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT266: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 30] };
+static DESC312: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("91[1-4]"),
     example_number: Some("911"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT230),
+    pattern_lut: Some(&LUT266),
 };
-static LUT231: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[515, 947, 1023, 410] };
-static DESC276: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT267: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 14] };
+static DESC313: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("91[1-3]"),
+    example_number: Some("911"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT267),
+};
+static LUT268: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[515, 947, 1023, 410] };
+static DESC314: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0(?:02|(?:17|80)1|444|7(?:[67]7|9)|9(?:0[78]|[2-47]))|1(?:443|5[568])|91[1-4]"),
     example_number: Some("002"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT231),
+    pattern_lut: Some(&LUT268),
 };
-static LUT232: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 16, 16] };
-static DESC277: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT269: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 16, 16] };
+static DESC315: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("144\\d"),
     example_number: Some("1440"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT232),
+    pattern_lut: Some(&LUT269),
 };
 static R_GY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "GY",
@@ -5075,10 +5468,10 @@ static R_GY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC274,
+    general_desc: &DESC311,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC275),
+    toll_free: Some(&DESC312),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -5087,50 +5480,51 @@ static R_GY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC276),
+    emergency: Some(&DESC313),
+    short_code: Some(&DESC314),
     standard_rate: None,
-    carrier_specific: Some(&DESC277),
-    sms_services: Some(&DESC277),
+    carrier_specific: Some(&DESC315),
+    sms_services: Some(&DESC315),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC278: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC316: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[19]\\d{2,6}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6, 7],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT12),
 };
-static DESC279: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC317: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|99[29]"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT207),
+    pattern_lut: Some(&LUT233),
 };
-static LUT233: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 903, 1007] };
-static DESC280: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT270: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 903, 1007] };
+static DESC318: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:(?:[0136]\\d|2[14])\\d{0,3}|8[138])|12|2(?:[0-3]\\d{0,4}|(?:58|8[13])\\d{0,3})|7(?:[135-9]\\d{0,4}|219\\d{0,2})|8(?:0(?:(?:[13]|60\\d)\\d|8)|1(?:0\\d|[2-8])|2(?:0[5-9]|(?:18|2)2|3|8[128])|(?:(?:3[0-689]\\d|7(?:2[1-389]|8[0235-9]|93))\\d|8)\\d|50[138]|6(?:1(?:11|86)|8)))|99[29]|10[0139]"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5, 6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT233),
+    pattern_lut: Some(&LUT270),
 };
-static LUT234: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 257, 800] };
-static DESC281: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT271: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 257, 800] };
+static DESC319: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("109|1(?:08|85\\d)\\d"),
     example_number: Some("109"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT234),
+    pattern_lut: Some(&LUT271),
 };
-static LUT235: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 4] };
-static DESC282: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT272: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 4] };
+static DESC320: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("992"),
     example_number: Some("992"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT235),
+    pattern_lut: Some(&LUT272),
 };
 static R_HK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "HK",
@@ -5145,10 +5539,10 @@ static R_HK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC278,
+    general_desc: &DESC316,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC279),
+    toll_free: Some(&DESC317),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -5157,28 +5551,29 @@ static R_HK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC280),
+    emergency: Some(&DESC317),
+    short_code: Some(&DESC318),
     standard_rate: None,
-    carrier_specific: Some(&DESC281),
-    sms_services: Some(&DESC282),
+    carrier_specific: Some(&DESC319),
+    sms_services: Some(&DESC320),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT236: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 512] };
-static DESC283: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT273: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 512] };
+static DESC321: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("199"),
     example_number: Some("199"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT236),
+    pattern_lut: Some(&LUT273),
 };
-static LUT237: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 513, 528, 1, 16] };
-static DESC284: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT274: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 513, 528, 1, 16] };
+static DESC322: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("199|40404"),
     example_number: Some("199"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT237),
+    pattern_lut: Some(&LUT274),
 };
 static R_HN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "HN",
@@ -5196,7 +5591,7 @@ static R_HN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC8,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC283),
+    toll_free: Some(&DESC321),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -5205,51 +5600,60 @@ static R_HN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC284),
+    emergency: Some(&DESC321),
+    short_code: Some(&DESC322),
     standard_rate: None,
     carrier_specific: Some(&DESC11),
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT238: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[963] };
-static DESC285: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT275: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[963] };
+static DESC323: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[016-9]\\d{1,5}"),
     example_number: None,
     possible_length: &[2, 3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT238),
+    pattern_lut: Some(&LUT275),
 };
-static LUT239: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 538, 604] };
-static DESC286: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT276: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 538, 604] };
+static DESC324: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|9[2-4])|9[34]|1(?:16\\d|39)\\d\\d"),
     example_number: Some("93"),
     possible_length: &[2, 3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT239),
+    pattern_lut: Some(&LUT276),
 };
-static LUT240: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[451] };
-static DESC287: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT277: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[451] };
+static DESC325: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("06\\d|(?:118|[6-8]\\d{3})\\d\\d"),
     example_number: Some("060"),
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT240),
+    pattern_lut: Some(&LUT277),
 };
-static DESC288: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT278: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 538, 28] };
+static DESC326: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|9[2-4])|9[34]"),
+    example_number: Some("93"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT278),
+};
+static DESC327: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:06|[6-8]\\d{4})\\d|1(?:1(?:2|6(?:00[06]|1(?:1[17]|23))|8\\d\\d)|3977|9(?:[2-5]|87))|9[34]"),
     example_number: Some("93"),
     possible_length: &[2, 3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT238),
+    pattern_lut: Some(&LUT275),
 };
-static LUT241: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 8, 512] };
-static DESC289: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT279: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 8, 512] };
+static DESC328: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("139\\d\\d"),
     example_number: Some("13900"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT241),
+    pattern_lut: Some(&LUT279),
 };
 static R_HR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "HR",
@@ -5264,11 +5668,11 @@ static R_HR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC285,
+    general_desc: &DESC323,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC286),
-    premium_rate: Some(&DESC287),
+    toll_free: Some(&DESC324),
+    premium_rate: Some(&DESC325),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -5276,28 +5680,29 @@ static R_HR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC288),
+    emergency: Some(&DESC326),
+    short_code: Some(&DESC327),
     standard_rate: None,
-    carrier_specific: Some(&DESC289),
-    sms_services: Some(&DESC289),
+    carrier_specific: Some(&DESC328),
+    sms_services: Some(&DESC328),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT242: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 272] };
-static DESC290: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT280: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 272] };
+static DESC329: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[48]"),
     example_number: Some("114"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT242),
+    pattern_lut: Some(&LUT280),
 };
-static LUT243: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 3, 272, 1, 16] };
-static DESC291: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT281: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 3, 272, 1, 16] };
+static DESC330: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[48]|40404"),
     example_number: Some("114"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT243),
+    pattern_lut: Some(&LUT281),
 };
 static R_HT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "HT",
@@ -5315,7 +5720,7 @@ static R_HT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC8,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC290),
+    toll_free: Some(&DESC329),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -5324,44 +5729,53 @@ static R_HT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC291),
+    emergency: Some(&DESC329),
+    short_code: Some(&DESC330),
     standard_rate: None,
     carrier_specific: Some(&DESC11),
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT244: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 27, 255] };
-static DESC292: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT282: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 27, 255] };
+static DESC331: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[457]|12|4[0-4]\\d)|1(?:16\\d|37|45)\\d\\d"),
     example_number: Some("104"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT244),
+    pattern_lut: Some(&LUT282),
 };
-static LUT245: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 415, 1023, 1023, 135, 11] };
-static DESC293: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT283: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 180] };
+static DESC332: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0[457]|12)"),
+    example_number: Some("104"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT283),
+};
+static LUT284: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 415, 1023, 1023, 135, 11] };
+static DESC333: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[457]|1(?:2|6(?:000|1(?:11|23))|800)|2(?:0[0-4]|1[013489]|2[0-5]|3[0-46]|4[0-24-68]|5[0-2568]|6[06]|7[0-25-7]|8[028]|9[08])|37(?:00|37|7[07])|4(?:0[0-5]|1[013-8]|2[034]|3[23]|4[02-9]|5(?:00|41|67))|777|8(?:1[27-9]|2[04]|40|[589]))"),
     example_number: Some("104"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT245),
+    pattern_lut: Some(&LUT284),
 };
-static LUT246: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 150] };
-static DESC294: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT285: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 150] };
+static DESC334: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:4[0-4]|77)\\d|1(?:18|2|45)\\d\\d"),
     example_number: Some("1200"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT246),
+    pattern_lut: Some(&LUT285),
 };
-static LUT247: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 256, 16] };
-static DESC295: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT286: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 256, 16] };
+static DESC335: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("184\\d"),
     example_number: Some("1840"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT247),
+    pattern_lut: Some(&LUT286),
 };
 static R_HU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "HU",
@@ -5376,10 +5790,10 @@ static R_HU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC56,
+    general_desc: &DESC61,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC292),
+    toll_free: Some(&DESC331),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -5388,52 +5802,53 @@ static R_HU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC293),
+    emergency: Some(&DESC332),
+    short_code: Some(&DESC333),
     standard_rate: None,
-    carrier_specific: Some(&DESC294),
-    sms_services: Some(&DESC295),
+    carrier_specific: Some(&DESC334),
+    sms_services: Some(&DESC335),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT248: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[386] };
-static DESC296: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT287: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[386] };
+static DESC336: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[178]\\d\\d(?:\\d{2,3})?"),
     example_number: None,
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT248),
+    pattern_lut: Some(&LUT287),
 };
-static LUT249: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 781] };
-static DESC297: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT288: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 781] };
+static DESC337: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[02389]"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT249),
+    pattern_lut: Some(&LUT288),
 };
-static LUT250: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[386, 562, 797, 1023, 1023, 16] };
-static DESC298: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT289: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[386, 562, 797, 1023, 1023, 16] };
+static DESC338: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[02389]|40\\d\\d|50264)|71400|89887"),
     example_number: Some("110"),
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT250),
+    pattern_lut: Some(&LUT289),
 };
-static LUT251: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[384, 514, 272] };
-static DESC299: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT290: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[384, 514, 272] };
+static DESC339: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:714|898)\\d\\d"),
     example_number: Some("71400"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT251),
+    pattern_lut: Some(&LUT290),
 };
-static LUT252: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[128, 2, 16] };
-static DESC300: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT291: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[128, 2, 16] };
+static DESC340: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("714\\d\\d"),
     example_number: Some("71400"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT252),
+    pattern_lut: Some(&LUT291),
 };
 static R_ID: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "ID",
@@ -5448,10 +5863,10 @@ static R_ID: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC296,
+    general_desc: &DESC336,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC297),
+    toll_free: Some(&DESC337),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -5460,68 +5875,69 @@ static R_ID: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC298),
+    emergency: Some(&DESC337),
+    short_code: Some(&DESC338),
     standard_rate: None,
-    carrier_specific: Some(&DESC299),
-    sms_services: Some(&DESC300),
+    carrier_specific: Some(&DESC339),
+    sms_services: Some(&DESC340),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT253: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[546] };
-static DESC301: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT292: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[546] };
+static DESC341: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[159]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT253),
+    pattern_lut: Some(&LUT292),
 };
-static LUT254: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 580] };
-static DESC302: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT293: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 580] };
+static DESC342: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:2|6\\d{3})|999"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT254),
+    pattern_lut: Some(&LUT293),
 };
-static LUT255: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[32, 136] };
-static DESC303: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT294: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[32, 136] };
+static DESC343: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("5[37]\\d{3}"),
     example_number: Some("53000"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT255),
+    pattern_lut: Some(&LUT294),
 };
-static LUT256: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[546, 651, 1023, 1023, 1023, 203] };
-static DESC304: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT295: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[546, 651, 1023, 1023, 1023, 203] };
+static DESC344: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:2|6(?:00[06]|1(?:1[17]|23)))|999|(?:1(?:18|9)|5[0137]\\d)\\d\\d"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT256),
+    pattern_lut: Some(&LUT295),
 };
-static LUT257: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[32, 2] };
-static DESC305: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT296: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[32, 2] };
+static DESC345: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("51\\d{3}"),
     example_number: Some("51000"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT257),
+    pattern_lut: Some(&LUT296),
 };
-static LUT258: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[32, 2, 4, 2, 1] };
-static DESC306: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT297: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[32, 2, 4, 2, 1] };
+static DESC346: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("51210"),
     example_number: Some("51210"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT258),
+    pattern_lut: Some(&LUT297),
 };
-static LUT259: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[34, 139] };
-static DESC307: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT298: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[34, 139] };
+static DESC347: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("51210|(?:118|5[037]\\d)\\d\\d"),
     example_number: Some("11800"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT259),
+    pattern_lut: Some(&LUT298),
 };
 static R_IE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "IE",
@@ -5536,11 +5952,11 @@ static R_IE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC301,
+    general_desc: &DESC341,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC302),
-    premium_rate: Some(&DESC303),
+    toll_free: Some(&DESC342),
+    premium_rate: Some(&DESC343),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -5548,43 +5964,43 @@ static R_IE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC304),
-    standard_rate: Some(&DESC305),
-    carrier_specific: Some(&DESC306),
-    sms_services: Some(&DESC307),
+    emergency: Some(&DESC274),
+    short_code: Some(&DESC344),
+    standard_rate: Some(&DESC345),
+    carrier_specific: Some(&DESC346),
+    sms_services: Some(&DESC347),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC308: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC348: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[12]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT144),
+    pattern_lut: Some(&LUT166),
 };
-static LUT260: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 7] };
-static DESC309: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC349: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-2]|12)"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT260),
+    pattern_lut: Some(&LUT76),
 };
-static LUT261: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[6, 1023, 1023, 1023, 1] };
-static DESC310: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT299: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[6, 1023, 1023, 1023, 1] };
+static DESC350: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-2]|1(?:[013-9]\\d|2)|[2-9]\\d\\d)|2407|(?:104|27)00"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT261),
+    pattern_lut: Some(&LUT299),
 };
-static LUT262: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 16] };
-static DESC311: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT300: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 16] };
+static DESC351: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("104\\d\\d"),
     example_number: Some("10400"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT262),
+    pattern_lut: Some(&LUT300),
 };
 static R_IL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "IL",
@@ -5599,10 +6015,10 @@ static R_IL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC308,
+    general_desc: &DESC348,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC309),
+    toll_free: Some(&DESC349),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -5611,35 +6027,36 @@ static R_IL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC310),
+    emergency: Some(&DESC349),
+    short_code: Some(&DESC350),
     standard_rate: None,
-    carrier_specific: Some(&DESC311),
-    sms_services: Some(&DESC311),
+    carrier_specific: Some(&DESC351),
+    sms_services: Some(&DESC351),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT263: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[770] };
-static DESC312: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT301: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[770] };
+static DESC352: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[189]\\d\\d(?:\\d{2,3})?"),
     example_number: None,
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT263),
+    pattern_lut: Some(&LUT301),
 };
-static DESC313: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC353: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d\\d(?:\\d{3})?|8(?:6444|9887)|999"),
     example_number: Some("100"),
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT263),
+    pattern_lut: Some(&LUT301),
 };
-static LUT264: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 576, 272] };
-static DESC314: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT302: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 576, 272] };
+static DESC354: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("8(?:64|98)\\d\\d"),
     example_number: Some("86400"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT264),
+    pattern_lut: Some(&LUT302),
 };
 static R_IM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "IM",
@@ -5654,10 +6071,10 @@ static R_IM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC312,
+    general_desc: &DESC352,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC220),
+    toll_free: Some(&DESC253),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -5666,67 +6083,76 @@ static R_IM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC313),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC353),
     standard_rate: None,
     carrier_specific: None,
-    sms_services: Some(&DESC314),
+    sms_services: Some(&DESC354),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT265: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[422] };
-static DESC315: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT303: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[422] };
+static DESC355: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[12578]\\d{2,8}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6, 7, 8, 9],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT265),
+    pattern_lut: Some(&LUT303),
 };
-static LUT266: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[390] };
-static DESC316: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT304: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[390] };
+static DESC356: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-248]|1[289]|21|[39][89]|4[01]|6(?:1|6\\d?)|8[12])|777|800|1[05]5\\d|1(?:07|51|94)\\d\\d?|(?:1(?:[05]5\\d|70)\\d|261)\\d|1(?:0[369]|10|29|3[126]|9[0-256])\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT266),
+    pattern_lut: Some(&LUT304),
 };
-static LUT267: crate::structs::DigitLut = crate::structs::DigitLut { depth: 8, masks: &[34, 66, 194, 1023, 1023, 1023, 1023, 2] };
-static DESC317: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT305: crate::structs::DigitLut = crate::structs::DigitLut { depth: 8, masks: &[34, 66, 194, 1023, 1023, 1023, 1023, 2] };
+static DESC357: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[67]\\d{4}|56161561"),
     example_number: Some("1160000"),
     possible_length: &[7, 8],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT267),
+    pattern_lut: Some(&LUT305),
 };
-static DESC318: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT306: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[6, 71, 775, 258] };
+static DESC358: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0[0-28]|12|298)|2611"),
+    example_number: Some("100"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT306),
+};
+static DESC359: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:[0-248]|3[39]|5(?:010|6)|6[3468]|7(?:[01357]|[28]0?|4[01])|9[0135-9])|1(?:00|[289])|2(?:1|98)|3(?:11|2[0-2]|63|[89])|4[01]|5(?:1(?:0[0-36]|[127])|54)|6(?:1|6[01]?)|7000|8[12]|9(?:0[013-59]|12|25|4[4-9]\\d?|50|6[1347]|[89]))|2611|5(?:0(?:0(?:0\\d|1|20?)|325|5[2-79]\\d{3,5})|1(?:234|555|717|818|96[49])|2(?:0(?:0[01]|[14]0)|151|555|666|888|9(?:06|99\\d?))|3(?:0[01]0|131|553|(?:66|77)6)|(?:464|55[05])\\d{1,3}|6(?:070|3[68]|43)|717\\d)|777|800|5(?:05(?:0|1\\d)|221|3(?:03|3[23]))\\d{1,4}|5(?:(?:04|88)0|2(?:2[0267]|3[16])|4(?:1[04]|20|3[02])|5(?:3[16]|67)|6(?:06|[67]\\d)|787|9(?:64|90))\\d\\d?|(?:1(?:05[79]|(?:1[67][0-2]|802)\\d|55[23])\\d|5(?:(?:00(?:0\\d|1)|(?:304|616)\\d\\d)\\d|1(?:0[12]|4[2-4])|2(?:2[3589]|3(?:1\\d{3}|2)|4[04]|7[78])|4(?:[02]4|32\\d{4}|4[04]|99)|5(?:1[25]|[36]5|4[45]|93)|7(?:(?:17\\d|57)\\d\\d|[27]7|88)|8(?:3[4-69]|4[01]|5[58]|88(?:8\\d\\d|9)|99)|9(?:0(?:0|2\\d{3})|55|6[67]|77|88)))\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5, 6, 7, 8, 9],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT265),
+    pattern_lut: Some(&LUT303),
 };
-static LUT268: crate::structs::DigitLut = crate::structs::DigitLut { depth: 7, masks: &[32, 130, 48, 156, 1023, 32, 32] };
-static DESC319: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT307: crate::structs::DigitLut = crate::structs::DigitLut { depth: 7, masks: &[32, 130, 48, 156, 1023, 32, 32] };
+static DESC360: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("5(?:14(?:2[5-9]|[34]\\d)|757555)"),
     example_number: Some("51425"),
     possible_length: &[5, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT268),
+    pattern_lut: Some(&LUT307),
 };
-static LUT269: crate::structs::DigitLut = crate::structs::DigitLut { depth: 8, masks: &[34, 766, 995, 1023, 1023, 1023, 1023, 770] };
-static DESC320: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT308: crate::structs::DigitLut = crate::structs::DigitLut { depth: 8, masks: &[34, 766, 995, 1023, 1023, 1023, 1023, 770] };
+static DESC361: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:(?:1[67]\\d\\d|70)\\d\\d|55330|909)|5(?:300\\d|6161(?:17[89]|561))|1(?:[19][89]|21|4[01])"),
     example_number: Some("118"),
     possible_length: &[3, 4, 5, 6, 7, 8],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT269),
+    pattern_lut: Some(&LUT308),
 };
-static LUT270: crate::structs::DigitLut = crate::structs::DigitLut { depth: 8, masks: &[34, 714, 563, 735, 1023, 34, 224, 770] };
-static DESC321: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT309: crate::structs::DigitLut = crate::structs::DigitLut { depth: 8, masks: &[34, 714, 563, 735, 1023, 34, 224, 770] };
+static DESC362: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:39|90[019])|5(?:14(?:2[5-9]|[34]\\d)|6161(?:17[89]|561)|757555)"),
     example_number: Some("139"),
     possible_length: &[3, 4, 5, 7, 8],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT270),
+    pattern_lut: Some(&LUT309),
 };
 static R_IN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "IN",
@@ -5741,11 +6167,11 @@ static R_IN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC315,
+    general_desc: &DESC355,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC316),
-    premium_rate: Some(&DESC317),
+    toll_free: Some(&DESC356),
+    premium_rate: Some(&DESC357),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -5753,717 +6179,48 @@ static R_IN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC318),
-    standard_rate: Some(&DESC319),
-    carrier_specific: Some(&DESC320),
-    sms_services: Some(&DESC321),
+    emergency: Some(&DESC358),
+    short_code: Some(&DESC359),
+    standard_rate: Some(&DESC360),
+    carrier_specific: Some(&DESC361),
+    sms_services: Some(&DESC362),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT271: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[658] };
-static DESC322: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT310: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[658] };
+static DESC363: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1479]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT271),
+    pattern_lut: Some(&LUT310),
 };
-static LUT272: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 7, 53] };
-static DESC323: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT311: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 7, 53] };
+static DESC364: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[04]|15|22)"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT272),
+    pattern_lut: Some(&LUT311),
 };
-static LUT273: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[658, 535, 319, 262, 128] };
-static DESC324: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT312: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[658, 535, 319, 262, 128] };
+static DESC365: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[04]|15|22)|4432|71117|9988"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT273),
+    pattern_lut: Some(&LUT312),
 };
-static LUT274: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[656, 530, 266] };
-static DESC325: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT313: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[656, 530, 266] };
+static DESC366: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:443|711\\d|998)\\d"),
     example_number: Some("4430"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT274),
+    pattern_lut: Some(&LUT313),
 };
 static R_IQ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "IQ",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC322,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC323),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC324),
-    standard_rate: None,
-    carrier_specific: Some(&DESC325),
-    sms_services: Some(&DESC325),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT275: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[518] };
-static DESC326: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[129]\\d{2,5}"),
-    example_number: None,
-    possible_length: &[3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT275),
-};
-static DESC327: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[0-68]|2[0-59]|9[0-579])|911"),
-    example_number: Some("110"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT104),
-};
-static LUT276: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[518, 895, 1023, 1023, 705, 512] };
-static DESC328: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[0-68]|2[0-59]|3[346-8]|4(?:[0147]|[289]0)|5(?:0[14]|1[02479]|2[0-3]|39|[49]0|65)|6(?:[16]6|[27]|90)|8(?:03|1[18]|22|3[37]|4[28]|88|99)|9[0-579])|20(?:[09]0|1(?:[038]|1[079]|26|9[69])|2[01])|9(?:11|9(?:0009|90))"),
-    example_number: Some("110"),
-    possible_length: &[3, 4, 5, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT276),
-};
-static LUT277: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 288, 863] };
-static DESC329: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:5[0-469]|8[0-489])\\d"),
-    example_number: Some("1500"),
-    possible_length: &[4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT277),
-};
-static LUT278: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 800, 863] };
-static DESC330: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:1(?:5[0-469]|8[0-489])|99(?:0\\d\\d|9))\\d"),
-    example_number: Some("1500"),
-    possible_length: &[4, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT278),
-};
-static LUT279: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 1] };
-static DESC331: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("990\\d{3}"),
-    example_number: Some("990000"),
-    possible_length: &[6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT279),
-};
-static R_IR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "IR",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC326,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC327),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC328),
-    standard_rate: Some(&DESC329),
-    carrier_specific: Some(&DESC330),
-    sms_services: Some(&DESC331),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC332: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1\\d\\d(?:\\d(?:\\d{2})?)?"),
-    example_number: None,
-    possible_length: &[3, 4, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT2),
-};
-static LUT280: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 130, 6] };
-static DESC333: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:12|71\\d)"),
-    example_number: Some("112"),
-    possible_length: &[3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT280),
-};
-static LUT281: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 946, 503, 1011, 6, 72] };
-static DESC334: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1(?:[28]|61(?:16|23))|4(?:00|1[145]|4[0146])|55|7(?:00|17|7[07-9])|8(?:[02]0|1[16-9]|88)|900)"),
-    example_number: Some("112"),
-    possible_length: &[3, 4, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT281),
-};
-static LUT282: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 16, 17] };
-static DESC335: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("14(?:0\\d|41)"),
-    example_number: Some("1400"),
-    possible_length: &[4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT282),
-};
-static LUT283: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 528, 3] };
-static DESC336: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:415|90\\d)"),
-    example_number: Some("1415"),
-    possible_length: &[4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT283),
-};
-static R_IS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "IS",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC332,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC333),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC334),
-    standard_rate: None,
-    carrier_specific: Some(&DESC335),
-    sms_services: Some(&DESC336),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC337: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[14]\\d{2,6}"),
-    example_number: None,
-    possible_length: &[3, 4, 5, 6, 7],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT8),
-};
-static LUT284: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 274, 492] };
-static DESC338: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1(?:[2358]|6\\d{3})|46|87)"),
-    example_number: Some("112"),
-    possible_length: &[3, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT284),
-};
-static LUT285: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[18, 436] };
-static DESC339: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:12|4(?:[478](?:[0-4]|[5-9]\\d\\d)|55))\\d\\d"),
-    example_number: Some("1200"),
-    possible_length: &[4, 5, 7],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT285),
-};
-static DESC340: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:0\\d{2,3}|1(?:[2-57-9]|6(?:000|111))|3[39]|4(?:82|9\\d{1,3})|5(?:00|1[58]|2[25]|3[03]|44|[59])|60|8[67]|9(?:[01]|2[2-9]|4\\d|696))|4(?:2323|5045)|14\\d|(?:1(?:2|92[01])|4(?:3(?:[01]|[45]\\d\\d)|[478](?:[0-4]|[5-9]\\d\\d)|55))\\d\\d"),
-    example_number: Some("112"),
-    possible_length: &[3, 4, 5, 6, 7],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT8),
-};
-static LUT286: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[16, 440] };
-static DESC341: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("4(?:3(?:[01]|[45]\\d\\d)|[478](?:[0-4]|[5-9]\\d\\d)|5[05])\\d\\d"),
-    example_number: Some("43000"),
-    possible_length: &[5, 7],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT286),
-};
-static R_IT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "IT",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC337,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC338),
-    premium_rate: Some(&DESC339),
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC340),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: Some(&DESC341),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC342: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[129]\\d\\d(?:\\d(?:\\d{2})?)?"),
-    example_number: None,
-    possible_length: &[3, 4, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT275),
-};
-static LUT287: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[518, 959] };
-static DESC343: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:00|1(?:2|8\\d{3})|23|4(?:[14]|28|7\\d)|5\\d|7(?:0[12]|[128]|35?)|808|9[0135])|23[2-4]|999"),
-    example_number: Some("100"),
-    possible_length: &[3, 4, 6],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT287),
-};
-static R_JE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "JE",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC342,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC249),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC343),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT288: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 258, 775] };
-static DESC344: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11[029]|9(?:11|88)"),
-    example_number: Some("110"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT288),
-};
-static LUT289: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 386, 839] };
-static DESC345: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[029]|76)|9(?:11|88)"),
-    example_number: Some("110"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT289),
-};
-static R_JM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "JM",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC12,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC344),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC345),
-    standard_rate: None,
-    carrier_specific: Some(&DESC15),
-    sms_services: Some(&DESC15),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC346: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[19]\\d\\d(?:\\d{2})?"),
-    example_number: None,
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT12),
-};
-static LUT290: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 515, 254] };
-static DESC347: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:0[235]|1[2-6]|9[127])|911"),
-    example_number: Some("102"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT290),
-};
-static LUT291: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[512, 863] };
-static DESC348: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("9[0-4689]\\d{3}"),
-    example_number: Some("90000"),
-    possible_length: &[5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT291),
-};
-static LUT292: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 863] };
-static DESC349: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:0[2359]|1[0-68]|9[0-24-79])|9[0-4689]\\d{3}|911"),
-    example_number: Some("102"),
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT292),
-};
-static R_JO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "JO",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC346,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC347),
-    premium_rate: Some(&DESC348),
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC349),
-    standard_rate: None,
-    carrier_specific: Some(&DESC348),
-    sms_services: Some(&DESC348),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC350: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[01]\\d\\d(?:\\d{5,7})?"),
-    example_number: None,
-    possible_length: &[3, 8, 9, 10],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT113),
-};
-static LUT293: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[3, 275, 789, 612] };
-static DESC351: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("000[2569]\\d{4,6}|1(?:0[24]|1[089]|44|89)"),
-    example_number: Some("102"),
-    possible_length: &[3, 8, 9, 10],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT293),
-};
-static LUT294: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[1, 1, 1, 612] };
-static DESC352: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("000[2569]\\d{4,6}"),
-    example_number: Some("00020000"),
-    possible_length: &[8, 9, 10],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT294),
-};
-static R_JP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "JP",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC350,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC98),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC351),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: Some(&DESC352),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT295: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 546, 597] };
-static DESC353: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1(?:[246]|9\\d)|5(?:01|2[127]|6[26]\\d))|999"),
-    example_number: Some("112"),
-    possible_length: &[3, 4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT295),
-};
-static LUT296: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 1, 512] };
-static DESC354: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("909\\d\\d"),
-    example_number: Some("90900"),
-    possible_length: &[5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT296),
-};
-static DESC355: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:0(?:[07-9]|1[0-25]|400)|1(?:[024-6]|9[0-579])|2[1-3]|3[01]|4[14]|5(?:[01][01]|2[0-24-79]|33|4[05]|5[59]|6(?:00|29|6[67]))|(?:6[035]\\d|[78])\\d|9(?:[02-9]\\d\\d|19))|(?:(?:2[0-79]|[37][0-29]|4[0-4]|6[2357]|8\\d)\\d|5(?:[0-7]\\d|99))\\d\\d|9(?:09\\d\\d|99)|8988"),
-    example_number: Some("100"),
-    possible_length: &[3, 4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
-};
-static DESC356: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:(?:04|6[35])\\d\\d|3[01]|4[14]|5(?:1\\d|2[25]))|(?:(?:2[0-79]|[37][0-29]|4[0-4]|6[2357]|8\\d)\\d|5(?:[0-7]\\d|99)|909)\\d\\d|898\\d"),
-    example_number: Some("130"),
-    possible_length: &[3, 4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
-};
-static LUT297: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[786, 625, 891] };
-static DESC357: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:(?:04|6[035])\\d\\d|4[14]|5(?:01|55|6[26]\\d))|40404|8988|909\\d\\d"),
-    example_number: Some("141"),
-    possible_length: &[3, 4, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT297),
-};
-static R_KE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "KE",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC145,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC353),
-    premium_rate: Some(&DESC354),
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC355),
-    standard_rate: None,
-    carrier_specific: Some(&DESC356),
-    sms_services: Some(&DESC357),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT298: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[18, 1, 30, 1] };
-static DESC358: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("10[1-3]|4040"),
-    example_number: Some("101"),
-    possible_length: &[3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT298),
-};
-static DESC359: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("404\\d"),
-    example_number: Some("4040"),
-    possible_length: &[4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT11),
-};
-static R_KG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "KG",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC140,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC25),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC358),
-    standard_rate: None,
-    carrier_specific: Some(&DESC359),
-    sms_services: Some(&DESC359),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT299: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[82] };
-static DESC360: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[146]\\d\\d(?:\\d{2})?"),
-    example_number: None,
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT299),
-};
-static LUT300: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[66, 66, 960] };
-static DESC361: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11[7-9]|666"),
-    example_number: Some("117"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT300),
-};
-static LUT301: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[82, 67, 976, 1, 16] };
-static DESC362: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11[7-9]|40404|666"),
-    example_number: Some("117"),
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT301),
-};
-static R_KH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "KH",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC360,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC361),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC362),
-    standard_rate: None,
-    carrier_specific: Some(&DESC11),
-    sms_services: Some(&DESC11),
-    number_format: &[],
-    intl_number_format: &[],
-};
-static LUT302: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[642] };
-static DESC363: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[179]\\d{2,3}"),
-    example_number: None,
-    possible_length: &[3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT302),
-};
-static LUT303: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 512, 60] };
-static DESC364: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("19[2-5]|99[2-4]"),
-    example_number: Some("192"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT303),
-};
-static LUT304: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[642, 897, 511, 551] };
-static DESC365: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:05[0-259]|88|9[2-5])|777|99[2-4]|10[0-8]"),
-    example_number: Some("100"),
-    possible_length: &[3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT304),
-};
-static LUT305: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 8] };
-static DESC366: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("103"),
-    example_number: Some("103"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT305),
-};
-static R_KI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "KI",
     country_code: 0,
     international_prefix: None,
     preferred_international_prefix: None,
@@ -6487,94 +6244,71 @@ static R_KI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC364),
     short_code: Some(&DESC365),
-    standard_rate: Some(&DESC366),
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static R_KM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "KM",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC73,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC74),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC74),
     standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
+    carrier_specific: Some(&DESC366),
+    sms_services: Some(&DESC366),
     number_format: &[],
     intl_number_format: &[],
 };
-static R_KN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "KN",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC183,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC184),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC184),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
+static LUT314: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[518] };
 static DESC367: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[18]\\d\\d"),
+    national_number_pattern: Some("[129]\\d{2,5}"),
     example_number: None,
-    possible_length: &[3],
+    possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT66),
+    pattern_lut: Some(&LUT314),
 };
-static LUT306: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[258, 2, 516] };
 static DESC368: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11[29]|819"),
-    example_number: Some("112"),
+    national_number_pattern: Some("1(?:1[0-68]|2[0-59]|9[0-579])|911"),
+    example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT306),
+    pattern_lut: Some(&LUT119),
 };
-static R_KP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "KP",
+static LUT315: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 6, 39] };
+static DESC369: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[025]|25)|911"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT315),
+};
+static LUT316: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[518, 895, 1023, 1023, 705, 512] };
+static DESC370: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[0-68]|2[0-59]|3[346-8]|4(?:[0147]|[289]0)|5(?:0[14]|1[02479]|2[0-3]|39|[49]0|65)|6(?:[16]6|[27]|90)|8(?:03|1[18]|22|3[37]|4[28]|88|99)|9[0-579])|20(?:[09]0|1(?:[038]|1[079]|26|9[69])|2[01])|9(?:11|9(?:0009|90))"),
+    example_number: Some("110"),
+    possible_length: &[3, 4, 5, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT316),
+};
+static LUT317: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 288, 863] };
+static DESC371: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:5[0-469]|8[0-489])\\d"),
+    example_number: Some("1500"),
+    possible_length: &[4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT317),
+};
+static LUT318: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 800, 863] };
+static DESC372: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("(?:1(?:5[0-469]|8[0-489])|99(?:0\\d\\d|9))\\d"),
+    example_number: Some("1500"),
+    possible_length: &[4, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT318),
+};
+static LUT319: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 1] };
+static DESC373: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("990\\d{3}"),
+    example_number: Some("990000"),
+    possible_length: &[6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT319),
+};
+static R_IR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "IR",
     country_code: 0,
     international_prefix: None,
     preferred_international_prefix: None,
@@ -6598,109 +6332,55 @@ static R_KP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC368),
-    standard_rate: None,
-    carrier_specific: None,
-    sms_services: None,
-    number_format: &[],
-    intl_number_format: &[],
-};
-static DESC369: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1\\d\\d(?:\\d(?:\\d(?:\\d{3})?)?)?"),
-    example_number: None,
-    possible_length: &[3, 4, 5, 8],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT2),
-};
-static LUT307: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 270, 908, 1] };
-static DESC370: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[27-9]|28|330|82)"),
-    example_number: Some("112"),
-    possible_length: &[3, 4],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT307),
-};
-static LUT308: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 991, 1023, 1007] };
-static DESC371: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:0[015]|1\\d|2[01357-9]|3(?:0[01]|2|3[0-35-9]|45?|5[057]|6[569]|7[79]|8[2589]|9[0189])|41|[6-9]114)|18[28]|1811\\d{4}|1[01]114"),
-    example_number: Some("100"),
-    possible_length: &[3, 4, 5, 8],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT308),
-};
-static LUT309: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 979, 115] };
-static DESC372: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:0[01]|1[4-6]|41|8114)|1(?:[0679]1\\d|111)\\d"),
-    example_number: Some("100"),
-    possible_length: &[3, 5],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT309),
-};
-static LUT310: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 256, 2] };
-static DESC373: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("181\\d{5}"),
-    example_number: Some("18100000"),
-    possible_length: &[8],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT310),
-};
-static R_KR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "KR",
-    country_code: 0,
-    international_prefix: None,
-    preferred_international_prefix: None,
-    national_prefix: None,
-    preferred_extn_prefix: None,
-    national_prefix_for_parsing: None,
-    national_prefix_transform_rule: None,
-    leading_digits: None,
-    leading_digits_lut: None,
-    main_country_for_code: false,
-    mobile_number_portable_region: false,
-    general_desc: &DESC369,
-    fixed_line: None,
-    mobile: None,
-    toll_free: Some(&DESC370),
-    premium_rate: None,
-    shared_cost: None,
-    personal_number: None,
-    voip: None,
-    pager: None,
-    uan: None,
-    voicemail: None,
-    no_international_dialling: None,
-    short_code: Some(&DESC371),
-    standard_rate: None,
+    emergency: Some(&DESC369),
+    short_code: Some(&DESC370),
+    standard_rate: Some(&DESC371),
     carrier_specific: Some(&DESC372),
     sms_services: Some(&DESC373),
     number_format: &[],
     intl_number_format: &[],
 };
 static DESC374: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[18]\\d\\d(?:\\d{2})?"),
+    national_number_pattern: Some("1\\d\\d(?:\\d(?:\\d{2})?)?"),
     example_number: None,
-    possible_length: &[3, 5],
+    possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT66),
+    pattern_lut: Some(&LUT2),
 };
-static LUT311: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[258, 767, 1023, 256, 128] };
+static LUT320: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 130, 6] };
 static DESC375: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1[0-7]\\d|89887"),
-    example_number: Some("100"),
-    possible_length: &[3, 5],
+    national_number_pattern: Some("1(?:12|71\\d)"),
+    example_number: Some("112"),
+    possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT311),
+    pattern_lut: Some(&LUT320),
 };
-static LUT312: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 512, 256] };
+static LUT321: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 946, 503, 1011, 6, 72] };
 static DESC376: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("898\\d\\d"),
-    example_number: Some("89800"),
-    possible_length: &[5],
+    national_number_pattern: Some("1(?:1(?:[28]|61(?:16|23))|4(?:00|1[145]|4[0146])|55|7(?:00|17|7[07-9])|8(?:[02]0|1[16-9]|88)|900)"),
+    example_number: Some("112"),
+    possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT312),
+    pattern_lut: Some(&LUT321),
 };
-static R_KW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
-    id: "KW",
+static LUT322: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 16, 17] };
+static DESC377: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("14(?:0\\d|41)"),
+    example_number: Some("1400"),
+    possible_length: &[4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT322),
+};
+static LUT323: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 528, 3] };
+static DESC378: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:415|90\\d)"),
+    example_number: Some("1415"),
+    possible_length: &[4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT323),
+};
+static R_IS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "IS",
     country_code: 0,
     international_prefix: None,
     preferred_international_prefix: None,
@@ -6715,7 +6395,7 @@ static R_KW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC374,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC50),
+    toll_free: Some(&DESC375),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -6724,9 +6404,829 @@ static R_KW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC375),
+    emergency: Some(&DESC55),
+    short_code: Some(&DESC376),
     standard_rate: None,
-    carrier_specific: Some(&DESC376),
+    carrier_specific: Some(&DESC377),
+    sms_services: Some(&DESC378),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC379: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[14]\\d{2,6}"),
+    example_number: None,
+    possible_length: &[3, 4, 5, 6, 7],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT8),
+};
+static LUT324: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 274, 492] };
+static DESC380: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1(?:[2358]|6\\d{3})|46|87)"),
+    example_number: Some("112"),
+    possible_length: &[3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT324),
+};
+static LUT325: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[18, 436] };
+static DESC381: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("(?:12|4(?:[478](?:[0-4]|[5-9]\\d\\d)|55))\\d\\d"),
+    example_number: Some("1200"),
+    possible_length: &[4, 5, 7],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT325),
+};
+static LUT326: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 300] };
+static DESC382: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[2358]"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT326),
+};
+static DESC383: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0\\d{2,3}|1(?:[2-57-9]|6(?:000|111))|3[39]|4(?:82|9\\d{1,3})|5(?:00|1[58]|2[25]|3[03]|44|[59])|60|8[67]|9(?:[01]|2[2-9]|4\\d|696))|4(?:2323|5045)|14\\d|(?:1(?:2|92[01])|4(?:3(?:[01]|[45]\\d\\d)|[478](?:[0-4]|[5-9]\\d\\d)|55))\\d\\d"),
+    example_number: Some("112"),
+    possible_length: &[3, 4, 5, 6, 7],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT8),
+};
+static LUT327: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[16, 440] };
+static DESC384: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("4(?:3(?:[01]|[45]\\d\\d)|[478](?:[0-4]|[5-9]\\d\\d)|5[05])\\d\\d"),
+    example_number: Some("43000"),
+    possible_length: &[5, 7],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT327),
+};
+static R_IT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "IT",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC379,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC380),
+    premium_rate: Some(&DESC381),
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC382),
+    short_code: Some(&DESC383),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: Some(&DESC384),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC385: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[129]\\d\\d(?:\\d(?:\\d{2})?)?"),
+    example_number: None,
+    possible_length: &[3, 4, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT314),
+};
+static LUT328: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[518, 959] };
+static DESC386: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:00|1(?:2|8\\d{3})|23|4(?:[14]|28|7\\d)|5\\d|7(?:0[12]|[128]|35?)|808|9[0135])|23[2-4]|999"),
+    example_number: Some("100"),
+    possible_length: &[3, 4, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT328),
+};
+static R_JE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "JE",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC385,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC274),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC274),
+    short_code: Some(&DESC386),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT329: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 258, 775] };
+static DESC387: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[029]|9(?:11|88)"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT329),
+};
+static LUT330: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 2, 519] };
+static DESC388: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[029]|911"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT330),
+};
+static LUT331: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 386, 839] };
+static DESC389: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[029]|76)|9(?:11|88)"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT331),
+};
+static R_JM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "JM",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC12,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC387),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC388),
+    short_code: Some(&DESC389),
+    standard_rate: None,
+    carrier_specific: Some(&DESC15),
+    sms_services: Some(&DESC15),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC390: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[19]\\d\\d(?:\\d{2})?"),
+    example_number: None,
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT12),
+};
+static LUT332: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 515, 254] };
+static DESC391: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0[235]|1[2-6]|9[127])|911"),
+    example_number: Some("102"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT332),
+};
+static LUT333: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[512, 863] };
+static DESC392: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("9[0-4689]\\d{3}"),
+    example_number: Some("90000"),
+    possible_length: &[5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT333),
+};
+static LUT334: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 134] };
+static DESC393: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|9[127])|911"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT334),
+};
+static LUT335: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 863] };
+static DESC394: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0[2359]|1[0-68]|9[0-24-79])|9[0-4689]\\d{3}|911"),
+    example_number: Some("102"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT335),
+};
+static R_JO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "JO",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC390,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC391),
+    premium_rate: Some(&DESC392),
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC393),
+    short_code: Some(&DESC394),
+    standard_rate: None,
+    carrier_specific: Some(&DESC392),
+    sms_services: Some(&DESC392),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC395: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[01]\\d\\d(?:\\d{5,7})?"),
+    example_number: None,
+    possible_length: &[3, 8, 9, 10],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT130),
+};
+static LUT336: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 513] };
+static DESC396: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[09]"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT336),
+};
+static LUT337: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[3, 275, 789, 612] };
+static DESC397: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("000[2569]\\d{4,6}|1(?:0[24]|1[089]|44|89)"),
+    example_number: Some("102"),
+    possible_length: &[3, 8, 9, 10],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT337),
+};
+static LUT338: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[1, 1, 1, 612] };
+static DESC398: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("000[2569]\\d{4,6}"),
+    example_number: Some("00020000"),
+    possible_length: &[8, 9, 10],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT338),
+};
+static R_JP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "JP",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC395,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC112),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC396),
+    short_code: Some(&DESC397),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: Some(&DESC398),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT339: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 546, 597] };
+static DESC399: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1(?:[246]|9\\d)|5(?:01|2[127]|6[26]\\d))|999"),
+    example_number: Some("112"),
+    possible_length: &[3, 4, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT339),
+};
+static LUT340: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 1, 512] };
+static DESC400: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("909\\d\\d"),
+    example_number: Some("90900"),
+    possible_length: &[5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT340),
+};
+static LUT341: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 532] };
+static DESC401: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[24]|999"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT341),
+};
+static DESC402: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0(?:[07-9]|1[0-25]|400)|1(?:[024-6]|9[0-579])|2[1-3]|3[01]|4[14]|5(?:[01][01]|2[0-24-79]|33|4[05]|5[59]|6(?:00|29|6[67]))|(?:6[035]\\d|[78])\\d|9(?:[02-9]\\d\\d|19))|(?:(?:2[0-79]|[37][0-29]|4[0-4]|6[2357]|8\\d)\\d|5(?:[0-7]\\d|99))\\d\\d|9(?:09\\d\\d|99)|8988"),
+    example_number: Some("100"),
+    possible_length: &[3, 4, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT73),
+};
+static DESC403: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:(?:04|6[35])\\d\\d|3[01]|4[14]|5(?:1\\d|2[25]))|(?:(?:2[0-79]|[37][0-29]|4[0-4]|6[2357]|8\\d)\\d|5(?:[0-7]\\d|99)|909)\\d\\d|898\\d"),
+    example_number: Some("130"),
+    possible_length: &[3, 4, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT73),
+};
+static LUT342: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[786, 625, 891] };
+static DESC404: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:(?:04|6[035])\\d\\d|4[14]|5(?:01|55|6[26]\\d))|40404|8988|909\\d\\d"),
+    example_number: Some("141"),
+    possible_length: &[3, 4, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT342),
+};
+static R_KE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "KE",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC166,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC399),
+    premium_rate: Some(&DESC400),
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC401),
+    short_code: Some(&DESC402),
+    standard_rate: None,
+    carrier_specific: Some(&DESC403),
+    sms_services: Some(&DESC404),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT343: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[18, 1, 30, 1] };
+static DESC405: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("10[1-3]|4040"),
+    example_number: Some("101"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT343),
+};
+static DESC406: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("404\\d"),
+    example_number: Some("4040"),
+    possible_length: &[4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT11),
+};
+static R_KG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "KG",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC161,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC27),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC27),
+    short_code: Some(&DESC405),
+    standard_rate: None,
+    carrier_specific: Some(&DESC406),
+    sms_services: Some(&DESC406),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT344: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[82] };
+static DESC407: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[146]\\d\\d(?:\\d{2})?"),
+    example_number: None,
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT344),
+};
+static LUT345: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[66, 66, 960] };
+static DESC408: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[7-9]|666"),
+    example_number: Some("117"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT345),
+};
+static LUT346: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[82, 67, 976, 1, 16] };
+static DESC409: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[7-9]|40404|666"),
+    example_number: Some("117"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT346),
+};
+static R_KH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "KH",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC407,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC408),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC408),
+    short_code: Some(&DESC409),
+    standard_rate: None,
+    carrier_specific: Some(&DESC11),
+    sms_services: Some(&DESC11),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static LUT347: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[642] };
+static DESC410: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[179]\\d{2,3}"),
+    example_number: None,
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT347),
+};
+static LUT348: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 512, 60] };
+static DESC411: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("19[2-5]|99[2-4]"),
+    example_number: Some("192"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT348),
+};
+static LUT349: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[642, 897, 511, 551] };
+static DESC412: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:05[0-259]|88|9[2-5])|777|99[2-4]|10[0-8]"),
+    example_number: Some("100"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT349),
+};
+static LUT350: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 8] };
+static DESC413: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("103"),
+    example_number: Some("103"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT350),
+};
+static R_KI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "KI",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC410,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC411),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC411),
+    short_code: Some(&DESC412),
+    standard_rate: Some(&DESC413),
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static R_KM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "KM",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC82,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC83),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC83),
+    short_code: Some(&DESC83),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static R_KN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "KN",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC211,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC212),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC213),
+    short_code: Some(&DESC212),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC414: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[18]\\d\\d"),
+    example_number: None,
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT74),
+};
+static LUT351: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[258, 2, 516] };
+static DESC415: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[29]|819"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT351),
+};
+static R_KP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "KP",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC414,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC415),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC415),
+    short_code: Some(&DESC415),
+    standard_rate: None,
+    carrier_specific: None,
+    sms_services: None,
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC416: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1\\d\\d(?:\\d(?:\\d(?:\\d{3})?)?)?"),
+    example_number: None,
+    possible_length: &[3, 4, 5, 8],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT2),
+};
+static LUT352: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 270, 908, 1] };
+static DESC417: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[27-9]|28|330|82)"),
+    example_number: Some("112"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT352),
+};
+static LUT353: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 516] };
+static DESC418: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[29]"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT353),
+};
+static LUT354: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 991, 1023, 1007] };
+static DESC419: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0[015]|1\\d|2[01357-9]|3(?:0[01]|2|3[0-35-9]|45?|5[057]|6[569]|7[79]|8[2589]|9[0189])|41|[6-9]114)|18[28]|1811\\d{4}|1[01]114"),
+    example_number: Some("100"),
+    possible_length: &[3, 4, 5, 8],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT354),
+};
+static LUT355: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 979, 115] };
+static DESC420: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0[01]|1[4-6]|41|8114)|1(?:[0679]1\\d|111)\\d"),
+    example_number: Some("100"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT355),
+};
+static LUT356: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 256, 2] };
+static DESC421: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("181\\d{5}"),
+    example_number: Some("18100000"),
+    possible_length: &[8],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT356),
+};
+static R_KR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "KR",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC416,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC417),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC418),
+    short_code: Some(&DESC419),
+    standard_rate: None,
+    carrier_specific: Some(&DESC420),
+    sms_services: Some(&DESC421),
+    number_format: &[],
+    intl_number_format: &[],
+};
+static DESC422: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("[18]\\d\\d(?:\\d{2})?"),
+    example_number: None,
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT74),
+};
+static LUT357: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[258, 767, 1023, 256, 128] };
+static DESC423: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1[0-7]\\d|89887"),
+    example_number: Some("100"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT357),
+};
+static LUT358: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 512, 256] };
+static DESC424: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("898\\d\\d"),
+    example_number: Some("89800"),
+    possible_length: &[5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT358),
+};
+static R_KW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
+    id: "KW",
+    country_code: 0,
+    international_prefix: None,
+    preferred_international_prefix: None,
+    national_prefix: None,
+    preferred_extn_prefix: None,
+    national_prefix_for_parsing: None,
+    national_prefix_transform_rule: None,
+    leading_digits: None,
+    leading_digits_lut: None,
+    main_country_for_code: false,
+    mobile_number_portable_region: false,
+    general_desc: &DESC422,
+    fixed_line: None,
+    mobile: None,
+    toll_free: Some(&DESC55),
+    premium_rate: None,
+    shared_cost: None,
+    personal_number: None,
+    voip: None,
+    pager: None,
+    uan: None,
+    voicemail: None,
+    no_international_dialling: None,
+    emergency: Some(&DESC55),
+    short_code: Some(&DESC423),
+    standard_rate: None,
+    carrier_specific: Some(&DESC424),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
@@ -6756,6 +7256,7 @@ static R_KY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC17),
     short_code: Some(&DESC16),
     standard_rate: None,
     carrier_specific: None,
@@ -6763,37 +7264,37 @@ static R_KY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT313: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[30] };
-static DESC377: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT359: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[30] };
+static DESC425: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-4]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT313),
+    pattern_lut: Some(&LUT359),
 };
-static LUT314: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[6, 3, 14] };
-static DESC378: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT360: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[6, 3, 14] };
+static DESC426: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[1-3]|12)|212\\d"),
     example_number: Some("101"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT314),
+    pattern_lut: Some(&LUT360),
 };
-static LUT315: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[30, 3, 30, 3, 1] };
-static DESC379: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT361: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[30, 3, 30, 3, 1] };
+static DESC427: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[1-4]|12)|2121|(?:3040|404)0"),
     example_number: Some("101"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT315),
+    pattern_lut: Some(&LUT361),
 };
-static LUT316: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[24, 1, 16] };
-static DESC380: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT362: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[24, 1, 16] };
+static DESC428: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:304\\d|404)\\d"),
     example_number: Some("4040"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT316),
+    pattern_lut: Some(&LUT362),
 };
 static R_KZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "KZ",
@@ -6808,10 +7309,10 @@ static R_KZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC377,
+    general_desc: &DESC425,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC378),
+    toll_free: Some(&DESC426),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -6820,20 +7321,21 @@ static R_KZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC379),
+    emergency: Some(&DESC58),
+    short_code: Some(&DESC427),
     standard_rate: None,
-    carrier_specific: Some(&DESC380),
-    sms_services: Some(&DESC380),
+    carrier_specific: Some(&DESC428),
+    sms_services: Some(&DESC428),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT317: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 35] };
-static DESC381: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT363: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 35] };
+static DESC429: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("19[015]"),
     example_number: Some("190"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT317),
+    pattern_lut: Some(&LUT363),
 };
 static R_LA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LA",
@@ -6851,7 +7353,7 @@ static R_LA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC381),
+    toll_free: Some(&DESC429),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -6860,20 +7362,21 @@ static R_LA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC381),
+    emergency: Some(&DESC429),
+    short_code: Some(&DESC429),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT318: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 658, 549] };
-static DESC382: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT364: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 658, 549] };
+static DESC430: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|40|75)|999"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT318),
+    pattern_lut: Some(&LUT364),
 };
 static R_LB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LB",
@@ -6891,7 +7394,7 @@ static R_LB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC382),
+    toll_free: Some(&DESC430),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -6900,7 +7403,8 @@ static R_LB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC382),
+    emergency: Some(&DESC430),
+    short_code: Some(&DESC430),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -6932,6 +7436,7 @@ static R_LC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC1),
     short_code: Some(&DESC13),
     standard_rate: None,
     carrier_specific: None,
@@ -6939,21 +7444,13 @@ static R_LC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT319: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 18, 404] };
-static DESC383: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:1[278]|44)"),
-    example_number: Some("112"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT319),
-};
-static LUT320: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 434, 447, 290] };
-static DESC384: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT365: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 434, 447, 290] };
+static DESC431: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:[278]|45)|4[3-57]|50|75|81[18])"),
     example_number: Some("112"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT320),
+    pattern_lut: Some(&LUT365),
 };
 static R_LI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LI",
@@ -6968,10 +7465,10 @@ static R_LI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC383),
+    toll_free: Some(&DESC156),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -6980,28 +7477,29 @@ static R_LI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC384),
+    emergency: Some(&DESC156),
+    short_code: Some(&DESC431),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT321: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 837] };
-static DESC385: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT366: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 837] };
+static DESC432: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[02689]"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT321),
+    pattern_lut: Some(&LUT366),
 };
-static LUT322: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 522] };
-static DESC386: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT367: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 522] };
+static DESC433: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[024-9]|3(?:00|1[2-49]|2[23]|3[1-3]|44|5[07]|[67]9|88|9[039])|9(?:0[0-2589]|1[0-357-9]|2[0-25689]|3[0389]|4[0489]|5[014-69]|6[0-2689]|7[03579]|8[02457-9]|9[0-2569]))"),
     example_number: Some("110"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT322),
+    pattern_lut: Some(&LUT367),
 };
 static R_LK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LK",
@@ -7016,10 +7514,10 @@ static R_LK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC385),
+    toll_free: Some(&DESC432),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7028,44 +7526,45 @@ static R_LK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC386),
+    emergency: Some(&DESC432),
+    short_code: Some(&DESC433),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT323: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[792] };
-static DESC387: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT368: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[792] };
+static DESC434: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[3489]\\d{2,3}"),
     example_number: None,
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT323),
+    pattern_lut: Some(&LUT368),
 };
-static LUT324: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[520, 34, 34] };
-static DESC388: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT369: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[520, 34, 34] };
+static DESC435: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("355|911"),
     example_number: Some("355"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT324),
+    pattern_lut: Some(&LUT369),
 };
-static LUT325: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[792, 563, 59, 9] };
-static DESC389: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT370: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[792, 563, 59, 9] };
+static DESC436: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("355|4040|8(?:400|933)|911"),
     example_number: Some("355"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT325),
+    pattern_lut: Some(&LUT370),
 };
-static LUT326: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[272, 529, 25] };
-static DESC390: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT371: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[272, 529, 25] };
+static DESC437: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:404|8(?:40|93))\\d"),
     example_number: Some("4040"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT326),
+    pattern_lut: Some(&LUT371),
 };
 static R_LR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LR",
@@ -7080,10 +7579,10 @@ static R_LR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC387,
+    general_desc: &DESC434,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC388),
+    toll_free: Some(&DESC435),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7092,20 +7591,21 @@ static R_LR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC389),
+    emergency: Some(&DESC435),
+    short_code: Some(&DESC436),
     standard_rate: None,
-    carrier_specific: Some(&DESC390),
-    sms_services: Some(&DESC390),
+    carrier_specific: Some(&DESC437),
+    sms_services: Some(&DESC437),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT327: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 164] };
-static DESC391: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT372: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 164] };
+static DESC438: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[257]"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT327),
+    pattern_lut: Some(&LUT372),
 };
 static R_LS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LS",
@@ -7123,7 +7623,7 @@ static R_LS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC391),
+    toll_free: Some(&DESC438),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7132,35 +7632,44 @@ static R_LS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC391),
+    emergency: Some(&DESC438),
+    short_code: Some(&DESC438),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC392: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC439: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[01]\\d(?:\\d(?:\\d{3})?)?"),
     example_number: None,
     possible_length: &[2, 3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT113),
+    pattern_lut: Some(&LUT130),
 };
-static LUT328: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 15, 78] };
-static DESC393: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT373: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 15, 78] };
+static DESC440: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0(?:11?|22?|33?)|1(?:0[1-3]|1(?:2|6111))|116(?:0\\d|12)\\d"),
     example_number: Some("01"),
     possible_length: &[2, 3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT328),
+    pattern_lut: Some(&LUT373),
 };
-static LUT329: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 15, 974] };
-static DESC394: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT374: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 15, 14] };
+static DESC441: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("0(?:11?|22?|33?)|1(?:0[1-3]|12)"),
+    example_number: Some("01"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT374),
+};
+static LUT375: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 15, 974] };
+static DESC442: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0(?:11?|22?|33?)|1(?:0[1-3]|1(?:[27-9]|6(?:000|1(?:1[17]|23))))"),
     example_number: Some("01"),
     possible_length: &[2, 3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT329),
+    pattern_lut: Some(&LUT375),
 };
 static R_LT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LT",
@@ -7175,10 +7684,10 @@ static R_LT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC392,
+    general_desc: &DESC439,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC393),
+    toll_free: Some(&DESC440),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7187,28 +7696,37 @@ static R_LT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC394),
+    emergency: Some(&DESC441),
+    short_code: Some(&DESC442),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT330: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 76] };
-static DESC395: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT376: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 76] };
+static DESC443: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:[23]|6\\d{3})"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT330),
+    pattern_lut: Some(&LUT376),
 };
-static LUT331: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 46, 1023, 1023, 1023, 3] };
-static DESC396: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT377: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 12] };
+static DESC444: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[23]"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT377),
+};
+static LUT378: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 46, 1023, 1023, 1023, 3] };
+static DESC445: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:[23]|6(?:000|111))|1(?:18|[25]\\d|3)\\d\\d"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT331),
+    pattern_lut: Some(&LUT378),
 };
 static R_LU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LU",
@@ -7223,10 +7741,10 @@ static R_LU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC56,
+    general_desc: &DESC61,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC395),
+    toll_free: Some(&DESC443),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7235,60 +7753,69 @@ static R_LU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC396),
+    emergency: Some(&DESC444),
+    short_code: Some(&DESC445),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT332: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[259] };
-static DESC397: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT379: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[259] };
+static DESC446: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[018]\\d{1,5}"),
     example_number: None,
     possible_length: &[2, 3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT332),
+    pattern_lut: Some(&LUT379),
 };
-static LUT333: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 14, 77] };
-static DESC398: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT380: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 14, 77] };
+static DESC447: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0[1-3]|11(?:[023]|6\\d{3})"),
     example_number: Some("01"),
     possible_length: &[2, 3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT333),
+    pattern_lut: Some(&LUT380),
 };
-static LUT334: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[258, 6, 258] };
-static DESC399: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT381: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[258, 6, 258] };
+static DESC448: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1180|821\\d\\d"),
     example_number: Some("1180"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT334),
+    pattern_lut: Some(&LUT381),
 };
-static LUT335: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[259, 254, 511, 931, 19, 3] };
-static DESC400: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT382: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 14, 13] };
+static DESC449: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("0[1-3]|11[023]"),
+    example_number: Some("01"),
+    possible_length: &[2, 3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT382),
+};
+static LUT383: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[259, 254, 511, 931, 19, 3] };
+static DESC450: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0[1-4]|1(?:1(?:[02-4]|6(?:000|111)|8[0189])|(?:5|65)5|77)|821[57]4"),
     example_number: Some("01"),
     possible_length: &[2, 3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT335),
+    pattern_lut: Some(&LUT383),
 };
-static LUT336: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 2, 256, 2] };
-static DESC401: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT384: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 2, 256, 2] };
+static DESC451: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1181"),
     example_number: Some("1181"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT336),
+    pattern_lut: Some(&LUT384),
 };
-static LUT337: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 64, 32] };
-static DESC402: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT385: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 64, 32] };
+static DESC452: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("165\\d"),
     example_number: Some("1650"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT337),
+    pattern_lut: Some(&LUT385),
 };
 static R_LV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LV",
@@ -7303,11 +7830,11 @@ static R_LV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC397,
+    general_desc: &DESC446,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC398),
-    premium_rate: Some(&DESC399),
+    toll_free: Some(&DESC447),
+    premium_rate: Some(&DESC448),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -7315,20 +7842,21 @@ static R_LV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC400),
-    standard_rate: Some(&DESC401),
-    carrier_specific: Some(&DESC402),
+    emergency: Some(&DESC449),
+    short_code: Some(&DESC450),
+    standard_rate: Some(&DESC451),
+    carrier_specific: Some(&DESC452),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT338: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 11] };
-static DESC403: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT386: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 11] };
+static DESC453: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("19[013]"),
     example_number: Some("190"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT338),
+    pattern_lut: Some(&LUT386),
 };
 static R_LY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "LY",
@@ -7346,7 +7874,7 @@ static R_LY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC403),
+    toll_free: Some(&DESC453),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7355,7 +7883,8 @@ static R_LY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC403),
+    emergency: Some(&DESC453),
+    short_code: Some(&DESC453),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -7375,10 +7904,10 @@ static R_MA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC199,
+    general_desc: &DESC229,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC200),
+    toll_free: Some(&DESC230),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7387,28 +7916,21 @@ static R_MA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC200),
+    emergency: Some(&DESC230),
+    short_code: Some(&DESC230),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT339: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 418, 4] };
-static DESC404: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:12|[578])"),
-    example_number: Some("15"),
-    possible_length: &[2, 3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT339),
-};
-static LUT340: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 434, 6] };
-static DESC405: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT387: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 434, 6] };
+static DESC454: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|41|[578])"),
     example_number: Some("15"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT340),
+    pattern_lut: Some(&LUT387),
 };
 static R_MC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MC",
@@ -7423,10 +7945,10 @@ static R_MC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC199,
+    general_desc: &DESC229,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC404),
+    toll_free: Some(&DESC264),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7435,28 +7957,37 @@ static R_MC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC405),
+    emergency: Some(&DESC264),
+    short_code: Some(&DESC454),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT341: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[514, 3, 78, 3, 7] };
-static DESC406: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT388: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[514, 3, 78, 3, 7] };
+static DESC455: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:2|6(?:000|1(?:11|2\\d)))|90[1-3]"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT341),
+    pattern_lut: Some(&LUT388),
 };
-static LUT342: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 595] };
-static DESC407: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT389: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 14] };
+static DESC456: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("112|90[1-3]"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT389),
+};
+static LUT390: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 595] };
+static DESC457: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6(?:00[06]|1(?:1[17]|23))|8\\d\\d?|99)|90[04-9])|90[1-3]|1(?:4\\d\\d|6[0-389]|9[1-4])\\d"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT342),
+    pattern_lut: Some(&LUT390),
 };
 static R_MD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MD",
@@ -7471,10 +8002,10 @@ static R_MD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC248,
+    general_desc: &DESC284,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC406),
+    toll_free: Some(&DESC455),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7483,22 +8014,23 @@ static R_MD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC407),
+    emergency: Some(&DESC456),
+    short_code: Some(&DESC457),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT343: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 28] };
-static DESC408: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT391: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 28] };
+static DESC458: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|2[2-4])"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT343),
+    pattern_lut: Some(&LUT391),
 };
-static DESC409: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC459: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:(?:[013-57-9]|6\\d\\d)\\d|2)|[249]\\d{3}|5999|8(?:0[089]|1[0-8]|888))|1(?:[02-5]\\d\\d|60[06]|700)|12\\d"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
@@ -7518,10 +8050,10 @@ static R_ME: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC56,
+    general_desc: &DESC61,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC408),
+    toll_free: Some(&DESC458),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7530,7 +8062,8 @@ static R_ME: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC409),
+    emergency: Some(&DESC458),
+    short_code: Some(&DESC459),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -7550,11 +8083,11 @@ static R_MF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC93,
+    general_desc: &DESC106,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC264),
-    premium_rate: Some(&DESC95),
+    toll_free: Some(&DESC300),
+    premium_rate: Some(&DESC108),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -7562,20 +8095,21 @@ static R_MF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC265),
+    emergency: Some(&DESC282),
+    short_code: Some(&DESC301),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT344: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 386, 384] };
-static DESC410: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT392: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 386, 384] };
+static DESC460: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[78]|[78])"),
     example_number: Some("17"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT344),
+    pattern_lut: Some(&LUT392),
 };
 static R_MG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MG",
@@ -7590,10 +8124,10 @@ static R_MG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC199,
+    general_desc: &DESC229,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC410),
+    toll_free: Some(&DESC460),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7602,20 +8136,13 @@ static R_MG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC410),
+    emergency: Some(&DESC460),
+    short_code: Some(&DESC460),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
-};
-static LUT345: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 2] };
-static DESC411: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("911"),
-    example_number: Some("911"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT345),
 };
 static R_MH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MH",
@@ -7633,7 +8160,7 @@ static R_MH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC411),
+    toll_free: Some(&DESC17),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7642,28 +8169,37 @@ static R_MH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC411),
+    emergency: Some(&DESC17),
+    short_code: Some(&DESC17),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT346: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 92] };
-static DESC412: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT393: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 92] };
+static DESC461: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6\\d{3})|9[2-4])"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT346),
+    pattern_lut: Some(&LUT393),
 };
-static LUT347: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 526] };
-static DESC413: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT394: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 28] };
+static DESC462: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|9[2-4])"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT394),
+};
+static LUT395: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 526] };
+static DESC463: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|8\\d)|3\\d|9[2-4])|1(?:16|2\\d)\\d{3}"),
     example_number: Some("112"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT347),
+    pattern_lut: Some(&LUT395),
 };
 static R_MK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MK",
@@ -7678,10 +8214,10 @@ static R_MK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC332,
+    general_desc: &DESC374,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC412),
+    toll_free: Some(&DESC461),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7690,68 +8226,69 @@ static R_MK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC413),
+    emergency: Some(&DESC462),
+    short_code: Some(&DESC463),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT348: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[458] };
-static DESC414: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT396: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[458] };
+static DESC464: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[136-8]\\d{1,4}"),
     example_number: None,
     possible_length: &[2, 3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT348),
+    pattern_lut: Some(&LUT396),
 };
-static LUT349: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[458, 433, 149] };
-static DESC415: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT397: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[458, 433, 149] };
+static DESC465: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[578]|(?:352|67)00|7402|(?:677|744|8000)\\d"),
     example_number: Some("15"),
     possible_length: &[2, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT349),
+    pattern_lut: Some(&LUT397),
 };
-static LUT350: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[266, 165, 37] };
-static DESC416: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT398: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[266, 165, 37] };
+static DESC466: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:12|800)2\\d|3(?:52(?:11|2[02]|3[04-6]|99)|7574)"),
     example_number: Some("1220"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT350),
+    pattern_lut: Some(&LUT398),
 };
-static LUT351: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[458, 503] };
-static DESC417: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT399: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[458, 503] };
+static DESC467: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:[013-9]\\d|2)|2(?:1[02-469]|2[13])|[578])|350(?:35|57)|67(?:0[09]|[59]9|77|8[89])|74(?:0[02]|44|55)|800[0-2][12]|3(?:52|[67]\\d)\\d\\d"),
     example_number: Some("15"),
     possible_length: &[2, 3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT351),
+    pattern_lut: Some(&LUT399),
 };
-static LUT352: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[392, 145, 49, 139] };
-static DESC418: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT400: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[392, 145, 49, 139] };
+static DESC468: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("37(?:433|575)|7400|8001\\d"),
     example_number: Some("7400"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT352),
+    pattern_lut: Some(&LUT400),
 };
-static LUT353: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[264, 225] };
-static DESC419: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT401: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[264, 225] };
+static DESC469: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("3503\\d|(?:3[67]\\d|800)\\d\\d"),
     example_number: Some("35030"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT353),
+    pattern_lut: Some(&LUT401),
 };
-static LUT354: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[136, 208] };
-static DESC420: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT402: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[136, 208] };
+static DESC470: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("374(?:0[24-9]|[1-9]\\d)|7400|3(?:6\\d|75)\\d\\d"),
     example_number: Some("7400"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT354),
+    pattern_lut: Some(&LUT402),
 };
 static R_ML: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "ML",
@@ -7766,11 +8303,11 @@ static R_ML: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC414,
+    general_desc: &DESC464,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC415),
-    premium_rate: Some(&DESC416),
+    toll_free: Some(&DESC465),
+    premium_rate: Some(&DESC466),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -7778,10 +8315,11 @@ static R_ML: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC417),
-    standard_rate: Some(&DESC418),
-    carrier_specific: Some(&DESC419),
-    sms_services: Some(&DESC420),
+    emergency: Some(&DESC282),
+    short_code: Some(&DESC467),
+    standard_rate: Some(&DESC468),
+    carrier_specific: Some(&DESC469),
+    sms_services: Some(&DESC470),
     number_format: &[],
     intl_number_format: &[],
 };
@@ -7801,7 +8339,7 @@ static R_MM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC283),
+    toll_free: Some(&DESC321),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7810,20 +8348,21 @@ static R_MM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC283),
+    emergency: Some(&DESC321),
+    short_code: Some(&DESC321),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT355: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 47] };
-static DESC421: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT403: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 47] };
+static DESC471: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("10[0-35]"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT355),
+    pattern_lut: Some(&LUT403),
 };
 static R_MN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MN",
@@ -7841,7 +8380,7 @@ static R_MN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC421),
+    toll_free: Some(&DESC471),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7850,7 +8389,8 @@ static R_MN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC421),
+    emergency: Some(&DESC471),
+    short_code: Some(&DESC471),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -7873,7 +8413,7 @@ static R_MO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC220),
+    toll_free: Some(&DESC253),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -7882,7 +8422,8 @@ static R_MO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC220),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC253),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -7914,6 +8455,7 @@ static R_MP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC17),
     short_code: Some(&DESC16),
     standard_rate: None,
     carrier_specific: None,
@@ -7921,34 +8463,34 @@ static R_MP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC422: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC472: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[13]\\d(?:\\d(?:\\d(?:\\d{2})?)?)?"),
     example_number: None,
     possible_length: &[2, 3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT87),
+    pattern_lut: Some(&LUT99),
 };
-static DESC423: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC473: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|[578])|3[01]\\d\\d"),
     example_number: Some("15"),
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT205),
+    pattern_lut: Some(&LUT239),
 };
-static DESC424: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC474: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|[578])|(?:118[02-9]|3[0-2469])\\d\\d"),
     example_number: Some("15"),
     possible_length: &[2, 3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT206),
+    pattern_lut: Some(&LUT241),
 };
-static LUT356: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 256] };
-static DESC425: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT404: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 256] };
+static DESC475: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("118\\d{3}"),
     example_number: Some("118000"),
     possible_length: &[6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT356),
+    pattern_lut: Some(&LUT404),
 };
 static R_MQ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MQ",
@@ -7963,11 +8505,11 @@ static R_MQ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC422,
+    general_desc: &DESC472,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC423),
-    premium_rate: Some(&DESC95),
+    toll_free: Some(&DESC473),
+    premium_rate: Some(&DESC108),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -7975,8 +8517,9 @@ static R_MQ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC424),
-    standard_rate: Some(&DESC425),
+    emergency: Some(&DESC264),
+    short_code: Some(&DESC474),
+    standard_rate: Some(&DESC475),
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
@@ -7995,10 +8538,10 @@ static R_MR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC73,
+    general_desc: &DESC82,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC74),
+    toll_free: Some(&DESC83),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8007,28 +8550,29 @@ static R_MR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC74),
+    emergency: Some(&DESC83),
+    short_code: Some(&DESC83),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT357: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[516] };
-static DESC426: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT405: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[516] };
+static DESC476: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[29]\\d\\d"),
     example_number: None,
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT357),
+    pattern_lut: Some(&LUT405),
 };
-static LUT358: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[516, 770, 770] };
-static DESC427: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT406: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[516, 770, 770] };
+static DESC477: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("211|9(?:11|88|99)"),
     example_number: Some("211"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT358),
+    pattern_lut: Some(&LUT406),
 };
 static R_MS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MS",
@@ -8043,7 +8587,7 @@ static R_MS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC426,
+    general_desc: &DESC476,
     fixed_line: None,
     mobile: None,
     toll_free: Some(&DESC13),
@@ -8055,20 +8599,21 @@ static R_MS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC427),
+    emergency: Some(&DESC1),
+    short_code: Some(&DESC477),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT359: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 2, 68, 3, 7, 11] };
-static DESC428: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT407: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 2, 68, 3, 7, 11] };
+static DESC478: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:2|6(?:000|1(?:11|23)))"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT359),
+    pattern_lut: Some(&LUT407),
 };
 static R_MT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MT",
@@ -8083,10 +8628,10 @@ static R_MT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC75,
+    general_desc: &DESC84,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC214),
+    toll_free: Some(&DESC247),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8095,34 +8640,35 @@ static R_MT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC428),
+    emergency: Some(&DESC55),
+    short_code: Some(&DESC478),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC429: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC479: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[189]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT263),
+    pattern_lut: Some(&LUT301),
 };
-static LUT360: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 560] };
-static DESC430: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT408: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 560] };
+static DESC480: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[45]|99[59]"),
     example_number: Some("114"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT360),
+    pattern_lut: Some(&LUT408),
 };
-static DESC431: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC481: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d{2,4}|(?:8\\d\\d|99)\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT263),
+    pattern_lut: Some(&LUT301),
 };
 static R_MU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MU",
@@ -8137,10 +8683,10 @@ static R_MU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC429,
+    general_desc: &DESC479,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC430),
+    toll_free: Some(&DESC480),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8149,35 +8695,36 @@ static R_MU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC431),
+    emergency: Some(&DESC480),
+    short_code: Some(&DESC481),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT361: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 772] };
-static DESC432: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT409: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 772] };
+static DESC482: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:02|1[89])"),
     example_number: Some("102"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT361),
+    pattern_lut: Some(&LUT409),
 };
-static DESC433: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC483: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:[0-37-9]|[4-6]\\d)\\d|4040|1[45]1"),
     example_number: Some("100"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT8),
 };
-static LUT362: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 48, 2] };
-static DESC434: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT410: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 48, 2] };
+static DESC484: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[45]1"),
     example_number: Some("141"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT362),
+    pattern_lut: Some(&LUT410),
 };
 static R_MV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MV",
@@ -8192,10 +8739,10 @@ static R_MV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC140,
+    general_desc: &DESC161,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC432),
+    toll_free: Some(&DESC482),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8204,43 +8751,44 @@ static R_MV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC433),
+    emergency: Some(&DESC482),
+    short_code: Some(&DESC483),
     standard_rate: None,
-    carrier_specific: Some(&DESC434),
+    carrier_specific: Some(&DESC484),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC435: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC485: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[189]\\d\\d(?:\\d{2})?"),
     example_number: None,
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT263),
+    pattern_lut: Some(&LUT301),
 };
-static LUT363: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 512, 896] };
-static DESC436: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT411: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 512, 896] };
+static DESC486: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("199|99[7-9]"),
     example_number: Some("199"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT363),
+    pattern_lut: Some(&LUT411),
 };
-static LUT364: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[770, 513, 912, 1, 1] };
-static DESC437: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT412: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[770, 513, 912, 1, 1] };
+static DESC487: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("199|80400|99[7-9]"),
     example_number: Some("199"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT364),
+    pattern_lut: Some(&LUT412),
 };
-static LUT365: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 1, 16] };
-static DESC438: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT413: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 1, 16] };
+static DESC488: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("804\\d\\d"),
     example_number: Some("80400"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT365),
+    pattern_lut: Some(&LUT413),
 };
 static R_MW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MW",
@@ -8255,10 +8803,10 @@ static R_MW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC435,
+    general_desc: &DESC485,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC436),
+    toll_free: Some(&DESC486),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8267,52 +8815,53 @@ static R_MW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC437),
+    emergency: Some(&DESC486),
+    short_code: Some(&DESC487),
     standard_rate: None,
-    carrier_specific: Some(&DESC438),
-    sms_services: Some(&DESC438),
+    carrier_specific: Some(&DESC488),
+    sms_services: Some(&DESC488),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT366: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[673] };
-static DESC439: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT414: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[673] };
+static DESC489: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[0579]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT366),
+    pattern_lut: Some(&LUT414),
 };
-static LUT367: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[513, 322, 355] };
-static DESC440: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT415: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[513, 322, 355] };
+static DESC490: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0(?:6[0568]|80)|911"),
     example_number: Some("060"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT367),
+    pattern_lut: Some(&LUT415),
 };
-static LUT368: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[160, 136, 65] };
-static DESC441: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT416: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[160, 136, 65] };
+static DESC491: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:530\\d|776)\\d"),
     example_number: Some("7760"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT368),
+    pattern_lut: Some(&LUT416),
 };
-static LUT369: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[673, 1022, 1023, 96, 8] };
-static DESC442: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT417: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[673, 1022, 1023, 96, 8] };
+static DESC492: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0[1-9]\\d|53053|7766|911"),
     example_number: Some("010"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT369),
+    pattern_lut: Some(&LUT417),
 };
-static LUT370: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[1, 572, 3] };
-static DESC443: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT418: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[1, 572, 3] };
+static DESC493: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0(?:[249]0|[35][01])"),
     example_number: Some("020"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT370),
+    pattern_lut: Some(&LUT418),
 };
 static R_MX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MX",
@@ -8327,11 +8876,11 @@ static R_MX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC439,
+    general_desc: &DESC489,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC440),
-    premium_rate: Some(&DESC441),
+    toll_free: Some(&DESC490),
+    premium_rate: Some(&DESC491),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -8339,44 +8888,45 @@ static R_MX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC442),
+    emergency: Some(&DESC490),
+    short_code: Some(&DESC492),
     standard_rate: None,
-    carrier_specific: Some(&DESC443),
+    carrier_specific: Some(&DESC493),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT371: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[586] };
-static DESC444: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT419: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[586] };
+static DESC494: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1369]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT371),
+    pattern_lut: Some(&LUT419),
 };
-static LUT372: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[586, 1007] };
-static DESC445: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT420: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[586, 1007] };
+static DESC495: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[01348]|1(?:[02]|1[128]|311)|2(?:0[125]|[13-6]|2\\d{0,2})|(?:3[1-35-79]|7[45])\\d\\d?|5(?:454|5\\d\\d?|77|888|999?)|8(?:18?|2|8[18])|9(?:[124]\\d?|68|71|9[0679]))|66628|99[1-469]|13[5-7]|(?:1(?:0[569]|309|5[12]|7[136-9]|9[03])|3[23679]\\d\\d)\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT372),
+    pattern_lut: Some(&LUT420),
 };
-static LUT373: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[64, 64, 64] };
-static DESC446: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT421: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[64, 64, 64] };
+static DESC496: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("666\\d\\d"),
     example_number: Some("66600"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT373),
+    pattern_lut: Some(&LUT421),
 };
-static LUT374: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[72, 716] };
-static DESC447: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT422: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[72, 716] };
+static DESC497: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:3[23679]\\d|666)\\d\\d"),
     example_number: Some("32000"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT374),
+    pattern_lut: Some(&LUT422),
 };
 static R_MY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MY",
@@ -8391,10 +8941,10 @@ static R_MY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC444,
+    general_desc: &DESC494,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC249),
+    toll_free: Some(&DESC274),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8403,28 +8953,29 @@ static R_MY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC445),
-    standard_rate: Some(&DESC446),
+    emergency: Some(&DESC274),
+    short_code: Some(&DESC495),
+    standard_rate: Some(&DESC496),
     carrier_specific: None,
-    sms_services: Some(&DESC447),
+    sms_services: Some(&DESC497),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT375: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 896] };
-static DESC448: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT423: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 896] };
+static DESC498: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[79]|9[78])"),
     example_number: Some("117"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT375),
+    pattern_lut: Some(&LUT423),
 };
-static LUT376: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 575] };
-static DESC449: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT424: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 575] };
+static DESC499: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:[02-5]\\d\\d|1[79]|9[78])"),
     example_number: Some("117"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT376),
+    pattern_lut: Some(&LUT424),
 };
 static R_MZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "MZ",
@@ -8439,10 +8990,10 @@ static R_MZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC448),
+    toll_free: Some(&DESC498),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8451,28 +9002,29 @@ static R_MZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC449),
+    emergency: Some(&DESC498),
+    short_code: Some(&DESC499),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT377: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[2, 1, 2, 2, 2] };
-static DESC450: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT425: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[2, 1, 2, 2, 2] };
+static DESC500: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("10111"),
     example_number: Some("10111"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT377),
+    pattern_lut: Some(&LUT425),
 };
-static LUT378: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[514, 1023, 1023, 1023, 2] };
-static DESC451: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT426: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[514, 1023, 1023, 1023, 2] };
+static DESC501: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:10|93)111|(?:1\\d|9)\\d\\d"),
     example_number: Some("900"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT378),
+    pattern_lut: Some(&LUT426),
 };
 static R_NA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NA",
@@ -8487,10 +9039,10 @@ static R_NA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC111,
+    general_desc: &DESC127,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC450),
+    toll_free: Some(&DESC500),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8499,44 +9051,53 @@ static R_NA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC451),
+    emergency: Some(&DESC500),
+    short_code: Some(&DESC501),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT379: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[42] };
-static DESC452: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT427: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[42] };
+static DESC502: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[135]\\d{1,3}"),
     example_number: None,
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT379),
+    pattern_lut: Some(&LUT427),
 };
-static LUT380: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[42, 481, 395] };
-static DESC453: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT428: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[42, 481, 395] };
+static DESC503: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:00|1[23]|3[0-2]|8\\d)|[5-8])|363\\d|577"),
     example_number: Some("15"),
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT380),
+    pattern_lut: Some(&LUT428),
 };
-static LUT381: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[42, 481, 1023, 511] };
-static DESC454: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT429: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 480] };
+static DESC504: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1[5-8]"),
+    example_number: Some("15"),
+    possible_length: &[2],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT429),
+};
+static LUT430: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[42, 481, 1023, 511] };
+static DESC505: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:0[06]|1[02-46]|20|3[0-25]|42|5[058]|77|88)|[5-8])|3631|5[6-8]\\d"),
     example_number: Some("15"),
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT381),
+    pattern_lut: Some(&LUT430),
 };
-static LUT382: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[32, 320, 384] };
-static DESC455: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT431: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[32, 320, 384] };
+static DESC506: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("5(?:67|88)"),
     example_number: Some("567"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT382),
+    pattern_lut: Some(&LUT431),
 };
 static R_NC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NC",
@@ -8551,10 +9112,10 @@ static R_NC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC452,
+    general_desc: &DESC502,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC453),
+    toll_free: Some(&DESC503),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8563,44 +9124,53 @@ static R_NC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC454),
-    standard_rate: Some(&DESC455),
+    emergency: Some(&DESC504),
+    short_code: Some(&DESC505),
+    standard_rate: Some(&DESC506),
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT383: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[430] };
-static DESC456: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT432: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[430] };
+static DESC507: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-3578]\\d(?:\\d(?:\\d{3})?)?"),
     example_number: None,
     possible_length: &[2, 3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT383),
+    pattern_lut: Some(&LUT432),
 };
-static LUT384: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[130, 422, 264] };
-static DESC457: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT433: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[130, 422, 264] };
+static DESC508: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:18|[578])|723\\d{3}"),
     example_number: Some("15"),
     possible_length: &[2, 3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT384),
+    pattern_lut: Some(&LUT433),
 };
-static LUT385: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[430, 511, 319] };
-static DESC458: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT434: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[130, 422, 264, 2, 16, 2] };
+static DESC509: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:18|[578])|723141"),
+    example_number: Some("15"),
+    possible_length: &[2, 3, 6],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT434),
+};
+static LUT435: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[430, 511, 319] };
+static DESC510: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[01]|1[128]|2[034]|3[013]|[46]0|55?|[78])|222|333|555|723141|888"),
     example_number: Some("15"),
     possible_length: &[2, 3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT385),
+    pattern_lut: Some(&LUT435),
 };
-static LUT386: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[302, 383, 319] };
-static DESC459: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT436: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[302, 383, 319] };
+static DESC511: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[01]|1[12]|2[034]|3[013]|[46]0|55)|222|333|555|888"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT386),
+    pattern_lut: Some(&LUT436),
 };
 static R_NE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NE",
@@ -8615,10 +9185,10 @@ static R_NE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC456,
+    general_desc: &DESC507,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC457),
+    toll_free: Some(&DESC508),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8627,20 +9197,21 @@ static R_NE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC458),
+    emergency: Some(&DESC509),
+    short_code: Some(&DESC510),
     standard_rate: None,
-    carrier_specific: Some(&DESC459),
+    carrier_specific: Some(&DESC511),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT387: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 162, 162] };
-static DESC460: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT437: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 162, 162] };
+static DESC512: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("9(?:11|55|77)"),
     example_number: Some("911"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT387),
+    pattern_lut: Some(&LUT437),
 };
 static R_NF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NF",
@@ -8658,7 +9229,7 @@ static R_NF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC460),
+    toll_free: Some(&DESC512),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8667,28 +9238,29 @@ static R_NF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC460),
+    emergency: Some(&DESC512),
+    short_code: Some(&DESC512),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT388: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 513, 640, 1, 1] };
-static DESC461: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT438: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[18, 513, 640, 1, 1] };
+static DESC513: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("199|40700"),
     example_number: Some("199"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT388),
+    pattern_lut: Some(&LUT438),
 };
-static LUT389: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[16, 1, 128] };
-static DESC462: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT439: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[16, 1, 128] };
+static DESC514: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("407\\d\\d"),
     example_number: Some("40700"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT389),
+    pattern_lut: Some(&LUT439),
 };
 static R_NG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NG",
@@ -8706,7 +9278,7 @@ static R_NG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC8,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC283),
+    toll_free: Some(&DESC321),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8715,36 +9287,45 @@ static R_NG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC461),
+    emergency: Some(&DESC321),
+    short_code: Some(&DESC513),
     standard_rate: None,
-    carrier_specific: Some(&DESC462),
-    sms_services: Some(&DESC462),
+    carrier_specific: Some(&DESC514),
+    sms_services: Some(&DESC514),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT390: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[214] };
-static DESC463: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT440: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[214] };
+static DESC515: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[12467]\\d{2,3}"),
     example_number: None,
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT390),
+    pattern_lut: Some(&LUT440),
 };
-static LUT391: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[130, 14, 417] };
-static DESC464: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT441: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[130, 14, 417] };
+static DESC516: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[58]|2[08])|737\\d"),
     example_number: Some("115"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT391),
+    pattern_lut: Some(&LUT441),
 };
-static LUT392: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[214, 783, 419, 265] };
-static DESC465: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT442: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 6, 289] };
+static DESC517: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[58]|2[08])"),
+    example_number: Some("115"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT442),
+};
+static LUT443: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[214, 783, 419, 265] };
+static DESC518: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[58]|200)|4878|7(?:010|373)|12[0158]|(?:19|[267]1)00"),
     example_number: Some("115"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT392),
+    pattern_lut: Some(&LUT443),
 };
 static R_NI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NI",
@@ -8759,10 +9340,10 @@ static R_NI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC463,
+    general_desc: &DESC515,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC464),
+    toll_free: Some(&DESC516),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8771,52 +9352,53 @@ static R_NI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC465),
+    emergency: Some(&DESC517),
+    short_code: Some(&DESC518),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT393: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[538] };
-static DESC466: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT444: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[538] };
+static DESC519: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1349]\\d\\d(?:\\d(?:\\d{2})?)?"),
     example_number: None,
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT393),
+    pattern_lut: Some(&LUT444),
 };
-static LUT394: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 2, 70] };
-static DESC467: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT445: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 2, 70] };
+static DESC520: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:2|6\\d{3})|911"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT394),
+    pattern_lut: Some(&LUT445),
 };
-static LUT395: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[538, 287, 1023, 1023, 7, 75] };
-static DESC468: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT446: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[538, 287, 1023, 1023, 7, 75] };
+static DESC521: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6(?:00[06]|1(?:11|23)))|2(?:0[0-4]|3[34]|44)|3[03-9]\\d|400|8(?:[02-9]\\d|1[0-79]))|[34]000|911"),
     example_number: Some("112"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT395),
+    pattern_lut: Some(&LUT446),
 };
-static LUT396: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 4, 1] };
-static DESC469: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT447: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 4, 1] };
+static DESC522: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("120\\d"),
     example_number: Some("1200"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT396),
+    pattern_lut: Some(&LUT447),
 };
-static LUT397: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[24, 1, 1] };
-static DESC470: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT448: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[24, 1, 1] };
+static DESC523: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[34]00\\d"),
     example_number: Some("3000"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT397),
+    pattern_lut: Some(&LUT448),
 };
 static R_NL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NL",
@@ -8831,10 +9413,10 @@ static R_NL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC466,
+    general_desc: &DESC519,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC467),
+    toll_free: Some(&DESC520),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8843,43 +9425,44 @@ static R_NL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC468),
+    emergency: Some(&DESC114),
+    short_code: Some(&DESC521),
     standard_rate: None,
-    carrier_specific: Some(&DESC469),
-    sms_services: Some(&DESC470),
+    carrier_specific: Some(&DESC522),
+    sms_services: Some(&DESC523),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC471: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC524: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[01]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT113),
+    pattern_lut: Some(&LUT130),
 };
-static LUT398: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 77] };
-static DESC472: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT449: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 77] };
+static DESC525: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:[023]|6\\d{3})"),
     example_number: Some("110"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT398),
+    pattern_lut: Some(&LUT449),
 };
-static LUT399: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[3, 918, 1023, 1023, 1023, 138] };
-static DESC473: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT450: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[3, 918, 1023, 1023, 1023, 138] };
+static DESC526: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("04\\d{3}|1(?:1(?:[0239]|61(?:1[17]|23))|2[048]|4(?:12|[59])|7[57]|8\\d\\d|90)"),
     example_number: Some("110"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT399),
+    pattern_lut: Some(&LUT450),
 };
-static LUT400: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[1, 16] };
-static DESC474: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT451: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[1, 16] };
+static DESC527: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("04\\d{3}"),
     example_number: Some("04000"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT400),
+    pattern_lut: Some(&LUT451),
 };
 static R_NO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NO",
@@ -8894,10 +9477,10 @@ static R_NO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC471,
+    general_desc: &DESC524,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC472),
+    toll_free: Some(&DESC525),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8906,28 +9489,37 @@ static R_NO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC473),
+    emergency: Some(&DESC125),
+    short_code: Some(&DESC526),
     standard_rate: None,
     carrier_specific: None,
-    sms_services: Some(&DESC474),
+    sms_services: Some(&DESC527),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT401: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 591] };
-static DESC475: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT452: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 591] };
+static DESC528: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-36]|12)|1(?:09|11)\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT401),
+    pattern_lut: Some(&LUT452),
 };
-static LUT402: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 3, 591, 286] };
-static DESC476: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT453: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 15] };
+static DESC529: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:0[0-3]|12)"),
+    example_number: Some("100"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT453),
+};
+static LUT454: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 3, 591, 286] };
+static DESC530: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:[0-36]|98)|1(?:1[1-4]|2))"),
     example_number: Some("100"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT402),
+    pattern_lut: Some(&LUT454),
 };
 static R_NP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NP",
@@ -8942,10 +9534,10 @@ static R_NP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC475),
+    toll_free: Some(&DESC528),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -8954,28 +9546,29 @@ static R_NP: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC476),
+    emergency: Some(&DESC529),
+    short_code: Some(&DESC530),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT403: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 7] };
-static DESC477: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT455: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 7] };
+static DESC531: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[0-2]"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT403),
+    pattern_lut: Some(&LUT455),
 };
-static LUT404: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 518, 15] };
-static DESC478: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT456: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 518, 15] };
+static DESC532: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[0-2]|23|92)"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT404),
+    pattern_lut: Some(&LUT456),
 };
 static R_NR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NR",
@@ -8993,7 +9586,7 @@ static R_NR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC477),
+    toll_free: Some(&DESC531),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9002,35 +9595,36 @@ static R_NR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC478),
+    emergency: Some(&DESC531),
+    short_code: Some(&DESC532),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC479: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC533: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[019]\\d\\d"),
     example_number: None,
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT229),
+    pattern_lut: Some(&LUT265),
 };
-static LUT405: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[515, 515, 547] };
-static DESC480: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT457: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[515, 515, 547] };
+static DESC534: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("01[05]|101|999"),
     example_number: Some("010"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT405),
+    pattern_lut: Some(&LUT457),
 };
-static LUT406: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[1, 2, 1] };
-static DESC481: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT458: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[1, 2, 1] };
+static DESC535: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("010"),
     example_number: Some("010"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT406),
+    pattern_lut: Some(&LUT458),
 };
 static R_NU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "NU",
@@ -9045,10 +9639,10 @@ static R_NU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC479,
+    general_desc: &DESC533,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC220),
+    toll_free: Some(&DESC253),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9057,44 +9651,45 @@ static R_NU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC480),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC534),
     standard_rate: None,
-    carrier_specific: Some(&DESC481),
+    carrier_specific: Some(&DESC535),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC482: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC536: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("\\d{3,4}"),
     example_number: None,
     possible_length: &[3, 4],
     possible_length_local_only: &[],
     pattern_lut: None,
 };
-static LUT407: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 2] };
-static DESC483: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT459: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 2] };
+static DESC537: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("111"),
     example_number: Some("111"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT407),
+    pattern_lut: Some(&LUT459),
 };
-static LUT408: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[1, 2, 256] };
-static DESC484: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT460: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[1, 2, 256] };
+static DESC538: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("018"),
     example_number: Some("018"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT408),
+    pattern_lut: Some(&LUT460),
 };
-static DESC485: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC539: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("018|1(?:11|(?:23|94)4|3\\d\\d|7[03]7)|[2-57-9]\\d{2,3}|6(?:161|26[0-3]|742)"),
     example_number: Some("018"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
     pattern_lut: None,
 };
-static DESC486: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC540: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("018|(?:1(?:23|3\\d|7[03]|94)|6(?:[12]6|74))\\d|[2-57-9]\\d{2,3}"),
     example_number: Some("018"),
     possible_length: &[3, 4],
@@ -9114,11 +9709,11 @@ static R_NZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC482,
+    general_desc: &DESC536,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC483),
-    premium_rate: Some(&DESC484),
+    toll_free: Some(&DESC537),
+    premium_rate: Some(&DESC538),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -9126,35 +9721,44 @@ static R_NZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC485),
+    emergency: Some(&DESC537),
+    short_code: Some(&DESC539),
     standard_rate: None,
     carrier_specific: None,
-    sms_services: Some(&DESC486),
+    sms_services: Some(&DESC540),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC487: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC541: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[19]\\d{3}"),
     example_number: None,
     possible_length: &[4],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT12),
 };
-static LUT409: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 528, 528] };
-static DESC488: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT461: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 528, 528] };
+static DESC542: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1444|999\\d"),
     example_number: Some("1444"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT409),
+    pattern_lut: Some(&LUT461),
 };
-static LUT410: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 574, 767] };
-static DESC489: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT462: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[514, 528, 528, 528] };
+static DESC543: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1444|9999"),
+    example_number: Some("1444"),
+    possible_length: &[4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT462),
+};
+static LUT463: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 574, 767] };
+static DESC544: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:111|222|4(?:4[0-5]|50|66|7[7-9])|51[0-8])|9999|1(?:2[3-5]|3[0-2]|50)\\d"),
     example_number: Some("1111"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT410),
+    pattern_lut: Some(&LUT463),
 };
 static R_OM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "OM",
@@ -9169,10 +9773,10 @@ static R_OM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC487,
+    general_desc: &DESC541,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC488),
+    toll_free: Some(&DESC542),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9181,20 +9785,21 @@ static R_OM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC489),
+    emergency: Some(&DESC543),
+    short_code: Some(&DESC544),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT411: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 30] };
-static DESC490: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT464: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 30] };
+static DESC545: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("10[2-4]|911"),
     example_number: Some("102"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT411),
+    pattern_lut: Some(&LUT464),
 };
 static R_PA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PA",
@@ -9212,7 +9817,7 @@ static R_PA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC411),
+    toll_free: Some(&DESC17),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9221,20 +9826,21 @@ static R_PA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC490),
+    emergency: Some(&DESC17),
+    short_code: Some(&DESC545),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT412: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 224] };
-static DESC491: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT465: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 224] };
+static DESC546: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:05|1[67])"),
     example_number: Some("105"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT412),
+    pattern_lut: Some(&LUT465),
 };
 static R_PE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PE",
@@ -9252,7 +9858,7 @@ static R_PE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC491),
+    toll_free: Some(&DESC546),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9261,20 +9867,13 @@ static R_PE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC491),
+    emergency: Some(&DESC546),
+    short_code: Some(&DESC546),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
-};
-static LUT413: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 416] };
-static DESC492: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1[578]"),
-    example_number: Some("15"),
-    possible_length: &[2],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT413),
 };
 static R_PF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PF",
@@ -9289,10 +9888,10 @@ static R_PF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC73,
+    general_desc: &DESC82,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC492),
+    toll_free: Some(&DESC282),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9301,43 +9900,44 @@ static R_PF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC492),
+    emergency: Some(&DESC282),
+    short_code: Some(&DESC282),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC493: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC547: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[01]\\d{2,6}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT113),
+    pattern_lut: Some(&LUT130),
 };
-static LUT414: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 3, 3] };
-static DESC494: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT466: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 3, 3] };
+static DESC548: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("000|11[01]"),
     example_number: Some("000"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT414),
+    pattern_lut: Some(&LUT466),
 };
-static LUT415: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[3, 99] };
-static DESC495: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT467: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[3, 99] };
+static DESC549: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("000|1(?:1[01]|5\\d\\d|6\\d{2,5})"),
     example_number: Some("000"),
     possible_length: &[3, 4, 5, 6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT415),
+    pattern_lut: Some(&LUT467),
 };
-static LUT416: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 64] };
-static DESC496: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT468: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 64] };
+static DESC550: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("16\\d{2,5}"),
     example_number: Some("1600"),
     possible_length: &[4, 5, 6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT416),
+    pattern_lut: Some(&LUT468),
 };
 static R_PG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PG",
@@ -9352,10 +9952,10 @@ static R_PG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC493,
+    general_desc: &DESC547,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC494),
+    toll_free: Some(&DESC548),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9364,20 +9964,21 @@ static R_PG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC495),
+    emergency: Some(&DESC548),
+    short_code: Some(&DESC549),
     standard_rate: None,
     carrier_specific: None,
-    sms_services: Some(&DESC496),
+    sms_services: Some(&DESC550),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT417: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 2, 134] };
-static DESC497: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT469: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 2, 134] };
+static DESC551: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[27]|911"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT417),
+    pattern_lut: Some(&LUT469),
 };
 static R_PH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PH",
@@ -9395,7 +9996,7 @@ static R_PH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC497),
+    toll_free: Some(&DESC551),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9404,35 +10005,44 @@ static R_PH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC497),
+    emergency: Some(&DESC551),
+    short_code: Some(&DESC551),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC498: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC552: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d{1,3}"),
     example_number: None,
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT2),
 };
-static LUT418: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 98, 36] };
-static DESC499: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT470: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 98, 36] };
+static DESC553: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2\\d?|5)|[56])"),
     example_number: Some("15"),
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT418),
+    pattern_lut: Some(&LUT470),
 };
-static LUT419: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 106, 951, 4] };
-static DESC500: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT471: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 98, 36, 4] };
+static DESC554: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1(?:22?|5)|[56])"),
+    example_number: Some("15"),
+    possible_length: &[2, 3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT471),
+};
+static LUT472: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 106, 951, 4] };
+static DESC555: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:122|3[014]|[56])|11[2457-9]"),
     example_number: Some("15"),
     possible_length: &[2, 3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT419),
+    pattern_lut: Some(&LUT472),
 };
 static R_PK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PK",
@@ -9447,10 +10057,10 @@ static R_PK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC498,
+    general_desc: &DESC552,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC499),
+    toll_free: Some(&DESC553),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9459,35 +10069,36 @@ static R_PK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC500),
+    emergency: Some(&DESC554),
+    short_code: Some(&DESC555),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC501: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC556: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[19]\\d\\d(?:\\d{2,3})?"),
     example_number: None,
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT12),
 };
-static LUT420: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 964] };
-static DESC502: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT473: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 964] };
+static DESC557: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:2|6\\d{3})|99[7-9]"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT420),
+    pattern_lut: Some(&LUT473),
 };
-static LUT421: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[514, 770, 1023, 1023, 1023, 15] };
-static DESC503: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT474: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[514, 770, 1023, 1023, 1023, 15] };
+static DESC558: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|61(?:11|23)|891[23])|9\\d{3})|9(?:8[4-7]|9[1-9])|11[68]000"),
     example_number: Some("112"),
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT421),
+    pattern_lut: Some(&LUT474),
 };
 static R_PL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PL",
@@ -9502,10 +10113,10 @@ static R_PL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC501,
+    general_desc: &DESC556,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC502),
+    toll_free: Some(&DESC557),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9514,34 +10125,35 @@ static R_PL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC503),
+    emergency: Some(&DESC5),
+    short_code: Some(&DESC558),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC504: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC559: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[578]|310[0-245]|3(?:0\\d|1[1-689])\\d"),
     example_number: Some("15"),
     possible_length: &[2, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT205),
+    pattern_lut: Some(&LUT239),
 };
-static DESC505: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC560: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[578]|31(?:0[0-5]|[1-689]\\d)|(?:118[02-9]|3[02469])\\d\\d"),
     example_number: Some("15"),
     possible_length: &[2, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT206),
+    pattern_lut: Some(&LUT241),
 };
-static LUT422: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[8, 2, 1, 8] };
-static DESC506: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT475: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[8, 2, 1, 8] };
+static DESC561: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("3103"),
     example_number: Some("3103"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT422),
+    pattern_lut: Some(&LUT475),
 };
 static R_PM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PM",
@@ -9556,11 +10168,11 @@ static R_PM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC93,
+    general_desc: &DESC106,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC504),
-    premium_rate: Some(&DESC95),
+    toll_free: Some(&DESC559),
+    premium_rate: Some(&DESC108),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -9568,9 +10180,10 @@ static R_PM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC505),
-    standard_rate: Some(&DESC425),
-    carrier_specific: Some(&DESC506),
+    emergency: Some(&DESC282),
+    short_code: Some(&DESC560),
+    standard_rate: Some(&DESC475),
+    carrier_specific: Some(&DESC561),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
@@ -9600,6 +10213,7 @@ static R_PR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC17),
     short_code: Some(&DESC16),
     standard_rate: None,
     carrier_specific: None,
@@ -9607,28 +10221,36 @@ static R_PR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT423: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 65, 71] };
-static DESC507: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT476: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 65, 71] };
+static DESC562: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-2]|66)"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT423),
+    pattern_lut: Some(&LUT476),
 };
-static LUT424: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 595, 599, 4] };
-static DESC508: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT477: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 7] };
+static DESC563: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("10[0-2]"),
+    example_number: Some("100"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT477),
+};
+static LUT478: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 595, 599, 4] };
+static DESC564: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-2]|122|44|66|99)"),
     example_number: Some("100"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT424),
+    pattern_lut: Some(&LUT478),
 };
-static DESC509: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC565: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112\\d"),
     example_number: Some("1120"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT49),
+    pattern_lut: Some(&LUT54),
 };
 static R_PS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PS",
@@ -9643,10 +10265,10 @@ static R_PS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC507),
+    toll_free: Some(&DESC562),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9655,28 +10277,37 @@ static R_PS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC508),
+    emergency: Some(&DESC563),
+    short_code: Some(&DESC564),
     standard_rate: None,
-    carrier_specific: Some(&DESC509),
+    carrier_specific: Some(&DESC565),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT425: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 290, 998] };
-static DESC510: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT479: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 290, 998] };
+static DESC566: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[257]|1(?:16\\d\\d|5[1589]|8[279])\\d"),
     example_number: Some("112"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT425),
+    pattern_lut: Some(&LUT479),
 };
-static LUT426: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 371, 1023, 895, 3, 67] };
-static DESC511: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT480: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 36] };
+static DESC567: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[25]"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT480),
+};
+static LUT481: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 371, 1023, 895, 3, 67] };
+static DESC568: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:45|5[01])|1(?:[2578]|600[06])|4(?:1[45]|4)|583|6(?:1[0236]|3[02]|9[169]))|1(?:1611|59)1|1[068]78|1[08]9[16]|1(?:0[1-38]|40|5[15]|6[258]|82)0"),
     example_number: Some("112"),
     possible_length: &[3, 4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT426),
+    pattern_lut: Some(&LUT481),
 };
 static R_PT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PT",
@@ -9691,10 +10322,10 @@ static R_PT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC332,
+    general_desc: &DESC374,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC510),
+    toll_free: Some(&DESC566),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9703,7 +10334,8 @@ static R_PT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC511),
+    emergency: Some(&DESC567),
+    short_code: Some(&DESC568),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -9726,7 +10358,7 @@ static R_PW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC411),
+    toll_free: Some(&DESC17),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9735,43 +10367,44 @@ static R_PW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC411),
+    emergency: Some(&DESC17),
+    short_code: Some(&DESC17),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT427: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[566] };
-static DESC512: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT482: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[566] };
+static DESC569: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[12459]\\d\\d(?:\\d{3,4})?"),
     example_number: None,
     possible_length: &[3, 6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT427),
+    pattern_lut: Some(&LUT482),
 };
-static LUT428: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 6, 258] };
-static DESC513: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT483: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 6, 258] };
+static DESC570: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("128|911"),
     example_number: Some("128"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT428),
+    pattern_lut: Some(&LUT483),
 };
-static DESC514: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC571: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1245][01]\\d{5}|(?:1[1-9]|[245]0\\d{3})\\d|911"),
     example_number: Some("110"),
     possible_length: &[3, 6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT427),
+    pattern_lut: Some(&LUT482),
 };
-static LUT429: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[54, 3] };
-static DESC515: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT484: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[54, 3] };
+static DESC572: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1245][01]\\d{5}|[245]0\\d{4}"),
     example_number: Some("200000"),
     possible_length: &[6, 7],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT429),
+    pattern_lut: Some(&LUT484),
 };
 static R_PY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "PY",
@@ -9786,10 +10419,10 @@ static R_PY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC512,
+    general_desc: &DESC569,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC513),
+    toll_free: Some(&DESC570),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9798,42 +10431,43 @@ static R_PY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC514),
+    emergency: Some(&DESC570),
+    short_code: Some(&DESC571),
     standard_rate: None,
-    carrier_specific: Some(&DESC515),
-    sms_services: Some(&DESC515),
+    carrier_specific: Some(&DESC572),
+    sms_services: Some(&DESC572),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC516: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC573: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[129]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT275),
+    pattern_lut: Some(&LUT314),
 };
-static LUT430: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[512, 512] };
-static DESC517: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT485: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[512, 512] };
+static DESC574: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("99\\d"),
     example_number: Some("990"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT430),
+    pattern_lut: Some(&LUT485),
 };
-static LUT431: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 1, 1] };
-static DESC518: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT486: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 1, 1] };
+static DESC575: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("900"),
     example_number: Some("900"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT431),
+    pattern_lut: Some(&LUT486),
 };
-static DESC519: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC576: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("9(?:00|[19]\\d)|(?:1|20|9[27]\\d)\\d\\d"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT275),
+    pattern_lut: Some(&LUT314),
 };
 static R_QA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "QA",
@@ -9848,11 +10482,11 @@ static R_QA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC516,
+    general_desc: &DESC573,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC517),
-    premium_rate: Some(&DESC518),
+    toll_free: Some(&DESC574),
+    premium_rate: Some(&DESC575),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -9860,7 +10494,8 @@ static R_QA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC519),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC576),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -9880,10 +10515,10 @@ static R_RE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC199,
+    general_desc: &DESC229,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC404),
+    toll_free: Some(&DESC264),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -9892,42 +10527,43 @@ static R_RE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC404),
+    emergency: Some(&DESC264),
+    short_code: Some(&DESC264),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC520: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC577: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[18]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT66),
+    pattern_lut: Some(&LUT74),
 };
-static LUT432: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[258, 278] };
-static DESC521: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT487: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[258, 278] };
+static DESC578: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:1(?:18[39]|[24])|8[48])\\d\\d"),
     example_number: Some("1200"),
     possible_length: &[4, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT432),
+    pattern_lut: Some(&LUT487),
 };
-static LUT433: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[258, 790, 1023, 1023, 783, 527] };
-static DESC522: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT488: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[258, 790, 1023, 1023, 783, 527] };
+static DESC579: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:[23]|6(?:000|1(?:11|23))|8(?:(?:01|8[18])1|119|[23]00|932))|[24]\\d\\d|9(?:0(?:00|19)|1[19]|21|3[02]|5[178]))|8[48]\\d\\d"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT433),
+    pattern_lut: Some(&LUT488),
 };
-static DESC523: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC580: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("113|(?:1[24]|8[48])\\d\\d"),
     example_number: Some("113"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT432),
+    pattern_lut: Some(&LUT487),
 };
 static R_RO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "RO",
@@ -9942,11 +10578,11 @@ static R_RO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC520,
+    general_desc: &DESC577,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC395),
-    premium_rate: Some(&DESC521),
+    toll_free: Some(&DESC443),
+    premium_rate: Some(&DESC578),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -9954,35 +10590,36 @@ static R_RO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC522),
+    emergency: Some(&DESC55),
+    short_code: Some(&DESC579),
     standard_rate: None,
     carrier_specific: None,
-    sms_services: Some(&DESC523),
+    sms_services: Some(&DESC580),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC524: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC581: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[19]\\d{1,5}"),
     example_number: None,
     possible_length: &[2, 3, 4, 5, 6],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT12),
 };
-static LUT434: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 30, 4] };
-static DESC525: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT489: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 30, 4] };
+static DESC582: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|9[2-4]"),
     example_number: Some("92"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT434),
+    pattern_lut: Some(&LUT489),
 };
-static LUT435: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 798] };
-static DESC526: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT490: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[514, 798] };
+static DESC583: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[189]\\d{1,4}|9[2-4]"),
     example_number: Some("92"),
     possible_length: &[2, 3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT435),
+    pattern_lut: Some(&LUT490),
 };
 static R_RS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "RS",
@@ -9997,10 +10634,10 @@ static R_RS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC524,
+    general_desc: &DESC581,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC525),
+    toll_free: Some(&DESC582),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10009,35 +10646,35 @@ static R_RS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC526),
+    emergency: Some(&DESC582),
+    short_code: Some(&DESC583),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC527: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC584: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[01]\\d\\d?"),
     example_number: None,
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT113),
+    pattern_lut: Some(&LUT130),
 };
-static LUT436: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 15, 14] };
-static DESC528: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC585: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|(?:0|10)[1-3]"),
     example_number: Some("01"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT436),
+    pattern_lut: Some(&LUT374),
 };
-static LUT437: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 31, 30] };
-static DESC529: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT491: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[3, 31, 30] };
+static DESC586: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|(?:0|10)[1-4]"),
     example_number: Some("01"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT437),
+    pattern_lut: Some(&LUT491),
 };
 static R_RU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "RU",
@@ -10052,10 +10689,10 @@ static R_RU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC527,
+    general_desc: &DESC584,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC528),
+    toll_free: Some(&DESC585),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10064,35 +10701,44 @@ static R_RU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC529),
+    emergency: Some(&DESC585),
+    short_code: Some(&DESC586),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC530: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC587: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[14]\\d\\d"),
     example_number: None,
     possible_length: &[3],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT8),
 };
-static LUT438: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 54] };
-static DESC531: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT492: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 54] };
+static DESC588: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[1245]"),
     example_number: Some("111"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT438),
+    pattern_lut: Some(&LUT492),
 };
-static LUT439: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[18, 679, 639] };
-static DESC532: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT493: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 6] };
+static DESC589: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[12]"),
+    example_number: Some("111"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT493),
+};
+static LUT494: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[18, 679, 639] };
+static DESC590: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-2]|1[0-24-6]|2[13]|70|99)|456"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT439),
+    pattern_lut: Some(&LUT494),
 };
 static R_RW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "RW",
@@ -10107,10 +10753,10 @@ static R_RW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC530,
+    general_desc: &DESC587,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC531),
+    toll_free: Some(&DESC588),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10119,44 +10765,53 @@ static R_RW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC532),
+    emergency: Some(&DESC589),
+    short_code: Some(&DESC590),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT440: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 522, 966] };
-static DESC533: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT495: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 522, 966] };
+static DESC591: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:2|6\\d{3})|9(?:11|37|9[7-9])"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT440),
+    pattern_lut: Some(&LUT495),
 };
-static LUT441: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[514, 859, 1023, 775, 527, 514] };
-static DESC534: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT496: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 646] };
+static DESC592: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("112|9(?:11|9[79])"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT496),
+};
+static LUT497: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[514, 859, 1023, 775, 527, 514] };
+static DESC593: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:00|2|6111)|410|9(?:00|1[89]|9(?:099|22|9[0-3])))|9(?:0[24-79]|11|3[379]|40|66|8[5-9]|9[02-9])"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT441),
+    pattern_lut: Some(&LUT497),
 };
-static LUT442: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 16, 2] };
-static DESC535: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT498: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 16, 2] };
+static DESC594: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("141\\d"),
     example_number: Some("1410"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT442),
+    pattern_lut: Some(&LUT498),
 };
-static LUT443: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 19, 727] };
-static DESC536: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT499: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 19, 727] };
+static DESC595: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:10|41)\\d|90[24679]"),
     example_number: Some("902"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT443),
+    pattern_lut: Some(&LUT499),
 };
 static R_SA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SA",
@@ -10171,10 +10826,10 @@ static R_SA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC248,
+    general_desc: &DESC284,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC533),
+    toll_free: Some(&DESC591),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10183,27 +10838,28 @@ static R_SA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC534),
-    standard_rate: Some(&DESC535),
-    carrier_specific: Some(&DESC536),
+    emergency: Some(&DESC592),
+    short_code: Some(&DESC593),
+    standard_rate: Some(&DESC594),
+    carrier_specific: Some(&DESC595),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT444: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[902] };
-static DESC537: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT500: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[902] };
+static DESC596: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[127-9]\\d\\d"),
     example_number: None,
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT444),
+    pattern_lut: Some(&LUT500),
 };
-static DESC538: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC597: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:[02]\\d|1[12]|[35][01]|[49][1-9]|6[2-9]|7[7-9]|8[0-8])|269|777|835|9(?:[01]1|22|33|55|77|88|99)"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT444),
+    pattern_lut: Some(&LUT500),
 };
 static R_SB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SB",
@@ -10218,10 +10874,10 @@ static R_SB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC537,
+    general_desc: &DESC596,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC220),
+    toll_free: Some(&DESC253),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10230,22 +10886,23 @@ static R_SB: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC538),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC597),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT445: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 578, 851] };
-static DESC539: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT501: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 578, 851] };
+static DESC598: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[1468]|60)|999"),
     example_number: Some("111"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT445),
+    pattern_lut: Some(&LUT501),
 };
-static DESC540: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC599: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:[06]\\d|1[0-246-8]|2[0-8]|3[13]|4[0-2]|5[15]|7[124-6]|8[158]|9[015])|9(?:6\\d\\d|99)"),
     example_number: Some("100"),
     possible_length: &[3, 4],
@@ -10265,10 +10922,10 @@ static R_SC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC165,
+    general_desc: &DESC188,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC539),
+    toll_free: Some(&DESC598),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10277,7 +10934,8 @@ static R_SC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC540),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC599),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -10300,7 +10958,7 @@ static R_SD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC220),
+    toll_free: Some(&DESC253),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10309,59 +10967,68 @@ static R_SD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC220),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC253),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT446: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[910] };
-static DESC541: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT502: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[910] };
+static DESC600: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[1-37-9]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT446),
+    pattern_lut: Some(&LUT502),
 };
-static LUT447: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 221] };
-static DESC542: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT503: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 3, 221] };
+static DESC601: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:2|(?:3|6\\d)\\d\\d|414|77)|900\\d\\d"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT447),
+    pattern_lut: Some(&LUT503),
 };
-static LUT448: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[130, 6, 1023, 1023, 1023, 768] };
-static DESC543: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT504: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[130, 6, 1023, 1023, 1023, 768] };
+static DESC602: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11811[89]|72\\d{3}"),
     example_number: Some("72000"),
     possible_length: &[5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT448),
+    pattern_lut: Some(&LUT504),
 };
-static DESC544: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT505: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[514, 3, 5, 1, 1] };
+static DESC603: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("112|90000"),
+    example_number: Some("112"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT505),
+};
+static DESC604: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:[25]|313|6(?:00[06]|1(?:1[17]|23))|7[0-8])|2(?:2[02358]|33|4[01]|50|6[1-4])|32[13]|8(?:22|88)|9(?:0(?:00|51)0|12)|(?:11(?:4|8[02-46-9])|7\\d\\d|90[2-4])\\d\\d|(?:118|90)1(?:[02-9]\\d|1[013-9])"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT446),
+    pattern_lut: Some(&LUT502),
 };
-static LUT449: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[780, 382, 319] };
-static DESC545: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT506: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[780, 382, 319] };
+static DESC605: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("2(?:2[02358]|33|4[01]|50|6[1-4])|32[13]|8(?:22|88)|912"),
     example_number: Some("220"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT449),
+    pattern_lut: Some(&LUT506),
 };
-static LUT450: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[128] };
-static DESC546: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT507: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[128] };
+static DESC606: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("7\\d{4}"),
     example_number: Some("70000"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT450),
+    pattern_lut: Some(&LUT507),
 };
 static R_SE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SE",
@@ -10376,11 +11043,11 @@ static R_SE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC541,
+    general_desc: &DESC600,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC542),
-    premium_rate: Some(&DESC543),
+    toll_free: Some(&DESC601),
+    premium_rate: Some(&DESC602),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -10388,43 +11055,44 @@ static R_SE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC544),
+    emergency: Some(&DESC603),
+    short_code: Some(&DESC604),
     standard_rate: None,
-    carrier_specific: Some(&DESC545),
-    sms_services: Some(&DESC546),
+    carrier_specific: Some(&DESC605),
+    sms_services: Some(&DESC606),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC547: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC607: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[179]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT302),
+    pattern_lut: Some(&LUT347),
 };
-static LUT451: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 552] };
-static DESC548: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT508: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 552] };
+static DESC608: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("99[359]"),
     example_number: Some("993"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT451),
+    pattern_lut: Some(&LUT508),
 };
-static LUT452: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[642, 1019] };
-static DESC549: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT509: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[642, 1019] };
+static DESC609: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:(?:[01368]\\d|44)\\d|[57]\\d{2,3}|9(?:0[1-9]|[1-9]\\d))|77222|99[02-9]|100"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT452),
+    pattern_lut: Some(&LUT509),
 };
-static LUT453: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[128, 128, 4] };
-static DESC550: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT510: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[128, 128, 4] };
+static DESC610: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("772\\d\\d"),
     example_number: Some("77200"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT453),
+    pattern_lut: Some(&LUT510),
 };
 static R_SG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SG",
@@ -10439,10 +11107,10 @@ static R_SG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC547,
+    general_desc: &DESC607,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC548),
+    toll_free: Some(&DESC608),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10451,19 +11119,20 @@ static R_SG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC549),
+    emergency: Some(&DESC608),
+    short_code: Some(&DESC609),
     standard_rate: None,
     carrier_specific: None,
-    sms_services: Some(&DESC550),
+    sms_services: Some(&DESC610),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC551: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC611: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d{2,3}|26[01]\\d\\d|9(?:11|99)"),
     example_number: Some("100"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT275),
+    pattern_lut: Some(&LUT314),
 };
 static R_SH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SH",
@@ -10478,7 +11147,7 @@ static R_SH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC516,
+    general_desc: &DESC573,
     fixed_line: None,
     mobile: None,
     toll_free: Some(&DESC1),
@@ -10490,28 +11159,29 @@ static R_SH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC551),
+    emergency: Some(&DESC1),
+    short_code: Some(&DESC611),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT454: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 333] };
-static DESC552: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT511: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 333] };
+static DESC612: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:(?:0|6\\d)\\d\\d|[23]|8\\d\\d?)"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT454),
+    pattern_lut: Some(&LUT511),
 };
-static LUT455: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 514, 1007, 947, 599, 11] };
-static DESC553: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT512: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 514, 1007, 947, 599, 11] };
+static DESC613: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:00[146]|[23]|6(?:000|1(?:11|23))|8(?:[08]|99))|9(?:059|1(?:0[12]|16)|5|70|87|9(?:00|[149])))|19(?:08|81)[09]"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT455),
+    pattern_lut: Some(&LUT512),
 };
 static R_SI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SI",
@@ -10526,10 +11196,10 @@ static R_SI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC56,
+    general_desc: &DESC61,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC552),
+    toll_free: Some(&DESC612),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10538,27 +11208,28 @@ static R_SI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC553),
+    emergency: Some(&DESC444),
+    short_code: Some(&DESC613),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC554: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC614: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[01]\\d\\d(?:\\d{2})?"),
     example_number: None,
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT113),
+    pattern_lut: Some(&LUT130),
 };
-static LUT456: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[3, 18] };
-static DESC555: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT513: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[3, 18] };
+static DESC615: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("04\\d{3}|11[023]"),
     example_number: Some("110"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT456),
+    pattern_lut: Some(&LUT513),
 };
 static R_SJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SJ",
@@ -10573,10 +11244,10 @@ static R_SJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC554,
+    general_desc: &DESC614,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC109),
+    toll_free: Some(&DESC125),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10585,28 +11256,37 @@ static R_SJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC555),
+    emergency: Some(&DESC125),
+    short_code: Some(&DESC615),
     standard_rate: None,
     carrier_specific: None,
-    sms_services: Some(&DESC474),
+    sms_services: Some(&DESC527),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT457: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 34, 357] };
-static DESC556: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT514: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 34, 357] };
+static DESC616: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6\\d{3})|5[058])"),
     example_number: Some("112"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT457),
+    pattern_lut: Some(&LUT514),
 };
-static LUT458: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 310, 1023, 1023, 1023, 3] };
-static DESC557: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT515: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 34, 293] };
+static DESC617: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:12|5[058])"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT515),
+};
+static LUT516: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[2, 310, 1023, 1023, 1023, 3] };
+static DESC618: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6(?:000|111)|8[0-8])|[248]\\d{3}|5[0589])"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT458),
+    pattern_lut: Some(&LUT516),
 };
 static R_SK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SK",
@@ -10621,10 +11301,10 @@ static R_SK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC56,
+    general_desc: &DESC61,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC556),
+    toll_free: Some(&DESC616),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10633,44 +11313,45 @@ static R_SK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC557),
+    emergency: Some(&DESC617),
+    short_code: Some(&DESC618),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT459: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[577] };
-static DESC558: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT517: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[577] };
+static DESC619: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[069]\\d\\d(?:\\d{2})?"),
     example_number: None,
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT459),
+    pattern_lut: Some(&LUT517),
 };
-static LUT460: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[513, 514, 512] };
-static DESC559: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT518: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[513, 514, 512] };
+static DESC620: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:01|99)9"),
     example_number: Some("019"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT460),
+    pattern_lut: Some(&LUT518),
 };
-static LUT461: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[577, 515, 528, 1, 1] };
-static DESC560: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT519: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[577, 515, 528, 1, 1] };
+static DESC621: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:01|99)9|60400"),
     example_number: Some("019"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT461),
+    pattern_lut: Some(&LUT519),
 };
-static LUT462: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[64, 1, 16] };
-static DESC561: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT520: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[64, 1, 16] };
+static DESC622: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("604\\d\\d"),
     example_number: Some("60400"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT462),
+    pattern_lut: Some(&LUT520),
 };
 static R_SL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SL",
@@ -10685,10 +11366,10 @@ static R_SL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC558,
+    general_desc: &DESC619,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC559),
+    toll_free: Some(&DESC620),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10697,20 +11378,21 @@ static R_SL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC560),
+    emergency: Some(&DESC620),
+    short_code: Some(&DESC621),
     standard_rate: None,
-    carrier_specific: Some(&DESC561),
-    sms_services: Some(&DESC561),
+    carrier_specific: Some(&DESC622),
+    sms_services: Some(&DESC622),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT463: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 296] };
-static DESC562: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT521: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 296] };
+static DESC623: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[358]"),
     example_number: Some("113"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT463),
+    pattern_lut: Some(&LUT521),
 };
 static R_SM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SM",
@@ -10728,7 +11410,7 @@ static R_SM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC562),
+    toll_free: Some(&DESC623),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10737,67 +11419,68 @@ static R_SM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC562),
+    emergency: Some(&DESC623),
+    short_code: Some(&DESC623),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC563: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC624: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[12]\\d{1,5}"),
     example_number: None,
     possible_length: &[2, 3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT144),
+    pattern_lut: Some(&LUT166),
 };
-static LUT464: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[6, 419] };
-static DESC564: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT522: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[6, 419] };
+static DESC625: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:515|[78])|2(?:00|1)\\d{3}"),
     example_number: Some("17"),
     possible_length: &[2, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT464),
+    pattern_lut: Some(&LUT522),
 };
-static LUT465: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[4, 337] };
-static DESC565: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT523: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[4, 337] };
+static DESC626: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("2(?:0[246]|[468])\\d{3}"),
     example_number: Some("24000"),
     possible_length: &[5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT465),
+    pattern_lut: Some(&LUT523),
 };
-static LUT466: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[6, 503] };
-static DESC566: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT524: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[6, 503] };
+static DESC627: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[69]|(?:[246]\\d|51)\\d)|2(?:0[0-246]|[12468])\\d{3}|1[278]"),
     example_number: Some("12"),
     possible_length: &[2, 3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT466),
+    pattern_lut: Some(&LUT524),
 };
-static LUT467: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[4, 5] };
-static DESC567: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT525: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[4, 5] };
+static DESC628: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("2(?:01|2)\\d{3}"),
     example_number: Some("22000"),
     possible_length: &[5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT467),
+    pattern_lut: Some(&LUT525),
 };
-static LUT468: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 80] };
-static DESC568: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT526: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 80] };
+static DESC629: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1[46]\\d\\d"),
     example_number: Some("1400"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT468),
+    pattern_lut: Some(&LUT526),
 };
-static LUT469: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[4, 336] };
-static DESC569: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT527: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[4, 336] };
+static DESC630: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("2[468]\\d{3}"),
     example_number: Some("24000"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT469),
+    pattern_lut: Some(&LUT527),
 };
 static R_SN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SN",
@@ -10812,11 +11495,11 @@ static R_SN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC563,
+    general_desc: &DESC624,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC564),
-    premium_rate: Some(&DESC565),
+    toll_free: Some(&DESC625),
+    premium_rate: Some(&DESC626),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -10824,36 +11507,37 @@ static R_SN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC566),
-    standard_rate: Some(&DESC567),
-    carrier_specific: Some(&DESC568),
-    sms_services: Some(&DESC569),
+    emergency: Some(&DESC83),
+    short_code: Some(&DESC627),
+    standard_rate: Some(&DESC628),
+    carrier_specific: Some(&DESC629),
+    sms_services: Some(&DESC630),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT470: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[928] };
-static DESC570: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT528: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[928] };
+static DESC631: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[57-9]\\d\\d"),
     example_number: None,
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT470),
+    pattern_lut: Some(&LUT528),
 };
-static LUT471: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[800, 800, 800] };
-static DESC571: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT529: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[800, 800, 800] };
+static DESC632: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("555|888|999"),
     example_number: Some("555"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT471),
+    pattern_lut: Some(&LUT529),
 };
-static LUT472: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[928, 928, 928] };
-static DESC572: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT530: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[928, 928, 928] };
+static DESC633: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("555|777|888|999"),
     example_number: Some("555"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT472),
+    pattern_lut: Some(&LUT530),
 };
 static R_SO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SO",
@@ -10868,10 +11552,10 @@ static R_SO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC570,
+    general_desc: &DESC631,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC571),
+    toll_free: Some(&DESC632),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10880,22 +11564,23 @@ static R_SO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC572),
+    emergency: Some(&DESC632),
+    short_code: Some(&DESC633),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT473: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 32] };
-static DESC573: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT531: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 32] };
+static DESC634: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("115"),
     example_number: Some("115"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT473),
+    pattern_lut: Some(&LUT531),
 };
-static DESC574: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC635: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d{2,3}"),
     example_number: Some("100"),
     possible_length: &[3, 4],
@@ -10915,10 +11600,10 @@ static R_SR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC573),
+    toll_free: Some(&DESC634),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10927,7 +11612,8 @@ static R_SR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC574),
+    emergency: Some(&DESC634),
+    short_code: Some(&DESC635),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -10950,7 +11636,7 @@ static R_SS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC220),
+    toll_free: Some(&DESC253),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10959,7 +11645,8 @@ static R_SS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC220),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC253),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -10982,7 +11669,7 @@ static R_ST: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC50),
+    toll_free: Some(&DESC55),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -10991,35 +11678,44 @@ static R_ST: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC50),
+    emergency: Some(&DESC55),
+    short_code: Some(&DESC55),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC575: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC636: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[149]\\d\\d(?:\\d{2,3})?"),
     example_number: None,
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT4),
 };
-static LUT474: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 2, 66] };
-static DESC576: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT532: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 2, 66] };
+static DESC637: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("116\\d{3}|911"),
     example_number: Some("911"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT474),
+    pattern_lut: Some(&LUT532),
 };
-static LUT475: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[530, 527, 1023, 3, 18, 2] };
-static DESC577: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT533: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 10] };
+static DESC638: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("91[13]"),
+    example_number: Some("911"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT533),
+};
+static LUT534: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[530, 527, 1023, 3, 18, 2] };
+static DESC639: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:2|6111)|2[136-8]|3[0-6]|9[05])|40404|9(?:1\\d|29)"),
     example_number: Some("112"),
     possible_length: &[3, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT475),
+    pattern_lut: Some(&LUT534),
 };
 static R_SV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SV",
@@ -11034,10 +11730,10 @@ static R_SV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC575,
+    general_desc: &DESC636,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC576),
+    toll_free: Some(&DESC637),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11046,20 +11742,29 @@ static R_SV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC577),
+    emergency: Some(&DESC638),
+    short_code: Some(&DESC639),
     standard_rate: None,
     carrier_specific: Some(&DESC11),
     sms_services: Some(&DESC11),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT476: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 258, 768] };
-static DESC578: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT535: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 258, 768] };
+static DESC640: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("9(?:19|88)"),
     example_number: Some("919"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT476),
+    pattern_lut: Some(&LUT535),
+};
+static LUT536: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 2, 512] };
+static DESC641: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("919"),
+    example_number: Some("919"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT536),
 };
 static R_SX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "SX",
@@ -11077,7 +11782,7 @@ static R_SX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC578),
+    toll_free: Some(&DESC640),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11086,7 +11791,8 @@ static R_SX: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC578),
+    emergency: Some(&DESC641),
+    short_code: Some(&DESC640),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -11109,7 +11815,7 @@ static R_SY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC109),
+    toll_free: Some(&DESC125),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11118,7 +11824,8 @@ static R_SY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC109),
+    emergency: Some(&DESC125),
+    short_code: Some(&DESC125),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -11141,7 +11848,7 @@ static R_SZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC220),
+    toll_free: Some(&DESC253),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11150,7 +11857,8 @@ static R_SZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC220),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC253),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -11182,6 +11890,7 @@ static R_TC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC1),
     short_code: Some(&DESC13),
     standard_rate: None,
     carrier_specific: None,
@@ -11202,10 +11911,10 @@ static R_TD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC73,
+    general_desc: &DESC82,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC74),
+    toll_free: Some(&DESC83),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11214,28 +11923,29 @@ static R_TD: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC74),
+    emergency: Some(&DESC83),
+    short_code: Some(&DESC83),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT477: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 130, 390] };
-static DESC579: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT537: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 130, 390] };
+static DESC642: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[78]|7[127])"),
     example_number: Some("117"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT477),
+    pattern_lut: Some(&LUT537),
 };
-static LUT478: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 131, 391, 2] };
-static DESC580: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT538: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 131, 391, 2] };
+static DESC643: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:011|1[078]|7[127])"),
     example_number: Some("110"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT478),
+    pattern_lut: Some(&LUT538),
 };
 static R_TG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TG",
@@ -11250,10 +11960,10 @@ static R_TG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC579),
+    toll_free: Some(&DESC642),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11262,51 +11972,60 @@ static R_TG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC580),
+    emergency: Some(&DESC642),
+    short_code: Some(&DESC643),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT479: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 866] };
-static DESC581: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT539: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 866] };
+static DESC644: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:00|2[03]|3[3479]|7[67]|9[0246])|578|6(?:44|6[79]|88|9[16])|88\\d|9[19])|1[15]55"),
     example_number: Some("191"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT479),
+    pattern_lut: Some(&LUT539),
 };
-static LUT480: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 38, 47] };
-static DESC582: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT540: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 38, 47] };
+static DESC645: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:113|2[23]\\d|5(?:09|56))"),
     example_number: Some("1113"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT480),
+    pattern_lut: Some(&LUT540),
 };
-static DESC583: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT541: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 576, 578, 512] };
+static DESC646: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:669|9[19])"),
+    example_number: Some("191"),
+    possible_length: &[3, 4],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT541),
+};
+static DESC647: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[0-2]|1(?:0[03]|1[1-35]|2[0358]|3[03-79]|4[02-489]|5[04-9]|6[04-79]|7[03-9]|8[027-9]|9[02-9])|2(?:22|3[89]|66)|3(?:18|2[23]|3[013]|5[56]|6[45]|73)|477|5(?:0\\d|4[0-37-9]|5[1-8]|6[01679]|7[12568]|8[0-24589]|9[013589])|6(?:0[0-29]|2[03]|4[3-6]|6[1-9]|7[0257-9]|8[0158]|9[014-9])|7(?:[14]9|7[27]|90)|888|9[19])"),
     example_number: Some("100"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT2),
 };
-static LUT481: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 238] };
-static DESC584: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT542: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[2, 238] };
+static DESC648: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:03|1[15]|2[58]|3[056]|4[02-49]|5[046-9]|7[03-589]|9[57-9])|5(?:0[0-8]|4[0-378]|5[1-478]|7[156])|6(?:20|4[356]|6[1-68]|7[057-9]|8[015]|9[0457-9]))|1(?:1[68]|26|3[1-35]|5[689]|60|7[17])\\d"),
     example_number: Some("1103"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT481),
+    pattern_lut: Some(&LUT542),
 };
-static LUT482: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 2, 16, 768] };
-static DESC585: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT543: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 2, 16, 768] };
+static DESC649: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("114[89]"),
     example_number: Some("1148"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT482),
+    pattern_lut: Some(&LUT543),
 };
 static R_TH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TH",
@@ -11321,11 +12040,11 @@ static R_TH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC581),
-    premium_rate: Some(&DESC582),
+    toll_free: Some(&DESC644),
+    premium_rate: Some(&DESC645),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -11333,9 +12052,10 @@ static R_TH: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC583),
-    standard_rate: Some(&DESC584),
-    carrier_specific: Some(&DESC585),
+    emergency: Some(&DESC646),
+    short_code: Some(&DESC647),
+    standard_rate: Some(&DESC648),
+    carrier_specific: Some(&DESC649),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
@@ -11356,7 +12076,7 @@ static R_TJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC53),
+    toll_free: Some(&DESC58),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11365,28 +12085,21 @@ static R_TJ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC53),
+    emergency: Some(&DESC58),
+    short_code: Some(&DESC58),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT483: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 36] };
-static DESC586: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11[25]"),
-    example_number: Some("112"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT483),
-};
-static LUT484: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 647, 431] };
-static DESC587: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT544: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 647, 431] };
+static DESC650: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[02]|1[25]|2[0138]|72|9[07])"),
     example_number: Some("100"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT484),
+    pattern_lut: Some(&LUT544),
 };
 static R_TL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TL",
@@ -11404,7 +12117,7 @@ static R_TL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC586),
+    toll_free: Some(&DESC567),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11413,28 +12126,37 @@ static R_TL: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC587),
+    emergency: Some(&DESC567),
+    short_code: Some(&DESC650),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT485: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[1] };
-static DESC588: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT545: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[1] };
+static DESC651: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0\\d"),
     example_number: None,
     possible_length: &[2],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT485),
+    pattern_lut: Some(&LUT545),
 };
-static LUT486: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[1, 542] };
-static DESC589: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT546: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[1, 542] };
+static DESC652: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0[1-49]"),
     example_number: Some("01"),
     possible_length: &[2],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT486),
+    pattern_lut: Some(&LUT546),
+};
+static LUT547: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[1, 14] };
+static DESC653: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("0[1-3]"),
+    example_number: Some("01"),
+    possible_length: &[2],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT547),
 };
 static R_TM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TM",
@@ -11449,10 +12171,10 @@ static R_TM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC588,
+    general_desc: &DESC651,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC589),
+    toll_free: Some(&DESC652),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11461,20 +12183,21 @@ static R_TM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC589),
+    emergency: Some(&DESC653),
+    short_code: Some(&DESC652),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT487: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 385] };
-static DESC590: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT548: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 385] };
+static DESC654: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("19[078]"),
     example_number: Some("190"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT487),
+    pattern_lut: Some(&LUT548),
 };
 static R_TN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TN",
@@ -11492,7 +12215,7 @@ static R_TN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC590),
+    toll_free: Some(&DESC654),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11501,20 +12224,21 @@ static R_TN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC590),
+    emergency: Some(&DESC654),
+    short_code: Some(&DESC654),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT488: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 526, 526] };
-static DESC591: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT549: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 526, 526] };
+static DESC655: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("9(?:11|22|33|99)"),
     example_number: Some("911"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT488),
+    pattern_lut: Some(&LUT549),
 };
 static R_TO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TO",
@@ -11532,7 +12256,7 @@ static R_TO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC591),
+    toll_free: Some(&DESC655),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11541,41 +12265,50 @@ static R_TO: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC591),
+    emergency: Some(&DESC655),
+    short_code: Some(&DESC655),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC592: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC656: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[02]|22|3[126]|4[04]|5[15-9]|6[18]|77|83)"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT219),
+    pattern_lut: Some(&LUT254),
 };
-static DESC593: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT550: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 34, 37] };
+static DESC657: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:1[02]|55)"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT550),
+};
+static DESC658: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1(?:[02-79]|8(?:1[018]|2[0245]|3[2-4]|42|5[058]|6[06]|7[07]|8[01389]|9[089]))|3(?:37|[58]6|65)|471|5(?:07|78)|6(?:[02]6|99)|8(?:63|95))|2(?:077|268|4(?:17|23)|5(?:7[26]|82)|6[14]4|8\\d\\d|9(?:30|89))|3(?:0(?:05|72)|353|4(?:06|30|64)|502|674|747|851|9(?:1[29]|60))|4(?:0(?:25|3[12]|[47]2)|3(?:3[13]|[89]1)|439|5(?:43|55)|717|832)|5(?:145|290|[4-6]\\d\\d|772|833|9(?:[06]1|92))|6(?:236|6(?:12|39|8[59])|769)|7890|8(?:688|7(?:28|65)|85[06])|9(?:159|290)|1[2-9]\\d"),
     example_number: Some("110"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
+    pattern_lut: Some(&LUT73),
 };
-static LUT489: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[36, 272, 36, 1] };
-static DESC594: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT551: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[36, 272, 36, 1] };
+static DESC659: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:285|542)0"),
     example_number: Some("2850"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT489),
+    pattern_lut: Some(&LUT551),
 };
-static DESC595: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC660: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:3(?:37|[58]6|65)|4(?:4|71)|5(?:07|78)|6(?:[02]6|99)|8(?:3|63|95))|(?:2(?:07|26|4[12]|5[78]|6[14]|8\\d|9[38])|3(?:0[07]|[38]5|4[036]|50|67|74|9[16])|4(?:0[2-47]|3[389]|[48]3|5[45]|71)|5(?:14|29|[4-6]\\d|77|83|9[069])|6(?:23|6[138]|76)|789|8(?:68|7[26]|85)|9(?:15|29))\\d"),
     example_number: Some("144"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
+    pattern_lut: Some(&LUT73),
 };
 static R_TR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TR",
@@ -11590,10 +12323,10 @@ static R_TR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC145,
+    general_desc: &DESC166,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC592),
+    toll_free: Some(&DESC656),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11602,20 +12335,29 @@ static R_TR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC593),
-    standard_rate: Some(&DESC594),
+    emergency: Some(&DESC657),
+    short_code: Some(&DESC658),
+    standard_rate: Some(&DESC659),
     carrier_specific: None,
-    sms_services: Some(&DESC595),
+    sms_services: Some(&DESC660),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT490: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 768, 769] };
-static DESC596: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT552: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 768, 769] };
+static DESC661: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("9(?:88|9[09])"),
     example_number: Some("988"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT490),
+    pattern_lut: Some(&LUT552),
+};
+static LUT553: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 512, 513] };
+static DESC662: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("99[09]"),
+    example_number: Some("990"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT553),
 };
 static R_TT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TT",
@@ -11633,7 +12375,7 @@ static R_TT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC596),
+    toll_free: Some(&DESC661),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11642,14 +12384,15 @@ static R_TT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC596),
+    emergency: Some(&DESC662),
+    short_code: Some(&DESC661),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC597: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC663: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1\\d\\d|911"),
     example_number: Some("100"),
     possible_length: &[3],
@@ -11672,7 +12415,7 @@ static R_TV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC411),
+    toll_free: Some(&DESC17),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11681,44 +12424,53 @@ static R_TV: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC597),
+    emergency: Some(&DESC17),
+    short_code: Some(&DESC663),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT491: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 770, 775] };
-static DESC598: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT554: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 770, 775] };
+static DESC664: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[0289]|81\\d|9(?:1[01]|2\\d))"),
     example_number: Some("110"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT491),
+    pattern_lut: Some(&LUT554),
 };
-static LUT492: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 96] };
-static DESC599: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT555: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 1, 96] };
+static DESC665: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("10[56]"),
     example_number: Some("105"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT492),
+    pattern_lut: Some(&LUT555),
 };
-static LUT493: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 971, 1023, 999] };
-static DESC600: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT556: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 517] };
+static DESC666: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[029]"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT556),
+};
+static LUT557: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 971, 1023, 999] };
+static DESC667: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[04-6]|1[0237-9]|3[389]|6[05-8]|7[07]|8(?:0|11)|9(?:1[019]|2[25]|5[057]|68|8[05]|9[15689]))"),
     example_number: Some("100"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT493),
+    pattern_lut: Some(&LUT557),
 };
-static LUT494: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 576, 802, 801] };
-static DESC601: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT558: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[2, 576, 802, 801] };
+static DESC668: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:65|9(?:19|50|85|98))"),
     example_number: Some("165"),
     possible_length: &[3, 4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT494),
+    pattern_lut: Some(&LUT558),
 };
 static R_TW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TW",
@@ -11733,11 +12485,11 @@ static R_TW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC128,
+    general_desc: &DESC146,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC598),
-    premium_rate: Some(&DESC599),
+    toll_free: Some(&DESC664),
+    premium_rate: Some(&DESC665),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -11745,43 +12497,52 @@ static R_TW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC600),
-    standard_rate: Some(&DESC601),
+    emergency: Some(&DESC666),
+    short_code: Some(&DESC667),
+    standard_rate: Some(&DESC668),
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC602: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC669: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[149]\\d\\d(?:\\d{2})?"),
     example_number: None,
     possible_length: &[3, 5],
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT4),
 };
-static LUT495: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 767] };
-static DESC603: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT559: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 767] };
+static DESC670: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[0-79]|9[09])|999"),
     example_number: Some("110"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT495),
+    pattern_lut: Some(&LUT559),
 };
-static LUT496: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[530, 578, 1023, 1, 1] };
-static DESC604: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT560: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 567] };
+static DESC671: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("11[0-245]|999"),
+    example_number: Some("110"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT560),
+};
+static LUT561: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[530, 578, 1023, 1, 1] };
+static DESC672: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1\\d|9[09])|46400|999"),
     example_number: Some("110"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT496),
+    pattern_lut: Some(&LUT561),
 };
-static LUT497: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[16, 64, 16] };
-static DESC605: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT562: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[16, 64, 16] };
+static DESC673: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("464\\d\\d"),
     example_number: Some("46400"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT497),
+    pattern_lut: Some(&LUT562),
 };
 static R_TZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "TZ",
@@ -11796,10 +12557,10 @@ static R_TZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC602,
+    general_desc: &DESC669,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC603),
+    toll_free: Some(&DESC670),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11808,43 +12569,44 @@ static R_TZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC604),
+    emergency: Some(&DESC671),
+    short_code: Some(&DESC672),
     standard_rate: None,
-    carrier_specific: Some(&DESC605),
-    sms_services: Some(&DESC605),
+    carrier_specific: Some(&DESC673),
+    sms_services: Some(&DESC673),
     number_format: &[],
     intl_number_format: &[],
 };
-static DESC606: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC674: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[189]\\d{2,5}"),
     example_number: None,
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT263),
+    pattern_lut: Some(&LUT301),
 };
-static LUT498: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 78] };
-static DESC607: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT563: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 78] };
+static DESC675: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[1-3]|1(?:2|6\\d{3}))"),
     example_number: Some("101"),
     possible_length: &[3, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT498),
+    pattern_lut: Some(&LUT563),
 };
-static LUT499: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[770, 503] };
-static DESC608: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT564: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[770, 503] };
+static DESC676: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[1-49]|1(?:2|6(?:000|1(?:11|23))|8\\d\\d?)|(?:[278]|5\\d)\\d)|[89]00\\d\\d?|151|1(?:06|4\\d|6)\\d\\d"),
     example_number: Some("101"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT499),
+    pattern_lut: Some(&LUT564),
 };
-static LUT500: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[770, 3, 257] };
-static DESC609: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT565: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[770, 3, 257] };
+static DESC677: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("(?:118|[89]00)\\d\\d?"),
     example_number: Some("1180"),
     possible_length: &[4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT500),
+    pattern_lut: Some(&LUT565),
 };
 static R_UA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "UA",
@@ -11859,10 +12621,10 @@ static R_UA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC606,
+    general_desc: &DESC674,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC607),
+    toll_free: Some(&DESC675),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11871,9 +12633,10 @@ static R_UA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC608),
+    emergency: Some(&DESC58),
+    short_code: Some(&DESC676),
     standard_rate: None,
-    carrier_specific: Some(&DESC609),
+    carrier_specific: Some(&DESC677),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
@@ -11894,7 +12657,7 @@ static R_UG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC0,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC220),
+    toll_free: Some(&DESC253),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -11903,57 +12666,58 @@ static R_UG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC220),
+    emergency: Some(&DESC253),
+    short_code: Some(&DESC253),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT501: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[578, 266, 270] };
-static DESC610: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT566: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[578, 266, 270] };
+static DESC678: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|611|9(?:11|33|88)"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT501),
+    pattern_lut: Some(&LUT566),
 };
-static LUT502: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[1020, 1022] };
-static DESC611: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT567: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[1020, 1022] };
+static DESC679: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("24280|(?:381|968)35|4(?:3355|7553|8221)|5(?:(?:489|934)2|5928)|72078|(?:323|960)40|(?:276|414)63|(?:2(?:520|744)|7390|9968)9|(?:693|732|976)88|(?:3(?:556|825)|5294|8623|9729)4|(?:3378|4136|7642|8961|9979)6|(?:4(?:6(?:15|32)|827)|(?:591|720)8|9529)7"),
     example_number: Some("24280"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT502),
+    pattern_lut: Some(&LUT567),
 };
-static DESC612: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC680: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11(?:2|5[1-47]|[68]\\d|7[0-57]|98)|[2-9]\\d{3,5}|[2-8]11|9(?:11|33|88)"),
     example_number: Some("112"),
     possible_length: &[3, 4, 5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT65),
+    pattern_lut: Some(&LUT73),
 };
-static LUT503: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[1020, 767, 509, 895, 895, 677] };
-static DESC613: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT568: crate::structs::DigitLut = crate::structs::DigitLut { depth: 6, masks: &[1020, 767, 509, 895, 895, 677] };
+static DESC681: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("2(?:3333|(?:4224|7562|900)2|56447|6688)|3(?:1010|2665|7404)|40404|560560|6(?:0060|22639|5246|7622)|7(?:0701|3822|4666)|8(?:(?:3825|7226)5|4816)|99099"),
     example_number: Some("23333"),
     possible_length: &[5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT503),
+    pattern_lut: Some(&LUT568),
 };
-static DESC614: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC682: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("336\\d\\d|[2-9]\\d{3}|[2356]11"),
     example_number: Some("211"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT69),
+    pattern_lut: Some(&LUT78),
 };
-static DESC615: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static DESC683: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[2-9]\\d{4,5}"),
     example_number: Some("20000"),
     possible_length: &[5, 6],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT69),
+    pattern_lut: Some(&LUT78),
 };
 static R_US: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "US",
@@ -11968,11 +12732,11 @@ static R_US: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC133,
+    general_desc: &DESC153,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC610),
-    premium_rate: Some(&DESC611),
+    toll_free: Some(&DESC678),
+    premium_rate: Some(&DESC679),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -11980,28 +12744,29 @@ static R_US: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC612),
-    standard_rate: Some(&DESC613),
-    carrier_specific: Some(&DESC614),
-    sms_services: Some(&DESC615),
+    emergency: Some(&DESC114),
+    short_code: Some(&DESC680),
+    standard_rate: Some(&DESC681),
+    carrier_specific: Some(&DESC682),
+    sms_services: Some(&DESC683),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT504: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[514, 647, 1023, 128] };
-static DESC616: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT569: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[514, 647, 1023, 128] };
+static DESC684: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0[4-9]|1[2368]|2[0-3568]|787|997\\d?)|911"),
     example_number: Some("104"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT504),
+    pattern_lut: Some(&LUT569),
 };
-static LUT505: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 128, 256] };
-static DESC617: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT570: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 128, 256] };
+static DESC685: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("178\\d"),
     example_number: Some("1780"),
     possible_length: &[4],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT505),
+    pattern_lut: Some(&LUT570),
 };
 static R_UY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "UY",
@@ -12016,10 +12781,10 @@ static R_UY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC111,
+    general_desc: &DESC127,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC513),
+    toll_free: Some(&DESC570),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12028,44 +12793,45 @@ static R_UY: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC616),
-    standard_rate: Some(&DESC617),
+    emergency: Some(&DESC570),
+    short_code: Some(&DESC684),
+    standard_rate: Some(&DESC685),
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT506: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[17] };
-static DESC618: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT571: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[17] };
+static DESC686: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[04]\\d(?:\\d(?:\\d{2})?)?"),
     example_number: None,
     possible_length: &[2, 3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT506),
+    pattern_lut: Some(&LUT571),
 };
-static LUT507: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[1, 47, 15] };
-static DESC619: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT572: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[1, 47, 15] };
+static DESC687: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0(?:0[1-3]|[1-3]|50)"),
     example_number: Some("01"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT507),
+    pattern_lut: Some(&LUT572),
 };
-static LUT508: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[17, 47, 31, 1, 1] };
-static DESC620: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT573: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[17, 47, 31, 1, 1] };
+static DESC688: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("0(?:0[1-3]|[1-3]|50)|45400"),
     example_number: Some("01"),
     possible_length: &[2, 3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT508),
+    pattern_lut: Some(&LUT573),
 };
-static LUT509: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[16, 32, 16] };
-static DESC621: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT574: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[16, 32, 16] };
+static DESC689: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("454\\d\\d"),
     example_number: Some("45400"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT509),
+    pattern_lut: Some(&LUT574),
 };
 static R_UZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "UZ",
@@ -12080,10 +12846,10 @@ static R_UZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC618,
+    general_desc: &DESC686,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC619),
+    toll_free: Some(&DESC687),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12092,20 +12858,13 @@ static R_UZ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC620),
+    emergency: Some(&DESC687),
+    short_code: Some(&DESC688),
     standard_rate: None,
-    carrier_specific: Some(&DESC621),
-    sms_services: Some(&DESC621),
+    carrier_specific: Some(&DESC689),
+    sms_services: Some(&DESC689),
     number_format: &[],
     intl_number_format: &[],
-};
-static LUT510: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 300] };
-static DESC622: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("11[2358]"),
-    example_number: Some("112"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT510),
 };
 static R_VA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "VA",
@@ -12123,7 +12882,7 @@ static R_VA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC622),
+    toll_free: Some(&DESC382),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12132,7 +12891,8 @@ static R_VA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC622),
+    emergency: Some(&DESC382),
+    short_code: Some(&DESC382),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -12164,6 +12924,7 @@ static R_VC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC1),
     short_code: Some(&DESC13),
     standard_rate: None,
     carrier_specific: None,
@@ -12171,13 +12932,13 @@ static R_VC: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT511: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 130, 6] };
-static DESC623: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT575: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 130, 6] };
+static DESC690: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|71)|911"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT511),
+    pattern_lut: Some(&LUT575),
 };
 static R_VE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "VE",
@@ -12195,7 +12956,7 @@ static R_VE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC623),
+    toll_free: Some(&DESC690),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12204,7 +12965,8 @@ static R_VE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC623),
+    emergency: Some(&DESC690),
+    short_code: Some(&DESC690),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -12236,6 +12998,7 @@ static R_VG: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC1),
     short_code: Some(&DESC13),
     standard_rate: None,
     carrier_specific: None,
@@ -12268,6 +13031,7 @@ static R_VI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: Some(&DESC17),
     short_code: Some(&DESC16),
     standard_rate: None,
     carrier_specific: None,
@@ -12275,13 +13039,13 @@ static R_VI: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT512: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 56] };
-static DESC624: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT576: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 2, 56] };
+static DESC691: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[3-5]"),
     example_number: Some("113"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT512),
+    pattern_lut: Some(&LUT576),
 };
 static R_VN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "VN",
@@ -12299,7 +13063,7 @@ static R_VN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC624),
+    toll_free: Some(&DESC691),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12308,7 +13072,8 @@ static R_VN: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC624),
+    emergency: Some(&DESC691),
+    short_code: Some(&DESC691),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -12331,7 +13096,7 @@ static R_VU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC50),
+    toll_free: Some(&DESC55),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12340,7 +13105,8 @@ static R_VU: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC50),
+    emergency: Some(&DESC55),
+    short_code: Some(&DESC55),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
@@ -12360,10 +13126,10 @@ static R_WF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC73,
+    general_desc: &DESC82,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC492),
+    toll_free: Some(&DESC282),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12372,36 +13138,37 @@ static R_WF: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC492),
+    emergency: Some(&DESC282),
+    short_code: Some(&DESC282),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT513: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 514, 626] };
-static DESC625: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT577: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[512, 514, 626] };
+static DESC692: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("9(?:11|9[4-69])"),
     example_number: Some("911"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT513),
+    pattern_lut: Some(&LUT577),
 };
-static LUT514: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 526, 767] };
-static DESC626: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT578: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 526, 767] };
+static DESC693: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:1[12]|2[0-6]|[39]0)|9(?:11|9[4-79])"),
     example_number: Some("111"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT514),
+    pattern_lut: Some(&LUT578),
 };
-static LUT515: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 4, 127] };
-static DESC627: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT579: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 4, 127] };
+static DESC694: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("12[0-6]"),
     example_number: Some("120"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT515),
+    pattern_lut: Some(&LUT579),
 };
 static R_WS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "WS",
@@ -12419,7 +13186,7 @@ static R_WS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC625),
+    toll_free: Some(&DESC692),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12428,20 +13195,13 @@ static R_WS: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC626),
+    emergency: Some(&DESC692),
+    short_code: Some(&DESC693),
     standard_rate: None,
-    carrier_specific: Some(&DESC627),
+    carrier_specific: Some(&DESC694),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
-};
-static LUT516: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 514, 28] };
-static DESC628: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("1(?:12|9[2-4])"),
-    example_number: Some("112"),
-    possible_length: &[3],
-    possible_length_local_only: &[],
-    pattern_lut: Some(&LUT516),
 };
 static R_XK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "XK",
@@ -12459,7 +13219,7 @@ static R_XK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC628),
+    toll_free: Some(&DESC462),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12468,20 +13228,21 @@ static R_XK: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC628),
+    emergency: Some(&DESC462),
+    short_code: Some(&DESC462),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT517: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 562] };
-static DESC629: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT580: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 512, 562] };
+static DESC695: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("19[1459]"),
     example_number: Some("191"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT517),
+    pattern_lut: Some(&LUT580),
 };
 static R_YE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "YE",
@@ -12499,7 +13260,7 @@ static R_YE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC2,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC629),
+    toll_free: Some(&DESC695),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12508,20 +13269,21 @@ static R_YE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC629),
+    emergency: Some(&DESC695),
+    short_code: Some(&DESC695),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT518: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 34, 4] };
-static DESC630: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT581: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 34, 4] };
+static DESC696: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:12|5)"),
     example_number: Some("15"),
     possible_length: &[2, 3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT518),
+    pattern_lut: Some(&LUT581),
 };
 static R_YT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "YT",
@@ -12536,10 +13298,10 @@ static R_YT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC199,
+    general_desc: &DESC229,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC630),
+    toll_free: Some(&DESC696),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12548,59 +13310,68 @@ static R_YT: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC630),
+    emergency: Some(&DESC696),
+    short_code: Some(&DESC696),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT519: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[26] };
-static DESC631: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT582: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[26] };
+static DESC697: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[134]\\d{2,4}"),
     example_number: None,
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT519),
+    pattern_lut: Some(&LUT582),
 };
-static LUT520: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 6] };
-static DESC632: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT583: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[2, 3, 6] };
+static DESC698: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:01\\d\\d|12)"),
     example_number: Some("112"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT520),
+    pattern_lut: Some(&LUT583),
 };
-static LUT521: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[16, 2, 264, 48, 258] };
-static DESC633: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT584: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[16, 2, 264, 48, 258] };
+static DESC699: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("41(?:348|851)"),
     example_number: Some("41348"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT521),
+    pattern_lut: Some(&LUT584),
 };
-static DESC634: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT585: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[2, 3, 6, 130, 130] };
+static DESC700: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("1(?:01(?:11|77)|12)"),
+    example_number: Some("112"),
+    possible_length: &[3, 5],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT585),
+};
+static DESC701: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("1(?:0(?:1(?:11|77)|20|7)|1[12]|77(?:3[237]|[45]7|6[279]|9[26]))|[34]\\d{4}"),
     example_number: Some("107"),
     possible_length: &[3, 4, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT519),
+    pattern_lut: Some(&LUT582),
 };
-static LUT522: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[24, 397, 995, 892, 734] };
-static DESC635: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT586: crate::structs::DigitLut = crate::structs::DigitLut { depth: 5, masks: &[24, 397, 995, 892, 734] };
+static DESC702: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("3(?:078[23]|7(?:064|567)|8126)|4(?:394[16]|7751|8837)|4[23]699"),
     example_number: Some("30782"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT522),
+    pattern_lut: Some(&LUT586),
 };
-static LUT523: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[24] };
-static DESC636: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT587: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[24] };
+static DESC703: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[34]\\d{4}"),
     example_number: Some("30000"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT523),
+    pattern_lut: Some(&LUT587),
 };
 static R_ZA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "ZA",
@@ -12615,11 +13386,11 @@ static R_ZA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC631,
+    general_desc: &DESC697,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC632),
-    premium_rate: Some(&DESC633),
+    toll_free: Some(&DESC698),
+    premium_rate: Some(&DESC699),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -12627,20 +13398,21 @@ static R_ZA: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC634),
-    standard_rate: Some(&DESC635),
-    carrier_specific: Some(&DESC483),
-    sms_services: Some(&DESC636),
+    emergency: Some(&DESC700),
+    short_code: Some(&DESC701),
+    standard_rate: Some(&DESC702),
+    carrier_specific: Some(&DESC537),
+    sms_services: Some(&DESC703),
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT524: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 526] };
-static DESC637: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT588: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 526] };
+static DESC704: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|99[139]"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT524),
+    pattern_lut: Some(&LUT588),
 };
 static R_ZM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "ZM",
@@ -12658,7 +13430,7 @@ static R_ZM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     general_desc: &DESC12,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC637),
+    toll_free: Some(&DESC704),
     premium_rate: None,
     shared_cost: None,
     personal_number: None,
@@ -12667,52 +13439,61 @@ static R_ZM: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC637),
+    emergency: Some(&DESC704),
+    short_code: Some(&DESC704),
     standard_rate: None,
     carrier_specific: None,
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
 };
-static LUT525: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[522] };
-static DESC638: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT589: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[522] };
+static DESC705: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("[139]\\d\\d(?:\\d{2})?"),
     example_number: None,
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT525),
+    pattern_lut: Some(&LUT589),
 };
-static LUT526: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 610, 575] };
-static DESC639: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT590: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 610, 575] };
+static DESC706: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("112|9(?:5[023]|61|9[3-59])"),
     example_number: Some("112"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT526),
+    pattern_lut: Some(&LUT590),
 };
-static LUT527: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[8, 955] };
-static DESC640: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT591: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[8, 955] };
+static DESC707: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("3[013-57-9]\\d{3}"),
     example_number: Some("30000"),
     possible_length: &[5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT527),
+    pattern_lut: Some(&LUT591),
 };
-static LUT528: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[522, 1019] };
-static DESC641: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT592: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 514, 572] };
+static DESC708: crate::structs::NumberDesc = crate::structs::NumberDesc {
+    national_number_pattern: Some("112|99[3-59]"),
+    example_number: Some("112"),
+    possible_length: &[3],
+    possible_length_local_only: &[],
+    pattern_lut: Some(&LUT592),
+};
+static LUT593: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[522, 1019] };
+static DESC709: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("11[2469]|3[013-57-9]\\d{3}|9(?:5[023]|6[0-25]|9[3-59])"),
     example_number: Some("112"),
     possible_length: &[3, 5],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT528),
+    pattern_lut: Some(&LUT593),
 };
-static LUT529: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 98, 63] };
-static DESC642: crate::structs::NumberDesc = crate::structs::NumberDesc {
+static LUT594: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[514, 98, 63] };
+static DESC710: crate::structs::NumberDesc = crate::structs::NumberDesc {
     national_number_pattern: Some("114|9(?:5[023]|6[0-25])"),
     example_number: Some("114"),
     possible_length: &[3],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT529),
+    pattern_lut: Some(&LUT594),
 };
 static R_ZW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "ZW",
@@ -12727,11 +13508,11 @@ static R_ZW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     leading_digits_lut: None,
     main_country_for_code: false,
     mobile_number_portable_region: false,
-    general_desc: &DESC638,
+    general_desc: &DESC705,
     fixed_line: None,
     mobile: None,
-    toll_free: Some(&DESC639),
-    premium_rate: Some(&DESC640),
+    toll_free: Some(&DESC706),
+    premium_rate: Some(&DESC707),
     shared_cost: None,
     personal_number: None,
     voip: None,
@@ -12739,9 +13520,10 @@ static R_ZW: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
-    short_code: Some(&DESC641),
+    emergency: Some(&DESC708),
+    short_code: Some(&DESC709),
     standard_rate: None,
-    carrier_specific: Some(&DESC642),
+    carrier_specific: Some(&DESC710),
     sms_services: None,
     number_format: &[],
     intl_number_format: &[],
