@@ -571,12 +571,21 @@ fn type_from_int(v: i32) -> PhoneNumberType {
 #[pyo3(signature = (number, region=None, keep_raw_input=false, numobj=None, _check_region=true))]
 fn parse(
     py: Python,
-    number: &str,
+    number: Option<&str>,
     region: Option<&str>,
     keep_raw_input: bool,
     numobj: Option<Py<PyPhoneNumber>>,
     _check_region: bool,
 ) -> PyResult<Py<PyPhoneNumber>> {
+    let Some(number) = number else {
+        return Err(parse_error_to_py(
+            py,
+            phonenumbers_rs::NumberParseException::new(
+                phonenumbers_rs::ErrorType::NotANumber,
+                "The phone number supplied was None.",
+            ),
+        ));
+    };
     let parsed = if _check_region {
         phonenumbers_rs::parse::parse(number, region, keep_raw_input)
     } else {

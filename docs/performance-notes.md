@@ -300,3 +300,45 @@ What changed:
 
 Parsing the candidates is now the largest cost. Dropping capture groups
 from the international-prefix match was tried and measured within noise.
+
+## Parsing allocations
+
+Effect of the second parsing pass on `cargo bench -p phonenumbers-rs
+--bench engine` (three alternating rounds of `main` and the branch on cores
+8–15; ranges are across rounds):
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `parse/international` ×12 | 11.6–12.2 µs | 8.5–10.2 µs | **1.20–1.37×** |
+| `parse/national` ×12 | 16.2–17.0 µs | 11.7–12.7 µs | **1.28–1.45×** |
+| `parse_validate_format` | 1.76–1.83 µs | 1.48–1.60 µs | **1.14–1.20×** |
+| `matcher/find_numbers_10k_blob` | 114–121 µs | 100–111 µs | 1.09–1.16× |
+| everything else | | | within noise |
+
+`validate/*` came out 10–15% slower in two of those rounds; five more
+alternating rounds of it alone, on one core, went both ways (0.87–1.09×).
+It doesn't run any of the changed code.
+
+What changed: a parse made 11–20 heap allocations, about a third of its
+time, almost all of them copies of the number between stages. It now
+makes 3–8 (an international number without `keep_raw_input`: 3).
+
+* The stages pass slices of the input instead of copies: the possible
+  number, the number without its extension, and the national number
+  before normalising.
+* Normalising produces one buffer, and stripping the international prefix,
+  the calling code and the national prefix edit it in place instead of
+  each copying the rest.
+* The region is upper-cased only if it isn't already, the calling code is
+  compared as digits written to a stack buffer, and counting leading zeros
+  no longer collects the number into a `Vec<char>`.
+
+The logic is unchanged. Checked against 0.1.8 and against python-phonenumbers
+on 161,000 generated inputs (every region's example numbers in each format,
+plus mutations: dropped and inserted digits, international prefixes,
+extensions, letters, full-width and Arabic-Indic digits, `tel:` URIs, odd
+regions; with and without `keep_raw_input`): every field and every error
+matched, except one fix found by the comparison: `parse("")` now raises
+python's "The string supplied did not seem to be a phone number." rather
+than the message python uses for `None`, and `parse(None)` raises
+`NumberParseException` instead of `TypeError`.
