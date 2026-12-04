@@ -8,8 +8,14 @@ use phonenumbers_rs_metadata as pm;
 
 #[test]
 fn region_lookup_basics() {
-    assert_eq!(pm::METADATA_VERSION, "9.0.44");
-    assert_eq!(pm::supported_regions().len(), 245);
+    // Not pinned to a literal, so upstream syncs (tools/sync_upstream.sh)
+    // don't have to edit tests; check_vs_upstream.py checks the region set.
+    let vendored = include_str!("../../../vendor/libphonenumber/VERSION");
+    assert_eq!(
+        pm::METADATA_VERSION,
+        vendored.trim().trim_start_matches('v')
+    );
+    assert!((200..=300).contains(&pm::supported_regions().len()));
     assert!(pm::supported_regions().contains(&"US"));
 
     let us = pm::region_for("US").expect("US metadata");

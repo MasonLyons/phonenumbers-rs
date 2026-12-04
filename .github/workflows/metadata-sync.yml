@@ -29,7 +29,6 @@ jobs:
     permissions:
       contents: write # push the sync branch
       pull-requests: write # open the PR
-      actions: write # dispatch CI on the branch (see the last step)
     steps:
       - uses: actions/checkout@v7
 
@@ -50,7 +49,7 @@ jobs:
                               <(tags daviddrysdale/python-phonenumbers) | sort -V | tail -1)
           fi
           newest=$(printf '%s\n%s\n' "$current" "$target" | sort -V | tail -1)
-          branch="metadata-sync/v$target"
+          branch="metadata-sync-v$target" # flat: a "metadata-sync" branch would block "metadata-sync/..."
           echo "vendored v$current, candidate v$target"
           if [ -z "$target" ] || [ "$target" = "$current" ]; then
             echo "::notice::Already on v$current"; exit 0
@@ -82,7 +81,7 @@ jobs:
           cargo run -q -p xtask -- dump-metadata
           python tools/check_vs_upstream.py
 
-      - name: Open the PR and run CI on it
+      - name: Open the PR
         if: steps.pick.outputs.version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,10 +111,12 @@ jobs:
             git diff --stat HEAD~1 -- . ':!vendor' | tail -15
             echo '```'
             echo
+            echo "**CI is waiting for approval.** GitHub holds workflow runs on PRs opened by \`github-actions[bot]\` until a maintainer approves them: use *Approve workflows to run* below."
+            echo
             echo "Merging does not publish. Bump the version and tag a release to ship it."
           } > "$RUNNER_TEMP/body.md"
           gh pr create --base main --head "$BRANCH" \
             --title "Sync upstream metadata to v$VERSION" --body-file "$RUNNER_TEMP/body.md"
-          # Pushes and PRs made with GITHUB_TOKEN do not trigger workflows, but
-          # a dispatch does; its checks attach to the branch head commit.
-          gh workflow run ci.yml --ref "$BRANCH"
+          # CI's pull_request run for this PR is created but held for a
+          # maintainer's approval. (A workflow_dispatch run's checks do not
+          # attach to the PR, so they cannot satisfy branch protection.)
