@@ -9,7 +9,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.8"
+version = "0.1.9"
 edition = "2021"
 rust-version = "1.88"
 license = "Apache-2.0"
@@ -26,9 +26,9 @@ proptest = "1"
 rayon = "1"
 # Internal crates: `version` is required for crates.io and must be bumped in
 # lockstep with `workspace.package.version` (the release workflow checks this).
-phonenumbers-rs-metadata = { path = "crates/pn-metadata", version = "=0.1.8" }
-phonenumbers-rs-simd = { path = "crates/pn-simd", version = "=0.1.8" }
-phonenumbers-rs = { path = "crates/pn-core", version = "=0.1.8" }
+phonenumbers-rs-metadata = { path = "crates/pn-metadata", version = "=0.1.9" }
+phonenumbers-rs-simd = { path = "crates/pn-simd", version = "=0.1.9" }
+phonenumbers-rs = { path = "crates/pn-core", version = "=0.1.9" }
 
 [profile.release]
 lto = "fat"
