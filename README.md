@@ -82,7 +82,7 @@ python-phonenumbers generator (including `\1`-style format references and
 length handling). Parity with the upstream python data is enforced by:
 
 ```sh
-python3 tools/gen_geo_supplement.py     # one-time; derives transifex-only geo entries
+cargo run -p xtask -- dump-metadata
 python3 tools/check_vs_upstream.py      # exits non-zero on any mismatch
 ```
 
@@ -90,6 +90,19 @@ The checker compares every region (main, testing, short, alternate formats),
 the country-code maps, and the full geocoding (287k prefixes), carrier and
 timezone prefix datasets against the vendored python-phonenumbers package —
 currently **all checks pass**.
+
+### Updating upstream
+
+`tools/sync_upstream.sh VERSION` vendors libphonenumber and
+python-phonenumbers at tag `vVERSION`, then regenerates the geo supplements
+(`tools/gen_geo_supplement.py`, `tools/gen_locale_tsv.py`), the generated
+tables and the test vectors. The **Metadata sync** workflow runs it every
+Monday: when both upstreams have tagged a release newer than
+`vendor/libphonenumber/VERSION`, it opens a PR and runs CI on it. A version
+is only taken once python-phonenumbers has tagged it too (usually a few days
+after libphonenumber), because parity is checked against its data. It can
+also be run by hand from the Actions tab, optionally with a specific
+version. Merging the PR does not publish; release as usual.
 
 LUTs (per-pattern digit prefilters) are validated at build time against
 `regex-automata` probe semantics; a pattern whose derived LUT cannot be
