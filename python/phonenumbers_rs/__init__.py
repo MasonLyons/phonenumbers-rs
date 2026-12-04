@@ -23,17 +23,31 @@ except ImportError as exc:  # pragma: no cover - native module must be built
 from ._native import __version__  # noqa: E402
 
 
-import re as _re  # noqa: E402
-
 from . import shortnumberinfo  # noqa: E402,F401
 from ._numberformat import NumberFormat  # noqa: E402
 
 # Upstream spells this one out in full.
 convert_alpha_characters_in_number = convert_alpha_chars_in_number  # noqa: F405
 
-# Splits a formatted number into its digit groups (upstream
-# `length_of_national_destination_code` uses it; it is public there).
-NON_DIGITS_PATTERN = _re.compile("(?:\\D+)")
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    import re
+
+    NON_DIGITS_PATTERN: re.Pattern[str]
+
+
+def __getattr__(name: str) -> object:
+    # NON_DIGITS_PATTERN splits a formatted number into its digit groups
+    # (upstream's `length_of_national_destination_code` uses it; it is
+    # public there). Compiled on first use: importing `re` would more than
+    # double the package's import time.
+    if name == "NON_DIGITS_PATTERN":
+        import re
+
+        pattern = re.compile("(?:\\D+)")
+        globals()[name] = pattern
+        return pattern
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def enable_pattern_cache() -> None:

@@ -16,6 +16,7 @@ crate-type = ["cdylib", "rlib"]
 pyo3.workspace = true
 phonenumbers-rs.workspace = true
 phonenumbers-rs-metadata.workspace = true
+rayon.workspace = true
 
 [features]
 default = []

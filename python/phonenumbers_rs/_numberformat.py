@@ -6,7 +6,11 @@ accepts upstream's own ``NumberFormat`` objects (it reads the attributes).
 
 from __future__ import annotations
 
-from typing import Iterable, Optional
+# Only for annotations (strings here); importing typing at run time would
+# add a few milliseconds to the package's import.
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    from typing import Iterable, Optional
 
 
 def _rpr(s: Optional[str]) -> str:
