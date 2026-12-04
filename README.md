@@ -12,8 +12,8 @@ package, written in Rust.
 
 * **Same API, same answers.** Function names, arguments and results match
   `phonenumbers`, and every release is tested against it.
-* **10–14× faster** at parsing, validating and formatting, and about 10×
-  faster at finding numbers in text.
+* **22–28× faster** at parsing, validating and formatting, and 12–14×
+  faster at as-you-type formatting and finding numbers in text.
 * **Current data.** Built from Google's
   [libphonenumber](https://github.com/google/libphonenumber) metadata
   (version **9.0.44**), and kept up to date with upstream releases.
@@ -157,11 +157,11 @@ Compared with `phonenumbers` (pure Python) on one core of an AMD EPYC 7601:
 
 | operation | `phonenumbers` | `phonenumbers-rs` | speedup |
 | --- | ---: | ---: | ---: |
-| parse + validate + format one number | 54.2 µs | 4.0 µs | **13.5×** |
-| parse + validate 100,000 numbers (`validate_many`) | 4.22 s | 0.30 s | **13.9×** |
-| find all numbers in ~10 KB of text | 3.07 ms | 0.28 ms | **10.8×** |
-| as-you-type formatting, 10 digits | 121.9 µs | 11.4 µs | **10.7×** |
-| import | 31–67 ms | 2.5–3.9 ms | **8–27×** |
+| parse + validate + format one number | 56.2 µs | 2.5 µs | **22.3×** |
+| parse + validate 100,000 numbers (`validate_many`) | 4.26 s | 0.15 s | **27.7×** |
+| find all numbers in ~10 KB of text | 2.95 ms | 0.22 ms | **13.5×** |
+| as-you-type formatting, 10 digits | 125.9 µs | 10.2 µs | **12.3×** |
+| import | 26–28 ms | 2.5 ms | **11×** |
 
 Memory use after import is about the same as `phonenumbers`. To run the
 benchmarks yourself, see

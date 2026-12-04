@@ -154,3 +154,33 @@ type computation on 254 000 numbers. A one-off check against upstream
 python-phonenumbers (not part of the test suite) found `is_valid_number`,
 `number_type` and `region_code_for_number` agreeing on all 184 000 numbers
 built the same way from every region's example numbers.
+
+## Parsing
+
+Effect of the parsing pass (same procedure; ranges are three alternating
+rounds of `main` and the branch):
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `parse` international ×12 | 16.4–19.2 µs | 11.7–12.2 µs | **1.40–1.62×** |
+| `parse` national ×12 | 23.8–27.8 µs | 16.1–17.2 µs | **1.45–1.62×** |
+| parse + validate + format | 3.15–3.55 µs | 1.76–1.87 µs | **1.75–1.91×** |
+| `format_number`, `is_valid_number`, `number_type` | | | within noise |
+
+What changed:
+
+* `is_valid_region_code`, which every parse with a default region calls,
+  scanned the list of 245 supported regions one by one. Regions late in
+  the alphabet paid for it: a national US number took 2.6–3.2 µs to parse
+  against 1.2 µs for the same digits with region `CA`. The list is sorted,
+  so it is now a binary search; a test keeps the generated list sorted.
+* The international and national prefix patterns, and the pattern that
+  checks the input looks like a phone number, now use the address-keyed
+  cache of `'static` patterns (with capture groups and case-insensitive
+  matching, which it did not support before) instead of hashing the
+  pattern text on every call.
+* `extract_country_code` reads ASCII digits directly instead of collecting
+  the number into a `Vec<char>`; a test checks it against the general form.
+* A digit-DFA pre-check that rejects non-matching prefixes before the
+  capturing search was tried and dropped: across three rounds it was
+  faster in some and slower in others.

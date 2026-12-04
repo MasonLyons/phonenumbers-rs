@@ -52,7 +52,11 @@ pub fn region_code_for_country_code(country_code: u32) -> &'static str {
 
 /// python `_is_valid_region_code`.
 pub fn is_valid_region_code(region_code: &str) -> bool {
-    phonenumbers_rs_metadata::supported_regions().contains(&region_code)
+    // The list is sorted (see `supported_regions`). A linear scan cost over
+    // 1 µs for regions late in the alphabet, such as "US", on every parse.
+    phonenumbers_rs_metadata::supported_regions()
+        .binary_search(&region_code)
+        .is_ok()
 }
 
 /// python `ValidationResult`.
@@ -231,6 +235,19 @@ mod tests {
         assert_eq!(region_code_for_country_code(999999), UNKNOWN_REGION);
         assert!(is_valid_region_code("DE"));
         assert!(!is_valid_region_code("ZZ"));
+    }
+
+    #[test]
+    fn is_valid_region_code_matches_list() {
+        let regions = phonenumbers_rs_metadata::supported_regions();
+        for r in regions {
+            assert!(is_valid_region_code(r), "{r}");
+            // python's check is case-sensitive.
+            assert!(!is_valid_region_code(&r.to_lowercase()), "{r}");
+        }
+        for r in ["", "001", "ZZ", "A", "AAA", "U", "USA", "us", "\u{0}"] {
+            assert_eq!(is_valid_region_code(r), regions.contains(&r), "{r:?}");
+        }
     }
 
     #[test]

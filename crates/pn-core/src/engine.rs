@@ -141,10 +141,10 @@ type LocalMap = HashMap<Box<str>, LocalEntry, BuildHasherDefault<FxHasher>>;
 /// Indexed by `form as usize * 2 + case_insensitive as usize`.
 static SHARED: LazyLock<RwLock<[SharedMap; 4]>> = LazyLock::new(Default::default);
 
-/// Case-sensitive patterns with `'static` lifetime, keyed by
-/// `(address, length, form)`: a `'static` string is never freed or moved,
+/// Patterns with `'static` lifetime, keyed by `(address, length, slot)`
+/// (slot as in [`slot_index`]): a `'static` string is never freed or moved,
 /// so its address identifies its contents for the life of the process.
-type StaticMap = HashMap<(usize, usize, u8), Slot, BuildHasherDefault<FxHasher>>;
+type StaticMap = HashMap<(usize, usize, u8), LocalEntry, BuildHasherDefault<FxHasher>>;
 
 thread_local! {
     static LOCAL: RefCell<[LocalMap; 4]> = RefCell::default();
@@ -215,17 +215,29 @@ fn with_regex<R>(
     })
 }
 
-/// [`with_regex`] for `'static`, case-sensitive patterns, keyed by address
+/// [`with_regex`] for `'static` patterns, keyed by address
 /// (see [`StaticMap`]). `f` must not call back into this module.
-fn with_static<R>(pattern: &'static str, form: Form, f: impl FnOnce(&Compiled) -> R) -> Option<R> {
-    let key = (pattern.as_ptr() as usize, pattern.len(), form as u8);
+fn with_static<R>(
+    pattern: &'static str,
+    form: Form,
+    case_insensitive: bool,
+    f: impl FnOnce(&Compiled, &CapsCell) -> R,
+) -> Option<R> {
+    let key = (
+        pattern.as_ptr() as usize,
+        pattern.len(),
+        slot_index(form, case_insensitive) as u8,
+    );
     STATIC.with(|map| {
-        if let Some(slot) = map.borrow().get(&key) {
-            return slot.as_deref().map(f);
+        if let Some(entry) = map.borrow().get(&key) {
+            return entry.compiled.as_deref().map(|c| f(c, &entry.caps));
         }
-        let slot = shared_slot(pattern, form, false);
-        let out = slot.as_deref().map(f);
-        map.borrow_mut().insert(key, slot);
+        let entry = LocalEntry {
+            compiled: shared_slot(pattern, form, case_insensitive),
+            caps: RefCell::new(None),
+        };
+        let out = entry.compiled.as_deref().map(|c| f(c, &entry.caps));
+        map.borrow_mut().insert(key, entry);
         out
     })
 }
@@ -565,11 +577,16 @@ pub fn search_at(pattern: &str, text: &str, case_insensitive: bool, pos: usize) 
 /// `re.match`: anchored at the start of the subject.
 pub fn match_here(pattern: &str, text: &str, case_insensitive: bool) -> Option<PyMatch> {
     with_regex(pattern, Form::Plain, case_insensitive, |c, cell| {
-        match &c.digits {
-            Some(d) if d.applies(text) => d.py_match(text.len()),
-            _ => captures_in(c, cell, Input::new(text).anchored(Anchored::Yes)),
-        }
+        match_here_in(c, cell, text)
     })?
+}
+
+/// `c` is the pattern in [`Form::Plain`].
+fn match_here_in(c: &Compiled, cell: &CapsCell, text: &str) -> Option<PyMatch> {
+    match &c.digits {
+        Some(d) if d.applies(text) => d.py_match(text.len()),
+        _ => captures_in(c, cell, Input::new(text).anchored(Anchored::Yes)),
+    }
 }
 
 /// `re.match(...) is not None` without computing capture groups.
@@ -593,13 +610,53 @@ pub fn fullmatch(pattern: &str, text: &str, case_insensitive: bool) -> bool {
 /// the lookup neither hashes nor compares the pattern text, which for long
 /// metadata patterns cost more than the match itself.
 pub fn fullmatch_static(pattern: &'static str, text: &str) -> bool {
-    with_static(pattern, Form::Full, |c| fullmatch_in(c, pattern, text)).unwrap_or(false)
+    fullmatch_static_ci(pattern, text, false)
+}
+
+/// [`fullmatch_static`] with a case-sensitivity flag.
+pub(crate) fn fullmatch_static_ci(
+    pattern: &'static str,
+    text: &str,
+    case_insensitive: bool,
+) -> bool {
+    with_static(pattern, Form::Full, case_insensitive, |c, _| {
+        fullmatch_in(c, pattern, text)
+    })
+    .unwrap_or(false)
+}
+
+/// [`match_here`] for a `'static` pattern; see [`fullmatch_static`].
+pub(crate) fn match_here_static(
+    pattern: &'static str,
+    text: &str,
+    case_insensitive: bool,
+) -> Option<PyMatch> {
+    with_static(pattern, Form::Plain, case_insensitive, |c, cell| {
+        match_here_in(c, cell, text)
+    })?
+}
+
+/// [`sub`] for a `'static` pattern; see [`fullmatch_static`].
+pub(crate) fn sub_static(
+    pattern: &'static str,
+    replacement: &str,
+    text: &str,
+    case_insensitive: bool,
+    count: Option<usize>,
+) -> Option<String> {
+    let limit = count.unwrap_or(usize::MAX);
+    with_static(pattern, Form::Plain, case_insensitive, |c, cell| {
+        sub_in(c, cell, replacement, text, limit)
+    })
 }
 
 /// [`is_match_here`] (case-sensitive) for a pattern that lives for the
 /// whole program; see [`fullmatch_static`].
 pub fn is_match_here_static(pattern: &'static str, text: &str) -> bool {
-    with_static(pattern, Form::Plain, |c| is_match_here_in(c, pattern, text)).unwrap_or(false)
+    with_static(pattern, Form::Plain, false, |c, _| {
+        is_match_here_in(c, pattern, text)
+    })
+    .unwrap_or(false)
 }
 
 /// `c` is `pattern` in [`Form::Plain`].
@@ -702,13 +759,18 @@ pub fn sub(
 ) -> Option<String> {
     let limit = count.unwrap_or(usize::MAX);
     with_regex(pattern, Form::Plain, case_insensitive, |c, cell| {
-        match &c.digits {
-            Some(d) if d.applies(text) => sub_digits(d, replacement, text, limit),
-            _ => with_caps(&c.re, cell, |caps| {
-                sub_with(&c.re, caps, replacement, text, limit)
-            }),
-        }
+        sub_in(c, cell, replacement, text, limit)
     })
+}
+
+/// `c` is the pattern in [`Form::Plain`].
+fn sub_in(c: &Compiled, cell: &CapsCell, replacement: &str, text: &str, limit: usize) -> String {
+    match &c.digits {
+        Some(d) if d.applies(text) => sub_digits(d, replacement, text, limit),
+        _ => with_caps(&c.re, cell, |caps| {
+            sub_with(&c.re, caps, replacement, text, limit)
+        }),
+    }
 }
 
 fn sub_digits(d: &DigitGroups, replacement: &str, text: &str, limit: usize) -> String {
