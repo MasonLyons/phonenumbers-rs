@@ -183,6 +183,10 @@ benchmarks yourself, see
 * **Fuzzing:** random input, including Unicode digits and mixed text, is fed
   to both packages across 13 region settings, and their results compared field by
   field.
+* **Crash fuzzing:** coverage-guided fuzzers (cargo-fuzz) drive parsing,
+  formatting, validation, number matching and as-you-type input with
+  arbitrary text and hand-built numbers, looking for panics and
+  inconsistent results.
 
 ## Metadata updates
 

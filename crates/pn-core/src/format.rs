@@ -576,8 +576,13 @@ fn format_original_allow_mods(
             format_out_of_country_calling_number(numobj, region_calling_from)
         }
         CountryCodeSource::FromNumberWithoutPlusSign => {
+            // python `[1:]`: drops the first character (normally the `+`,
+            // but `format_number` returns `raw_input` for a national number
+            // of 0, which can start with any character).
             let formatted = format_number(numobj, PhoneNumberFormat::International);
-            formatted[1.min(formatted.len())..].to_string()
+            let mut rest = formatted.chars();
+            rest.next();
+            rest.as_str().to_string()
         }
         _ => {
             let cc = numobj.country_code.unwrap_or(0);
@@ -823,6 +828,26 @@ mod tests {
             "02 1234 56789"
         );
         assert_eq!(format_number(&n, PhoneNumberFormat::E164), "+3902123456789");
+    }
+
+    #[test]
+    fn original_format_raw_input_starting_with_multibyte_char() {
+        // national_number 0: format_number returns raw_input, whose first
+        // character (not byte) python's `[1:]` drops. Found by
+        // fuzz/fuzz_targets/phone_number.rs.
+        let n = PhoneNumber {
+            country_code: Some(44),
+            national_number: Some(0),
+            raw_input: Some("\u{4d80d}123".to_string()),
+            country_code_source: crate::CountryCodeSource::FromNumberWithoutPlusSign,
+            ..PhoneNumber::new()
+        };
+        assert_eq!(format_in_original_format(&n, "GB"), "\u{4d80d}123");
+        assert_eq!(
+            format_original_allow_mods(&n, "GB", None),
+            "123",
+            "drops the first character"
+        );
     }
 
     #[test]

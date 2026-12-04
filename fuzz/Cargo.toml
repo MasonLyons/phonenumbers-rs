@@ -1,0 +1,56 @@
+[package]
+name = "phonenumbers-rs-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+phonenumbers-rs = { path = "../crates/pn-core" }
+
+# Not part of the main workspace: cargo fuzz builds it with nightly and
+# sanitizer flags.
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "parse"
+path = "fuzz_targets/parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "phone_number"
+path = "fuzz_targets/phone_number.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "matcher"
+path = "fuzz_targets/matcher.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "as_you_type"
+path = "fuzz_targets/as_you_type.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "number_match"
+path = "fuzz_targets/number_match.rs"
+test = false
+doc = false
+bench = false

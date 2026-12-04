@@ -291,6 +291,47 @@ def test_results_and_result_types_match_upstream():
     assert len(functions) >= 35 and compared >= 500, (len(functions), compared)
 
 
+# Hand-built numbers whose "E.164" form is not digits after a `+`:
+# format_number returns raw_input for a national number of 0, and has no `+`
+# for an unknown calling code. Found by the cargo-fuzz targets in fuzz/.
+_GEO_EDGE_NUMBERS = [
+    dict(country_code=1, national_number=0, italian_leading_zero=True, raw_input="00\0"),
+    dict(country_code=None, national_number=None, number_of_leading_zeros=46, raw_input="+8001-800-"),
+    dict(country_code=1, national_number=0, raw_input="+1650x"),
+    dict(country_code=44, national_number=0, raw_input="+4420abc"),
+    dict(country_code=44, national_number=0, raw_input="+44\uff120"),
+    dict(country_code=44, national_number=0, raw_input="2071838750"),
+    dict(country_code=54, national_number=0, raw_input="+549"),
+    dict(country_code=999, national_number=12345),
+    dict(country_code=1, national_number=6502530000),
+]
+
+
+def _outcome(fn, *args):
+    try:
+        value = fn(*args)
+    except Exception as e:  # upstream raises a bare Exception here
+        return ("raise", type(e).__name__, str(e))
+    return ("ok", _shape(value))
+
+
+@pytest.mark.parametrize("fields", _GEO_EDGE_NUMBERS)
+def test_geodata_edge_numbers_match_upstream(fields):
+    from phonenumbers import carrier as uc, geocoder as ug, timezone as ut
+    from phonenumbers_rs import carrier as rc, geocoder as rg, timezone as rt
+
+    up_num, rs_num = pypn.PhoneNumber(**fields), rs.PhoneNumber(**fields)
+    for up_mod, rs_mod, names, extra in [
+        (ug, rg, ["description_for_number", "description_for_valid_number", "country_name_for_number"], ("en",)),
+        (uc, rc, ["name_for_number", "name_for_valid_number", "safe_display_name"], ("en",)),
+        (ut, rt, ["time_zones_for_number", "time_zones_for_geographical_number"], ()),
+    ]:
+        for name in names:
+            up = _outcome(getattr(up_mod, name), up_num, *extra)
+            got = _outcome(getattr(rs_mod, name), rs_num, *extra)
+            assert got == up, (name, fields)
+
+
 def test_number_parse_exception_matches_upstream():
     with pytest.raises(pypn.NumberParseException) as up_info:
         pypn.parse("not a number", None)
