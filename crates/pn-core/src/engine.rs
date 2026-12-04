@@ -87,11 +87,14 @@ type Slot = Option<Arc<Compiled>>;
 type SharedMap = HashMap<Box<str>, Slot, BuildHasherDefault<FxHasher>>;
 
 /// Per-thread cache entry: the shared compiled pattern plus this thread's
-/// reusable capture buffer for it.
+/// reusable capture buffer for it. The buffer is boxed to keep entries
+/// small: most patterns (validation) never need captures, and the map's
+/// cache footprint matters more than one allocation per pattern.
 struct LocalEntry {
     compiled: Slot,
-    caps: RefCell<Option<Captures>>,
+    caps: CapsCell,
 }
+type CapsCell = RefCell<Option<Box<Captures>>>;
 type LocalMap = HashMap<Box<str>, LocalEntry, BuildHasherDefault<FxHasher>>;
 
 /// Indexed by `form as usize * 2 + case_insensitive as usize`.
@@ -147,7 +150,7 @@ fn with_regex<R>(
     pattern: &str,
     form: Form,
     case_insensitive: bool,
-    f: impl FnOnce(&Compiled, &RefCell<Option<Captures>>) -> R,
+    f: impl FnOnce(&Compiled, &CapsCell) -> R,
 ) -> Option<R> {
     let idx = slot_index(form, case_insensitive);
     LOCAL.with(|local| {
@@ -165,13 +168,9 @@ fn with_regex<R>(
 }
 
 /// Runs `f` with a capture buffer for `re`, reusing the thread's buffer.
-fn with_caps<R>(
-    re: &Regex,
-    cell: &RefCell<Option<Captures>>,
-    f: impl FnOnce(&mut Captures) -> R,
-) -> R {
+fn with_caps<R>(re: &Regex, cell: &CapsCell, f: impl FnOnce(&mut Captures) -> R) -> R {
     let mut slot = cell.borrow_mut();
-    f(slot.get_or_insert_with(|| re.create_captures()))
+    f(slot.get_or_insert_with(|| Box::new(re.create_captures())))
 }
 
 /// Compiled (memoised) engine; `None` when the pattern does not compile.
@@ -296,11 +295,7 @@ fn extract(re: &Regex, caps: &Captures) -> Option<PyMatch> {
     })
 }
 
-fn captures_in(
-    c: &Compiled,
-    cell: &RefCell<Option<Captures>>,
-    input: Input<'_>,
-) -> Option<PyMatch> {
+fn captures_in(c: &Compiled, cell: &CapsCell, input: Input<'_>) -> Option<PyMatch> {
     with_caps(&c.re, cell, |caps| {
         c.re.captures(input, caps);
         extract(&c.re, caps)

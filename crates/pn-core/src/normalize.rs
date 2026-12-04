@@ -64,6 +64,9 @@ fn normalize_helper(
 
 /// python `normalize_digits_only`: Nd digits map to their ASCII digit value,
 /// everything else is stripped (or kept with `keep_non_digits`).
+// Inlined because the out-of-line copy is sensitive to surrounding code
+// layout: an unrelated edit to `normalize` made it 35% slower on short input.
+#[inline]
 pub fn normalize_digits_only(number: &str, keep_non_digits: bool) -> String {
     if number.is_ascii() {
         // ASCII fast path: the only ASCII Nd characters are '0'..='9', which
