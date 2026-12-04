@@ -9,7 +9,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.3"
+version = "0.1.4"
 edition = "2021"
 rust-version = "1.88"
 license = "Apache-2.0"
@@ -25,9 +25,9 @@ pyo3 = { version = "0.25", features = ["extension-module", "abi3-py310"] }
 proptest = "1"
 # Internal crates: `version` is required for crates.io and must be bumped in
 # lockstep with `workspace.package.version` (the release workflow checks this).
-phonenumbers-rs-metadata = { path = "crates/pn-metadata", version = "=0.1.3" }
-phonenumbers-rs-simd = { path = "crates/pn-simd", version = "=0.1.3" }
-phonenumbers-rs = { path = "crates/pn-core", version = "=0.1.3" }
+phonenumbers-rs-metadata = { path = "crates/pn-metadata", version = "=0.1.4" }
+phonenumbers-rs-simd = { path = "crates/pn-simd", version = "=0.1.4" }
+phonenumbers-rs = { path = "crates/pn-core", version = "=0.1.4" }
 
 [profile.release]
 lto = "fat"
