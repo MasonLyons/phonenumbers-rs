@@ -89,6 +89,8 @@ pub fn format_nsn_using_pattern(
     let carrier = carrier_code.unwrap_or("");
     let carrier_rule = formatting_pattern
         .domestic_carrier_code_formatting_rule
+        // python tests these for truthiness: an empty rule counts as none.
+        .filter(|r| !r.is_empty())
         .filter(|_| number_format == PhoneNumberFormat::National && !carrier.is_empty());
     if let Some(carrier_rule) = carrier_rule {
         // Replace the $CC in the formatting rule with the desired carrier
@@ -112,6 +114,7 @@ pub fn format_nsn_using_pattern(
         .unwrap_or_else(|| national_number.to_string());
     } else if let Some(npfr) = formatting_pattern
         .national_prefix_formatting_rule
+        .filter(|r| !r.is_empty())
         .filter(|_| number_format == PhoneNumberFormat::National)
     {
         // Use the national prefix formatting rule instead.
@@ -270,27 +273,75 @@ pub fn format_number(numobj: &PhoneNumber, num_format: PhoneNumberFormat) -> Str
     prefix_number_with_country_calling_code(Some(cc), num_format, &formatted_number)
 }
 
-/// python `format_by_pattern`.
+/// A `'static` copy of `s`, shared by every caller passing the same text.
+///
+/// `NumberFormat` holds `'static` strings (the metadata's), and the regex
+/// cache keys on their addresses, so formats built at run time (python
+/// `format_by_pattern`'s user formats) go through here: each distinct string
+/// is leaked once rather than on every call.
+pub fn intern(s: &str) -> &'static str {
+    use std::collections::HashSet;
+    use std::sync::{LazyLock, Mutex};
+    static POOL: LazyLock<Mutex<HashSet<&'static str>>> = LazyLock::new(Default::default);
+    let mut pool = POOL.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(&interned) = pool.get(s) {
+        return interned;
+    }
+    let leaked: &'static str = Box::leak(s.to_owned().into_boxed_str());
+    pool.insert(leaked);
+    leaked
+}
+
+/// The user-defined format chosen by [`try_format_by_pattern`] has no
+/// `format` string (python raises `TypeError` from `re.sub`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MissingFormat;
+
+impl std::fmt::Display for MissingFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the matching NumberFormat has no format string")
+    }
+}
+
+impl std::error::Error for MissingFormat {}
+
+/// python `format_by_pattern`. A matching format without a `format` string
+/// formats as the plain national significant number; see
+/// [`try_format_by_pattern`] to detect that instead.
 pub fn format_by_pattern(
     numobj: &PhoneNumber,
     number_format: PhoneNumberFormat,
     user_defined_formats: &[NumberFormat],
 ) -> String {
+    try_format_by_pattern(numobj, number_format, user_defined_formats)
+        .unwrap_or_else(|MissingFormat| national_significant_number(numobj))
+}
+
+/// python `format_by_pattern`, failing where python raises because the
+/// matching user-defined format has no `format` string.
+pub fn try_format_by_pattern(
+    numobj: &PhoneNumber,
+    number_format: PhoneNumberFormat,
+    user_defined_formats: &[NumberFormat],
+) -> Result<String, MissingFormat> {
     let country_code = numobj.country_code;
     let nsn = national_significant_number(numobj);
     if !has_valid_country_calling_code(country_code) {
-        return nsn;
+        return Ok(nsn);
     }
     let cc = country_code.unwrap();
     let metadata = match formatting_metadata_for(cc) {
         Some(m) => m,
-        None => return nsn,
+        None => return Ok(nsn),
     };
 
     let mut formatted_number;
     match choose_formatting_pattern_for_number(user_defined_formats, &nsn) {
         None => formatted_number = nsn.clone(),
         Some(formatting_pattern) => {
+            if formatting_pattern.format.is_none() {
+                return Err(MissingFormat);
+            }
             let mut num_format_copy = *formatting_pattern;
             if let Some(np_formatting_rule) = formatting_pattern.national_prefix_formatting_rule {
                 if !np_formatting_rule.is_empty() {
@@ -305,7 +356,7 @@ pub fn format_by_pattern(
                                     .replace("$NP", national_prefix)
                                     .replace("$FG", r"\1");
                                 num_format_copy.national_prefix_formatting_rule =
-                                    Some(np_rule.leak());
+                                    Some(intern(&np_rule));
                             }
                         }
                         // No national prefix: drop any formatting rule for it.
@@ -319,7 +370,11 @@ pub fn format_by_pattern(
     }
     formatted_number =
         maybe_append_formatted_extension(numobj, metadata, number_format, &formatted_number);
-    prefix_number_with_country_calling_code(country_code, number_format, &formatted_number)
+    Ok(prefix_number_with_country_calling_code(
+        country_code,
+        number_format,
+        &formatted_number,
+    ))
 }
 
 /// python `format_national_number_with_carrier_code`.

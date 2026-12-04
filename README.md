@@ -135,21 +135,23 @@ too, so keyword arguments work, and `PhoneNumber` objects can be pickled.
 * `AsYouTypeFormatter`;
 * `PhoneNumberMatcher` and `find_numbers`, at every leniency;
 * `is_number_match`;
-* the `geocoder`, `carrier` and `timezone` modules.
+* the `geocoder`, `carrier` and `timezone` modules;
+* short numbers (`shortnumberinfo`: `is_emergency_number`,
+  `connects_to_emergency_number`, `is_valid_short_number`, `expected_cost`,
+  …);
+* `format_by_pattern` (with upstream's `NumberFormat` objects or ours),
+  `is_number_geographical`, `length_of_geographical_area_code`,
+  `length_of_national_destination_code`, `invalid_example_number`,
+  `supported_types_for_region`, `country_mobile_token` and the other
+  `phonenumberutil` functions, and its constants such as
+  `COUNTRY_CODE_TO_REGION_CODE` and `UNKNOWN_REGION`.
 
 **Not implemented yet.** Code that needs any of these should keep using
 `phonenumbers` for now:
 
-* short numbers (`shortnumberinfo`: `is_valid_short_number`,
-  `is_emergency_number`, `expected_cost`, …);
-* `FrozenPhoneNumber`, and the metadata objects (`PhoneMetadata`,
-  `PhoneNumberDesc`, `NumberFormat`) and raw metadata modules;
-* `format_by_pattern`, `is_number_geographical`,
-  `length_of_geographical_area_code`, `length_of_national_destination_code`,
-  `invalid_example_number`, `supported_types_for_region` and
-  `country_mobile_token`;
-* a few constants, such as `COUNTRY_CODE_TO_REGION_CODE` and
-  `UNKNOWN_REGION`.
+* `FrozenPhoneNumber`;
+* the metadata objects (`PhoneMetadata`, `PhoneNumberDesc`) and the raw
+  metadata modules.
 
 ## Performance
 
@@ -182,6 +184,9 @@ To run the benchmarks yourself, see
 * **Fuzzing:** random input, including Unicode digits and mixed text, is fed
   to both packages across 13 region settings, and their results compared field by
   field.
+* **Every example number:** each example number in the metadata is run
+  through the short-number functions (along with near misses of it) and the
+  area-code and number-type helpers in both packages, and results compared.
 * **Crash fuzzing:** coverage-guided fuzzers (cargo-fuzz) drive parsing,
   formatting, validation, number matching and as-you-type input with
   arbitrary text and hand-built numbers, looking for panics and

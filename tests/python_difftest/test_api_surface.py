@@ -132,12 +132,15 @@ def test_patch_import_hook():
         assert phonenumbers_rs.__name__ == "phonenumbers_rs"
         assert parse is phonenumbers_rs.parse
         phonenumbers_rs.patch()  # idempotent
+        import phonenumbers.shortnumberinfo
+        assert phonenumbers.shortnumberinfo.__name__ == "phonenumbers_rs.shortnumberinfo"
+        assert phonenumbers.shortnumberinfo.is_emergency_number("911", "US")
         try:
-            import phonenumbers.shortnumberinfo
+            import phonenumbers.phonemetadata
         except ModuleNotFoundError:
             pass
         else:
-            raise AssertionError("shortnumberinfo should not resolve")
+            raise AssertionError("phonemetadata should not resolve")
     """)
     assert r.returncode == 0, r.stderr
 
@@ -156,6 +159,12 @@ def test_patch_refuses_then_forces_over_upstream():
         assert phonenumbers.parse is phonenumbers_rs.parse
         import phonenumbers.geocoder
         assert phonenumbers.geocoder.__name__ == "phonenumbers_rs.geocoder"
+        import phonenumbers.shortnumberinfo
+        assert phonenumbers.shortnumberinfo.__name__ == "phonenumbers_rs.shortnumberinfo"
+        assert phonenumbers.is_emergency_number is phonenumbers_rs.is_emergency_number
+        # Upstream's PhoneMetadata stays, so its NumberFormat class does too.
+        from phonenumbers.phonemetadata import NumberFormat
+        assert phonenumbers.NumberFormat is NumberFormat
     """)
     assert r.returncode == 0, r.stderr
 

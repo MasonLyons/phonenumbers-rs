@@ -87,6 +87,7 @@ pub struct RegionMetadata {
     pub voicemail: Option<&'static NumberDesc>,
     pub no_international_dialling: Option<&'static NumberDesc>,
     // Short-number descs.
+    pub emergency: Option<&'static NumberDesc>,
     pub short_code: Option<&'static NumberDesc>,
     pub standard_rate: Option<&'static NumberDesc>,
     pub carrier_specific: Option<&'static NumberDesc>,

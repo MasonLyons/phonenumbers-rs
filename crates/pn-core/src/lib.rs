@@ -15,6 +15,7 @@ pub mod normalize;
 pub mod number;
 pub mod parse;
 pub mod region_meta;
+pub mod short_number;
 pub mod unicode;
 pub mod validation;
 

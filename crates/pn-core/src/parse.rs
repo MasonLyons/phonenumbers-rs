@@ -215,7 +215,7 @@ pub(crate) fn trim_unwanted_end(number: &str) -> String {
     number.to_string()
 }
 
-fn extract_possible_number(number: &str) -> String {
+pub(crate) fn extract_possible_number(number: &str) -> String {
     let Some(start) = valid_start_char(number) else {
         return String::new();
     };

@@ -50,6 +50,7 @@ static EMPTY_METADATA: RegionMetadata = RegionMetadata {
     uan: None,
     voicemail: None,
     no_international_dialling: None,
+    emergency: None,
     short_code: None,
     standard_rate: None,
     carrier_specific: None,

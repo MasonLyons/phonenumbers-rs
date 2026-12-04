@@ -1128,6 +1128,258 @@ fn format_many(
 }
 
 // ---------------------------------------------------------------------------
+// Short numbers (python `shortnumberinfo`)
+// ---------------------------------------------------------------------------
+
+use phonenumbers_rs::short_number as sn;
+
+const_class!(
+    PyShortNumberCost,
+    "ShortNumberCost",
+    TOLL_FREE = 0,
+    STANDARD_RATE = 1,
+    PREMIUM_RATE = 2,
+    UNKNOWN_COST = 3
+);
+
+/// python passes the region straight into `region in region_codes`, so a
+/// `None` region is simply never a match.
+#[pyfunction]
+fn is_possible_short_number_for_region(
+    short_numobj: PyRef<'_, PyPhoneNumber>,
+    region_dialing_from: Option<&str>,
+) -> bool {
+    region_dialing_from
+        .is_some_and(|r| sn::is_possible_short_number_for_region(&short_numobj.inner, r))
+}
+
+#[pyfunction]
+fn is_possible_short_number(numobj: PyRef<'_, PyPhoneNumber>) -> bool {
+    sn::is_possible_short_number(&numobj.inner)
+}
+
+#[pyfunction]
+fn is_valid_short_number_for_region(
+    short_numobj: PyRef<'_, PyPhoneNumber>,
+    region_dialing_from: Option<&str>,
+) -> bool {
+    region_dialing_from
+        .is_some_and(|r| sn::is_valid_short_number_for_region(&short_numobj.inner, r))
+}
+
+#[pyfunction]
+fn is_valid_short_number(numobj: PyRef<'_, PyPhoneNumber>) -> bool {
+    sn::is_valid_short_number(&numobj.inner)
+}
+
+#[pyfunction]
+fn expected_cost_for_region(
+    short_numobj: PyRef<'_, PyPhoneNumber>,
+    region_dialing_from: Option<&str>,
+) -> u8 {
+    match region_dialing_from {
+        Some(r) => sn::expected_cost_for_region(&short_numobj.inner, r) as u8,
+        None => sn::ShortNumberCost::UnknownCost as u8,
+    }
+}
+
+#[pyfunction]
+fn expected_cost(numobj: PyRef<'_, PyPhoneNumber>) -> u8 {
+    sn::expected_cost(&numobj.inner) as u8
+}
+
+#[pyfunction]
+fn connects_to_emergency_number(number: &str, region_code: &str) -> bool {
+    sn::connects_to_emergency_number(number, region_code)
+}
+
+#[pyfunction]
+fn is_emergency_number(number: &str, region_code: &str) -> bool {
+    sn::is_emergency_number(number, region_code)
+}
+
+#[pyfunction]
+fn is_carrier_specific(numobj: PyRef<'_, PyPhoneNumber>) -> bool {
+    sn::is_carrier_specific(&numobj.inner)
+}
+
+#[pyfunction]
+fn is_carrier_specific_for_region(
+    numobj: PyRef<'_, PyPhoneNumber>,
+    region_dialing_from: Option<&str>,
+) -> bool {
+    region_dialing_from.is_some_and(|r| sn::is_carrier_specific_for_region(&numobj.inner, r))
+}
+
+#[pyfunction]
+fn is_sms_service_for_region(
+    numobj: PyRef<'_, PyPhoneNumber>,
+    region_dialing_from: Option<&str>,
+) -> bool {
+    region_dialing_from.is_some_and(|r| sn::is_sms_service_for_region(&numobj.inner, r))
+}
+
+// ---------------------------------------------------------------------------
+// Other phonenumberutil functions
+// ---------------------------------------------------------------------------
+
+/// Country calling codes arrive as python ints; any int that isn't a valid
+/// code (negative, too large) simply matches nothing, as in python.
+fn country_code_arg(country_code: Option<i64>) -> Option<u32> {
+    country_code.and_then(|cc| u32::try_from(cc).ok())
+}
+
+fn region_codes_tuple(py: Python<'_>, country_code: u32) -> PyResult<Bound<'_, PyTuple>> {
+    let regions = phonenumbers_rs::region_meta::region_codes_for_country_code(country_code);
+    PyTuple::new(py, regions.iter().map(|e| e.region))
+}
+
+#[pyfunction]
+fn region_codes_for_country_code(
+    py: Python<'_>,
+    country_code: Option<i64>,
+) -> PyResult<Bound<'_, PyTuple>> {
+    match country_code_arg(country_code) {
+        Some(cc) => region_codes_tuple(py, cc),
+        None => Ok(PyTuple::empty(py)),
+    }
+}
+
+#[pyfunction]
+fn country_mobile_token(country_code: Option<i64>) -> &'static str {
+    country_code_arg(country_code).map_or("", phonenumbers_rs::validation::country_mobile_token)
+}
+
+#[pyfunction]
+fn is_number_geographical(numobj: PyRef<'_, PyPhoneNumber>) -> bool {
+    phonenumbers_rs::validation::is_number_geographical(&numobj.inner)
+}
+
+#[pyfunction]
+fn is_number_type_geographical(num_type: i32, country_code: Option<i64>) -> bool {
+    phonenumbers_rs::validation::is_number_type_geographical(
+        type_from_int(num_type),
+        country_code_arg(country_code),
+    )
+}
+
+#[pyfunction]
+fn length_of_geographical_area_code(numobj: PyRef<'_, PyPhoneNumber>) -> usize {
+    phonenumbers_rs::validation::length_of_geographical_area_code(&numobj.inner)
+}
+
+#[pyfunction]
+fn length_of_national_destination_code(numobj: PyRef<'_, PyPhoneNumber>) -> usize {
+    phonenumbers_rs::validation::length_of_national_destination_code(&numobj.inner)
+}
+
+#[pyfunction]
+fn is_possible_number_string(number: &str, region_dialing_from: Option<&str>) -> bool {
+    phonenumbers_rs::validation::is_possible_number_string(number, region_dialing_from)
+}
+
+#[pyfunction]
+fn invalid_example_number(region_code: Option<&str>) -> Option<PyPhoneNumber> {
+    phonenumbers_rs::validation::invalid_example_number(region_code?).map(PyPhoneNumber::new)
+}
+
+fn type_set(py: Python<'_>, types: Vec<PhoneNumberType>) -> PyResult<Bound<'_, PySet>> {
+    PySet::new(py, types.into_iter().map(|t| t as i32))
+}
+
+#[pyfunction]
+fn supported_types_for_region<'py>(
+    py: Python<'py>,
+    region_code: Option<&str>,
+) -> PyResult<Bound<'py, PySet>> {
+    let types = region_code
+        .map(phonenumbers_rs::validation::supported_types_for_region)
+        .unwrap_or_default();
+    type_set(py, types)
+}
+
+#[pyfunction]
+fn supported_types_for_non_geo_entity(
+    py: Python<'_>,
+    country_code: Option<i64>,
+) -> PyResult<Bound<'_, PySet>> {
+    let types = country_code_arg(country_code)
+        .map(phonenumbers_rs::validation::supported_types_for_non_geo_entity)
+        .unwrap_or_default();
+    type_set(py, types)
+}
+
+/// A `'static` slice of interned strings; each distinct list is leaked once.
+fn intern_list(items: Vec<String>) -> &'static [&'static str] {
+    use std::collections::HashMap;
+    use std::sync::{LazyLock, Mutex};
+    static POOL: LazyLock<Mutex<HashMap<Vec<&'static str>, &'static [&'static str]>>> =
+        LazyLock::new(Default::default);
+    let key: Vec<&'static str> = items
+        .iter()
+        .map(|s| phonenumbers_rs::format::intern(s))
+        .collect();
+    let mut pool = POOL.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(&slice) = pool.get(&key) {
+        return slice;
+    }
+    let slice: &'static [&'static str] = Box::leak(key.clone().into_boxed_slice());
+    pool.insert(key, slice);
+    slice
+}
+
+/// Reads a python `NumberFormat` (upstream's class or ours; any object with
+/// the same attributes) into the metadata struct.
+fn number_format_from_py(
+    obj: &Bound<'_, PyAny>,
+) -> PyResult<phonenumbers_rs_metadata::structs::NumberFormat> {
+    use phonenumbers_rs::format::intern;
+    let opt_str = |name: &str| -> PyResult<Option<&'static str>> {
+        Ok(obj
+            .getattr(name)?
+            .extract::<Option<String>>()?
+            .map(|s| intern(&s)))
+    };
+    let leading: Option<Vec<String>> = obj.getattr("leading_digits_pattern")?.extract()?;
+    Ok(phonenumbers_rs_metadata::structs::NumberFormat {
+        pattern: opt_str("pattern")?.unwrap_or(""),
+        format: opt_str("format")?,
+        leading_digits_pattern: intern_list(leading.unwrap_or_default()),
+        national_prefix_formatting_rule: opt_str("national_prefix_formatting_rule")?,
+        national_prefix_optional_when_formatting: obj
+            .getattr("national_prefix_optional_when_formatting")?
+            .is_truthy()?,
+        domestic_carrier_code_formatting_rule: opt_str("domestic_carrier_code_formatting_rule")?,
+    })
+}
+
+#[pyfunction]
+fn format_by_pattern(
+    numobj: PyRef<'_, PyPhoneNumber>,
+    number_format: u8,
+    user_defined_formats: &Bound<'_, PyAny>,
+) -> PyResult<String> {
+    let formats = user_defined_formats
+        .try_iter()?
+        .map(|f| number_format_from_py(&f?))
+        .collect::<PyResult<Vec<_>>>()?;
+    // Python compiles these with `re` and raises `re.error` on a bad one;
+    // our engine would just never match it. `re` caches compiled patterns.
+    let re = numobj.py().import("re")?;
+    for f in &formats {
+        for p in f.leading_digits_pattern.iter().chain([&f.pattern]) {
+            re.call_method1("compile", (*p,))?;
+        }
+    }
+    phonenumbers_rs::format::try_format_by_pattern(
+        &numobj.inner,
+        fmt_from_int(number_format)?,
+        &formats,
+    )
+    .map_err(|e| pyo3::exceptions::PyTypeError::new_err(e.to_string()))
+}
+
+// ---------------------------------------------------------------------------
 // Module
 // ---------------------------------------------------------------------------
 
@@ -1190,6 +1442,34 @@ const PY_ALL: &[&str] = &[
     "carrier",
     "timezone",
     "SUPPORTED_REGIONS",
+    "REGION_CODE_FOR_NON_GEO_ENTITY",
+    "UNKNOWN_REGION",
+    "COUNTRY_CODE_TO_REGION_CODE",
+    "COUNTRY_CODES_FOR_NON_GEO_REGIONS",
+    "country_mobile_token",
+    "format_by_pattern",
+    "invalid_example_number",
+    "is_number_geographical",
+    "is_number_type_geographical",
+    "is_possible_number_string",
+    "length_of_geographical_area_code",
+    "length_of_national_destination_code",
+    "region_codes_for_country_code",
+    "supported_types_for_region",
+    "supported_types_for_non_geo_entity",
+    "SUPPORTED_SHORT_REGIONS",
+    "ShortNumberCost",
+    "is_possible_short_number_for_region",
+    "is_possible_short_number",
+    "is_valid_short_number_for_region",
+    "is_valid_short_number",
+    "expected_cost_for_region",
+    "expected_cost",
+    "connects_to_emergency_number",
+    "is_emergency_number",
+    "is_carrier_specific",
+    "is_carrier_specific_for_region",
+    "is_sms_service_for_region",
     "__version__",
 ];
 
@@ -1266,6 +1546,31 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(convert_alpha_chars_in_number, m)?)?;
     m.add_function(wrap_pyfunction!(find_numbers, m)?)?;
 
+    m.add_function(wrap_pyfunction!(country_mobile_token, m)?)?;
+    m.add_function(wrap_pyfunction!(format_by_pattern, m)?)?;
+    m.add_function(wrap_pyfunction!(invalid_example_number, m)?)?;
+    m.add_function(wrap_pyfunction!(is_number_geographical, m)?)?;
+    m.add_function(wrap_pyfunction!(is_number_type_geographical, m)?)?;
+    m.add_function(wrap_pyfunction!(is_possible_number_string, m)?)?;
+    m.add_function(wrap_pyfunction!(length_of_geographical_area_code, m)?)?;
+    m.add_function(wrap_pyfunction!(length_of_national_destination_code, m)?)?;
+    m.add_function(wrap_pyfunction!(region_codes_for_country_code, m)?)?;
+    m.add_function(wrap_pyfunction!(supported_types_for_region, m)?)?;
+    m.add_function(wrap_pyfunction!(supported_types_for_non_geo_entity, m)?)?;
+
+    m.add_class::<PyShortNumberCost>()?;
+    m.add_function(wrap_pyfunction!(is_possible_short_number_for_region, m)?)?;
+    m.add_function(wrap_pyfunction!(is_possible_short_number, m)?)?;
+    m.add_function(wrap_pyfunction!(is_valid_short_number_for_region, m)?)?;
+    m.add_function(wrap_pyfunction!(is_valid_short_number, m)?)?;
+    m.add_function(wrap_pyfunction!(expected_cost_for_region, m)?)?;
+    m.add_function(wrap_pyfunction!(expected_cost, m)?)?;
+    m.add_function(wrap_pyfunction!(connects_to_emergency_number, m)?)?;
+    m.add_function(wrap_pyfunction!(is_emergency_number, m)?)?;
+    m.add_function(wrap_pyfunction!(is_carrier_specific, m)?)?;
+    m.add_function(wrap_pyfunction!(is_carrier_specific_for_region, m)?)?;
+    m.add_function(wrap_pyfunction!(is_sms_service_for_region, m)?)?;
+
     // `number_type` alias of get_number_type; `normalize` of normalize_number.
     let get_type = m.getattr("get_number_type")?;
     m.add("number_type", get_type)?;
@@ -1286,6 +1591,29 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
         "SUPPORTED_REGIONS",
         PySet::new(m.py(), phonenumbers_rs_metadata::supported_regions())?,
     )?;
+    m.add(
+        "SUPPORTED_SHORT_REGIONS",
+        PyList::new(m.py(), sn::supported_short_regions())?,
+    )?;
+    m.add(
+        "REGION_CODE_FOR_NON_GEO_ENTITY",
+        phonenumbers_rs::region_meta::REGION_CODE_FOR_NON_GEO_ENTITY,
+    )?;
+    m.add(
+        "UNKNOWN_REGION",
+        phonenumbers_rs::region_meta::UNKNOWN_REGION,
+    )?;
+    let cc_map = pyo3::types::PyDict::new(m.py());
+    let non_geo = PySet::empty(m.py())?;
+    for cc in phonenumbers_rs_metadata::country_codes() {
+        let regions = region_codes_tuple(m.py(), cc)?;
+        if regions.contains(phonenumbers_rs::region_meta::REGION_CODE_FOR_NON_GEO_ENTITY)? {
+            non_geo.add(cc)?;
+        }
+        cc_map.set_item(cc, regions)?;
+    }
+    m.add("COUNTRY_CODE_TO_REGION_CODE", cc_map)?;
+    m.add("COUNTRY_CODES_FOR_NON_GEO_REGIONS", non_geo)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add("__all__", PY_ALL.to_vec())?;
     Ok(())

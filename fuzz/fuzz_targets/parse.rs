@@ -9,7 +9,7 @@ use arbitrary::{Arbitrary, Unstructured};
 use common::{exercise, phoneish_text, Region};
 use libfuzzer_sys::fuzz_target;
 use phonenumbers_rs::format::{format_number, PhoneNumberFormat};
-use phonenumbers_rs::{parse, validation};
+use phonenumbers_rs::{parse, short_number, validation};
 
 fuzz_target!(|data: &[u8]| {
     let _ = run(&mut Unstructured::new(data));
@@ -23,6 +23,15 @@ fn run(u: &mut Unstructured) -> arbitrary::Result<()> {
     } else {
         String::arbitrary(u)?
     };
+    if let Some(r) = region {
+        // Matching the whole emergency number implies a prefix of it matches.
+        if short_number::is_emergency_number(&text, r) {
+            assert!(
+                short_number::connects_to_emergency_number(&text, r),
+                "{text:?} {r:?}"
+            );
+        }
+    }
     let Ok(n) = parse(&text, region, keep_raw) else {
         return Ok(());
     };

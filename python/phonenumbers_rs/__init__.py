@@ -23,8 +23,22 @@ except ImportError as exc:  # pragma: no cover - native module must be built
 from ._native import __version__  # noqa: E402
 
 
+import re as _re  # noqa: E402
+
+from . import shortnumberinfo  # noqa: E402,F401
+from ._numberformat import NumberFormat  # noqa: E402
+
 # Upstream spells this one out in full.
 convert_alpha_characters_in_number = convert_alpha_chars_in_number  # noqa: F405
+
+# Splits a formatted number into its digit groups (upstream
+# `length_of_national_destination_code` uses it; it is public there).
+NON_DIGITS_PATTERN = _re.compile("(?:\\D+)")
+
+
+def enable_pattern_cache() -> None:
+    """No-op, for compatibility: phonenumbers_rs always caches its compiled
+    patterns."""
 
 
 def patch(force: bool = False) -> None:
@@ -37,11 +51,19 @@ def patch(force: bool = False) -> None:
     attributes and submodules are replaced in place.
 
     Only the API that phonenumbers_rs implements is available afterwards; see
-    the README for what is not supported yet (e.g. ``shortnumberinfo``).
+    the README for what is not supported yet (e.g. ``PhoneMetadata``).
     """
     from ._patch import apply_patch
 
     apply_patch(force=force)
 
 
-__all__ = [*_native_all, "convert_alpha_characters_in_number", "patch", "__version__"]
+__all__ = [
+    *_native_all,
+    "convert_alpha_characters_in_number",
+    "NumberFormat",
+    "NON_DIGITS_PATTERN",
+    "enable_pattern_cache",
+    "patch",
+    "__version__",
+]
