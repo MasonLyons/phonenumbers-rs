@@ -7,7 +7,7 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::sync::GILOnceCell;
-use pyo3::types::{PyList, PySet, PyTuple};
+use pyo3::types::{PyDict, PyList, PySet, PyTuple};
 
 use phonenumbers_rs::as_you_type::AsYouTypeFormatter as CoreAsYouTypeFormatter;
 use phonenumbers_rs::format::PhoneNumberFormat as Pnf;
@@ -49,7 +49,7 @@ fn parse_error_to_py(py: Python, err: phonenumbers_rs::NumberParseException) -> 
 // ---------------------------------------------------------------------------
 
 /// python `phonenumbers.PhoneNumber` (protobuf message) duck-compatible class.
-#[pyclass(module = "phonenumbers_rs._native", name = "PhoneNumber")]
+#[pyclass(module = "phonenumbers_rs._native", name = "PhoneNumber", subclass)]
 #[derive(Clone, Debug)]
 pub struct PyPhoneNumber {
     pub(crate) inner: CorePhoneNumber,
@@ -253,14 +253,17 @@ impl PyPhoneNumber {
         !self.__eq__(other)
     }
 
-    fn __repr__(&self) -> String {
-        let core = &self.inner;
+    fn __repr__(slf: &Bound<'_, Self>) -> PyResult<String> {
+        // Like python, named after the actual class (e.g. FrozenPhoneNumber).
+        let name = slf.get_type().name()?;
+        let this = slf.borrow();
+        let core = &this.inner;
         let pyopt = |o: &Option<String>| match o {
             None => "None".to_string(),
             Some(v) => format!("'{v}'"),
         };
-        format!(
-            "PhoneNumber(country_code={}, national_number={}, extension={}, italian_leading_zero={}, number_of_leading_zeros={}, country_code_source={}, preferred_domestic_carrier_code={})",
+        Ok(format!(
+            "{name}(country_code={}, national_number={}, extension={}, italian_leading_zero={}, number_of_leading_zeros={}, country_code_source={}, preferred_domestic_carrier_code={})",
             opt_i(core.country_code),
             opt_i(core.national_number),
             pyopt(&core.extension),
@@ -271,7 +274,7 @@ impl PyPhoneNumber {
             opt_i(core.number_of_leading_zeros),
             core.country_code_source as u8,
             pyopt(&core.preferred_domestic_carrier_code),
-        )
+        ))
     }
 
     fn __str__(&self) -> String {
@@ -297,6 +300,120 @@ impl PyPhoneNumber {
             result += &format!(" Preferred Domestic Carrier Code: {c}");
         }
         result
+    }
+}
+
+/// python `phonenumbers.FrozenPhoneNumber`: an immutable, hashable
+/// `PhoneNumber` (usable as a dict key or set member). A subclass, so every
+/// function that takes a `PhoneNumber` takes one of these too.
+#[pyclass(
+    module = "phonenumbers_rs._native",
+    name = "FrozenPhoneNumber",
+    extends = PyPhoneNumber
+)]
+pub struct PyFrozenPhoneNumber;
+
+const IMMUTABLE: &str = "Can't modify immutable instance";
+
+fn frozen_error() -> PyErr {
+    pyo3::exceptions::PyTypeError::new_err(IMMUTABLE)
+}
+
+fn is_frozen(obj: &Bound<'_, PyPhoneNumber>) -> bool {
+    obj.is_instance_of::<PyFrozenPhoneNumber>()
+}
+
+impl PyFrozenPhoneNumber {
+    fn create(py: Python<'_>, inner: CorePhoneNumber) -> PyResult<Py<Self>> {
+        Py::new(
+            py,
+            PyClassInitializer::from(PyPhoneNumber::new(inner)).add_subclass(Self),
+        )
+    }
+}
+
+#[pymethods]
+impl PyFrozenPhoneNumber {
+    /// Takes the same arguments as `PhoneNumber`, or a single `PhoneNumber`
+    /// to copy.
+    #[new]
+    #[pyo3(signature = (*args, **kwargs))]
+    fn py_new(
+        args: &Bound<'_, PyTuple>,
+        kwargs: Option<&Bound<'_, PyDict>>,
+    ) -> PyResult<(Self, PyPhoneNumber)> {
+        if args.len() == 1 && kwargs.is_none_or(|k| k.is_empty()) {
+            if let Ok(other) = args.get_item(0)?.downcast::<PyPhoneNumber>() {
+                return Ok((Self, PyPhoneNumber::new(other.borrow().inner.clone())));
+            }
+        }
+        let base = args
+            .py()
+            .get_type::<PyPhoneNumber>()
+            .call(args, kwargs)?
+            .downcast_into::<PyPhoneNumber>()?;
+        let inner = base.borrow().inner.clone();
+        Ok((Self, PyPhoneNumber::new(inner)))
+    }
+
+    /// python's hash of the same tuple upstream hashes, so the values agree.
+    fn __hash__(slf: &Bound<'_, Self>) -> PyResult<isize> {
+        let n = slf.as_super().borrow().inner.clone();
+        (
+            n.country_code,
+            n.national_number,
+            n.extension,
+            n.italian_leading_zero.unwrap_or(false),
+            n.number_of_leading_zeros,
+            n.raw_input,
+            n.country_code_source as u8,
+            n.preferred_domestic_carrier_code,
+        )
+            .into_pyobject(slf.py())?
+            .hash()
+    }
+
+    // CPython only inherits comparison along with hashing, so defining
+    // __hash__ means restating these.
+    fn __eq__(slf: &Bound<'_, Self>, other: &Bound<'_, PyAny>) -> bool {
+        slf.as_super().borrow().__eq__(other)
+    }
+
+    fn __ne__(slf: &Bound<'_, Self>, other: &Bound<'_, PyAny>) -> bool {
+        !Self::__eq__(slf, other)
+    }
+
+    fn __setattr__(&self, _name: &str, _value: &Bound<'_, PyAny>) -> PyResult<()> {
+        Err(frozen_error())
+    }
+
+    fn __delattr__(&self, _name: &str) -> PyResult<()> {
+        Err(frozen_error())
+    }
+
+    fn clear(&self) -> PyResult<()> {
+        Err(frozen_error())
+    }
+
+    /// Raises unless there is nothing to merge, like upstream.
+    fn merge_from(&self, other: PyRef<'_, PyPhoneNumber>) -> PyResult<()> {
+        if other.inner == CorePhoneNumber::default() {
+            Ok(())
+        } else {
+            Err(frozen_error())
+        }
+    }
+
+    fn copy(slf: &Bound<'_, Self>) -> PyResult<Py<Self>> {
+        Self::create(slf.py(), slf.as_super().borrow().inner.clone())
+    }
+
+    fn __copy__(slf: &Bound<'_, Self>) -> PyResult<Py<Self>> {
+        Self::copy(slf)
+    }
+
+    fn __deepcopy__(slf: &Bound<'_, Self>, _memo: &Bound<'_, PyAny>) -> PyResult<Py<Self>> {
+        Self::copy(slf)
     }
 }
 
@@ -469,6 +586,9 @@ fn parse(
     // Like python, fill in (and return) the caller's object when one is given.
     match numobj {
         Some(obj) => {
+            if is_frozen(obj.bind(py)) {
+                return Err(frozen_error());
+            }
             obj.borrow_mut(py).inner = parsed;
             Ok(obj)
         }
@@ -594,8 +714,17 @@ fn supported_calling_codes(py: Python) -> PyResult<PyObject> {
 }
 
 #[pyfunction]
-fn truncate_too_long_number(mut numobj: PyRefMut<'_, PyPhoneNumber>) -> bool {
-    phonenumbers_rs::validation::truncate_too_long_number(&mut numobj.inner)
+fn truncate_too_long_number(numobj: &Bound<'_, PyPhoneNumber>) -> PyResult<bool> {
+    let mut truncated = numobj.borrow().inner.clone();
+    let ok = phonenumbers_rs::validation::truncate_too_long_number(&mut truncated);
+    if truncated != numobj.borrow().inner {
+        // python assigns national_number, which a frozen number refuses.
+        if is_frozen(numobj) {
+            return Err(frozen_error());
+        }
+        numobj.borrow_mut().inner = truncated;
+    }
+    Ok(ok)
 }
 
 #[pyfunction]
@@ -1385,6 +1514,7 @@ fn format_by_pattern(
 
 const PY_ALL: &[&str] = &[
     "PhoneNumber",
+    "FrozenPhoneNumber",
     "PhoneNumberMatch",
     "PhoneNumberMatcher",
     "AsYouTypeFormatter",
@@ -1477,6 +1607,7 @@ const PY_ALL: &[&str] = &[
 #[pyo3(name = "_native")]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyPhoneNumber>()?;
+    m.add_class::<PyFrozenPhoneNumber>()?;
     m.add_class::<PyPhoneNumberMatch>()?;
     m.add_class::<PyPhoneNumberMatcher>()?;
     m.add_class::<PyAsYouTypeFormatter>()?;

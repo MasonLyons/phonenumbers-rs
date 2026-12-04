@@ -5,7 +5,7 @@ with native implementations. Unset proto-style fields are ``None`` exactly like
 the upstream ``PhoneNumber`` class.
 """
 
-from typing import Iterable, Iterator, Optional, Protocol, Sequence, Union
+from typing import Iterable, Iterator, Optional, Protocol, Sequence, Union, overload
 
 __version__: str
 SUPPORTED_REGIONS: frozenset[str]
@@ -50,6 +50,26 @@ class PhoneNumber:
     def clear(self) -> None: ...
     def merge_from(self, other: PhoneNumber) -> None: ...
     def copy(self) -> PhoneNumber: ...
+
+class FrozenPhoneNumber(PhoneNumber):
+    """Immutable, hashable PhoneNumber. Takes PhoneNumber's arguments, or a
+    single PhoneNumber to copy."""
+    @overload
+    def __init__(self, numobj: PhoneNumber, /) -> None: ...
+    @overload
+    def __init__(
+        self,
+        country_code: Optional[int] = None,
+        national_number: Optional[int] = None,
+        extension: Optional[str] = None,
+        italian_leading_zero: Optional[bool] = None,
+        number_of_leading_zeros: Optional[int] = None,
+        raw_input: Optional[str] = None,
+        country_code_source: int = 0,
+        preferred_domestic_carrier_code: Optional[str] = None,
+    ) -> None: ...
+    def __hash__(self) -> int: ...
+    def copy(self) -> FrozenPhoneNumber: ...
 
 class PhoneNumberFormat:
     E164 = 0
