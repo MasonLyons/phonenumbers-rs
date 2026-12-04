@@ -1,6 +1,6 @@
 # phonenumbers-rs
 
-A Rust implementation of Google's libphonenumber (metadata **9.0.44**), with a
+A Rust implementation of Google's libphonenumber (metadata **9.0.42**), with a
 Python package whose API and results match
 [`phonenumbers`](https://github.com/daviddrysdale/python-phonenumbers)
 for everything it implements.

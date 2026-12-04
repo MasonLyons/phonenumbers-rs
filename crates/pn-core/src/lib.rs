@@ -1,7 +1,7 @@
 //! `pn-core` — the pure-Rust libphonenumber state machine.
 //!
 //! Mirrors `python-phonenumbers`' `phonenumberutil` behaviour exactly
-//! (upstream libphonenumber 9.0.44): parsing, validation, type
+//! (upstream libphonenumber 9.0.42): parsing, validation, type
 //! classification, formatting, matching. Built on the static metadata tables
 //! from [`phonenumbers_rs_metadata`] and the SIMD kernels from [`phonenumbers_rs_simd`].
 

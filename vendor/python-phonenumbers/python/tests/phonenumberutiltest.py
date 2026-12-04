@@ -16,7 +16,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-import re
 import sys
 import pickle
 
@@ -27,7 +26,7 @@ from phonenumbers import PhoneNumberType, PhoneNumberFormat, NumberParseExceptio
 from phonenumbers import ValidationResult, NumberFormat, CountryCodeSource
 from phonenumbers import region_code_for_country_code, MatchType
 # Access internal functions of phonenumberutil.py
-from phonenumbers import phonenumberutil, shortnumberinfo, re_util
+from phonenumbers import phonenumberutil, shortnumberinfo
 from phonenumbers.phonenumberutil import NumberParseException
 from phonenumbers.util import u, to_long
 from .testmetadatatest import TestMetadataTestCase
@@ -2067,60 +2066,6 @@ class PhoneNumberUtilTest(TestMetadataTestCase):
                              NumberParseException.TOO_LONG,
                              msg="Wrong error type stored in exception.")
 
-    def testParseRFC3966PhoneContextDomainname(self):
-        # Domain phone-contexts keep parsing, including labels with single or repeated hyphens.
-        self.assertEqual(US_LOCAL_NUMBER, phonenumbers.parse("tel:253-0000;phone-context=www.google.com", "US"))
-        self.assertEqual(US_LOCAL_NUMBER, phonenumbers.parse("tel:253-0000;phone-context=ex--ample.domain.com", "US"))
-
-        # A long ambiguous domain is rejected. The old label pattern ([alnum]+((\-)*[alnum])*) made
-        # backtracking engines in the JS and Python ports of this pattern spend minutes on this
-        # input; Java's own matcher prunes it, this pins the rejection and the accepted language.
-        evil_context = ""
-        for i in range(25):
-            evil_context += "aa."
-        evil_context += "aa!"
-        try:
-            phonenumbers.parse("tel:253-0000;phone-context=" + evil_context, "US")
-            self.fail("This should not parse without throwing an exception.")
-        except NumberParseException:
-            # Expected this exception.
-            pass
-
-        # The rewritten label matches alnum runs separated by one or more hyphens, but not labels
-        # with leading/trailing hyphens or empty labels.
-        domainname = phonenumberutil._RFC3966_DOMAINNAME_PATTERN
-        self.assertTrue(domainname.match("a.b.c"))
-        self.assertTrue(domainname.match("ab-cd.ef"))
-        self.assertTrue(domainname.match("a--b.c"))
-        self.assertTrue(domainname.match("example.com."))
-        self.assertFalse(domainname.match("aa.bb-"))
-        self.assertFalse(domainname.match("aa..bb"))
-        self.assertFalse(domainname.match("-aa.bb"))
-        self.assertFalse(domainname.match("a-.b"))
-
-        # Valid top-level labels containing digits and hyphens (including Punycode TLDs).
-        self.assertEqual(US_LOCAL_NUMBER, phonenumbers.parse("tel:253-0000;phone-context=example.c1", "US"))
-        self.assertEqual(US_LOCAL_NUMBER, phonenumbers.parse("tel:253-0000;phone-context=example.b2b", "US"))
-        self.assertEqual(US_LOCAL_NUMBER, phonenumbers.parse("tel:253-0000;phone-context=sub.example.a1-b2", "US"))
-        self.assertEqual(US_LOCAL_NUMBER, phonenumbers.parse("tel:253-0000;phone-context=example.xn--p1ai", "US"))
-        self.assertEqual(US_LOCAL_NUMBER, phonenumbers.parse("tel:253-0000;phone-context=a.b", "US"))
-        self.assertEqual(US_LOCAL_NUMBER, phonenumbers.parse("tel:253-0000;phone-context=www.google.com.", "US"))
-        # Top-level labels starting with or consisting solely of digits must be rejected.
-        invalid_top_labels = (
-            "tel:253-0000;phone-context=example.123",
-            "tel:253-0000;phone-context=example.1a",
-            "tel:253-0000;phone-context=example.-c1",
-            "tel:253-0000;phone-context=example.c1-"
-        )
-        for input in invalid_top_labels:
-            try:
-                phonenumbers.parse(input, "US")
-                self.fail("Should have rejected invalid phone-context domain: " + input)
-            except NumberParseException:
-                e = sys.exc_info()[1]
-                self.assertEqual(e.error_type,
-                                 NumberParseException.NOT_A_NUMBER)
-
     def testParseWithInternationalPrefixes(self):
         self.assertEqual(US_NUMBER, phonenumbers.parse("+1 (650) 253-0000", "NZ"))
         self.assertEqual(INTERNATIONAL_TOLL_FREE, phonenumbers.parse("011 800 1234 5678", "US"))
@@ -3084,7 +3029,6 @@ class PhoneNumberUtilTest(TestMetadataTestCase):
         self.assertFalse(phonenumbers.is_alpha_number("+800 1234-1234"))
         # Python version extra test
         self.assertFalse(phonenumbers.is_alpha_number(""))
-        self.assertFalse(phonenumbers.is_alpha_number("1800 six-flags" + " " * 250))
 
     def testIsMobileNumberPortableRegion(self):
         self.assertTrue(phonenumbers.is_mobile_number_portable_region("US"))
@@ -3357,76 +3301,6 @@ class PhoneNumberUtilTest(TestMetadataTestCase):
                              'register': True})
         # Deregister "001" / 999 afterwards so no other tests are affected.
         del PhoneMetadata._country_code_metadata[999]
-
-    def testMetadataPatternsCompiledOnce(self):
-        if sys.version_info < (3, 4):  # pragma no cover
-            # Without re.fullmatch, re_util.fullmatch compiles a grouped copy
-            # of the pattern on every call.
-            return
-        # Python version extra test: with enable_pattern_cache(), regular
-        # expressions from the metadata are compiled once and then re-used,
-        # rather than being recompiled whenever they have dropped out of the re
-        # module's own cache.
-        saved_patterns = re_util._COMPILED_PATTERNS
-        phonenumbers.enable_pattern_cache()
-        try:
-            self._checkMetadataPatternsCompiledOnce()
-        finally:
-            re_util._COMPILED_PATTERNS = saved_patterns
-
-    def _checkMetadataPatternsCompiledOnce(self):
-        def exercise():
-            for number, region in (("+44 20 7031 3000", None),
-                                   ("011 64 3 331 6005", "US"),
-                                   ("030 123456", "DE"),
-                                   ("+1 242 365 1234", None)):
-                numobj = phonenumbers.parse(number, region)
-                phonenumbers.is_valid_number(numobj)
-                phonenumbers.number_type(numobj)
-                phonenumbers.region_code_for_number(numobj)
-                phonenumbers.format_number(numobj, PhoneNumberFormat.NATIONAL)
-                phonenumbers.format_number(numobj, PhoneNumberFormat.INTERNATIONAL)
-                phonenumbers.format_out_of_country_calling_number(numobj, "US")
-
-        # Ensure that all of the regexps in the test are already cached, regardless of
-        # whether other test cases have used them or not.
-        exercise()
-        compiled = []
-        original_compile = re.compile
-
-        def recording_compile(pattern, flags=0):
-            compiled.append(pattern)
-            return original_compile(pattern, flags)
-
-        re.compile = recording_compile
-        try:
-            exercise()
-        finally:
-            re.compile = original_compile
-        self.assertEqual([], compiled)
-
-    def testMetadataPatternsNotCachedByDefault(self):
-        # Python version extra test: until enable_pattern_cache() is called,
-        # re_compile leaves caching to the re module, and compiles the same
-        # pattern again on every call.
-        self.assertTrue(re_util._COMPILED_PATTERNS is None)
-        compiled = []
-        original_compile = re.compile
-
-        def recording_compile(pattern, flags=0):
-            compiled.append(pattern)
-            return original_compile(pattern, flags)
-
-        re.compile = recording_compile
-        try:
-            first = re_util.re_compile("[0-9]{3}")
-            second = re_util.re_compile("[0-9]{3}")
-        finally:
-            re.compile = original_compile
-        self.assertEqual(["[0-9]{3}", "[0-9]{3}"], compiled)
-        self.assertEqual("[0-9]{3}", first.pattern)
-        self.assertEqual("[0-9]{3}", second.pattern)
-        self.assertTrue(re_util._COMPILED_PATTERNS is None)
 
     def testPickledException(self):
         err = NumberParseException(NumberParseException.TOO_SHORT_AFTER_IDD, 'hello world')

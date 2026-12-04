@@ -1,6 +1,6 @@
 # phonenumbers-rs-metadata
 
-Compiled, static libphonenumber metadata (version **9.0.44**) used by
+Compiled, static libphonenumber metadata (version **9.0.42**) used by
 [`phonenumbers-rs`](https://crates.io/crates/phonenumbers-rs): per-region
 number descriptions and formats, short-number and alternate-format data,
 country-code maps, and geocoding / carrier / timezone prefix tables.

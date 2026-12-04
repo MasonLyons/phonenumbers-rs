@@ -29,7 +29,6 @@ import sys
 import re
 
 from .re_util import fullmatch   # Extra regexp function; see README
-from .re_util import re_compile
 from .util import UnicodeMixin, u, unicod, prnt, to_long
 from .util import U_EMPTY_STRING, U_SPACE, U_DASH, U_TILDE, U_ZERO, U_SEMICOLON
 from .unicode_util import digit as unicode_digit
@@ -383,10 +382,8 @@ _RFC3966_GLOBAL_NUMBER_DIGITS_PATTERN = re.compile(_RFC3966_GLOBAL_NUMBER_DIGITS
 # Regular expression of valid domainname for the phone-context parameter,
 # following the syntax defined in RFC3966.
 _ALPHANUM = _VALID_ALPHA + _DIGITS
-
-
-_RFC3966_DOMAINLABEL = "[" + _ALPHANUM + "]+(\\-+[" + _ALPHANUM + "]+)*"
-_RFC3966_TOPLABEL = "[" + _VALID_ALPHA + "][" + _ALPHANUM + "]*(\\-+[" + _ALPHANUM + "]+)*"
+_RFC3966_DOMAINLABEL = "[" + _ALPHANUM + "]+((\\-)*[" + _ALPHANUM + "])*"
+_RFC3966_TOPLABEL = "[" + _VALID_ALPHA + "]+((\\-)*[" + _ALPHANUM + "])*"
 _RFC3966_DOMAINNAME = "^(" + _RFC3966_DOMAINLABEL + "\\.)*" + _RFC3966_TOPLABEL + "\\.?$"
 _RFC3966_DOMAINNAME_PATTERN = re.compile(_RFC3966_DOMAINNAME)
 
@@ -1595,10 +1592,10 @@ def _choose_formatting_pattern_for_number(available_formats, national_number):
         size = len(num_format.leading_digits_pattern)
         # We always use the last leading_digits_pattern, as it is the most detailed.
         if size > 0:
-            ld_pattern = re_compile(num_format.leading_digits_pattern[-1])
+            ld_pattern = re.compile(num_format.leading_digits_pattern[-1])
             ld_match = ld_pattern.match(national_number)
         if size == 0 or ld_match:
-            format_pattern = re_compile(num_format.pattern)
+            format_pattern = re.compile(num_format.pattern)
             if fullmatch(format_pattern, national_number):
                 return num_format
     return None
@@ -1742,8 +1739,6 @@ def national_significant_number(numobj):
         if num_zeros is None:
             num_zeros = 1
         if num_zeros > 0:
-            # Defensively cap the number of leading zeros to avoid OOM from malicious input.
-            num_zeros = min(num_zeros, 10)
             national_number = U_ZERO * num_zeros
     national_number += str(numobj.national_number)
     return national_number
@@ -1791,7 +1786,7 @@ def _format_nsn_using_pattern(national_number, formatting_pattern, number_format
     # Note that carrier_code is optional - if None or an empty string, no
     # carrier code replacement will take place.
     number_format_rule = formatting_pattern.format
-    m_re = re_compile(formatting_pattern.pattern)
+    m_re = re.compile(formatting_pattern.pattern)
     formatted_national_number = U_EMPTY_STRING
 
     if (number_format == PhoneNumberFormat.NATIONAL and carrier_code and
@@ -2199,7 +2194,7 @@ def _region_code_for_number_from_list(numobj, regions):
         if metadata is None:
             continue
         if metadata.leading_digits is not None:
-            leading_digit_re = re_compile(metadata.leading_digits)
+            leading_digit_re = re.compile(metadata.leading_digits)
             match = leading_digit_re.match(national_number)
             if match:
                 return region_code
@@ -2317,16 +2312,6 @@ def is_nanpa_country(region_code):
     return region_code in _NANPA_REGIONS
 
 
-def _has_at_least_three_alpha_chars(number):
-    alpha_count = 0
-    for i, c in enumerate(number):
-        if (c >= 'A' and c <= 'Z') or (c >= 'a' and c <= 'z'):
-            alpha_count += 1
-            if alpha_count >= 3:
-                return True
-    return False
-
-
 def is_alpha_number(number):
     """Checks if the number is a valid vanity (alpha) number such as 800
     MICROSOFT. A valid vanity number will start with at least 3 digits and
@@ -2340,15 +2325,11 @@ def is_alpha_number(number):
 
     Returns True if the number is a valid vanity number
     """
-    if len(number) > _MAX_INPUT_STRING_LENGTH:
-        # Too long to parse, so can't be a valid number; also avoids quadratic
-        # time in _maybe_strip_extension() for long runs of separators.
-        return False
     if not _is_viable_phone_number(number):
         # Number is too short, or doesn't match the basic phone number pattern.
         return False
     extension, stripped_number = _maybe_strip_extension(number)
-    return _has_at_least_three_alpha_chars(stripped_number)
+    return bool(fullmatch(_VALID_ALPHA_PHONE_PATTERN, stripped_number))
 
 
 def is_possible_number(numobj):
@@ -2768,7 +2749,7 @@ def _maybe_strip_i18n_prefix_and_normalize(number, possible_idd_prefix):
                 _normalize(number))
 
     # Attempt to parse the first digits as an international prefix.
-    idd_pattern = re_compile(possible_idd_prefix)
+    idd_pattern = re.compile(possible_idd_prefix)
     number = _normalize(number)
     stripped, number = _parse_prefix_as_idd(idd_pattern, number)
     if stripped:
@@ -2800,7 +2781,7 @@ def _maybe_strip_national_prefix_carrier_code(number, metadata):
         return (U_EMPTY_STRING, number, False)
 
     # Attempt to parse the first digits as a national prefix.
-    prefix_pattern = re_compile(possible_national_prefix)
+    prefix_pattern = re.compile(possible_national_prefix)
     prefix_match = prefix_pattern.match(number)
     if prefix_match:
         general_desc = metadata.general_desc
@@ -3406,7 +3387,7 @@ def _match_national_number(number, number_desc, allow_prefix_match):
     # pattern.
     if number_desc is None or number_desc.national_number_pattern is None or len(number_desc.national_number_pattern) == 0:
         return False
-    return _match(number, re_compile(number_desc.national_number_pattern), allow_prefix_match)
+    return _match(number, re.compile(number_desc.national_number_pattern), allow_prefix_match)
 
 
 def _match(number, pattern, allow_prefix_match):
