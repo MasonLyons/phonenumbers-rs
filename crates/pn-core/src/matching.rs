@@ -1,6 +1,6 @@
 //! Number-pattern matching — python `_match` / `_match_national_number`.
 
-use phonenumbers_rs_metadata::structs::NumberDesc;
+use phonenumbers_rs_metadata::structs::{DigitLut, NumberDesc};
 
 use crate::engine;
 
@@ -30,5 +30,35 @@ pub fn match_national_number(
     if pattern.is_empty() {
         return false;
     }
+    // Cheap per-position digit check before the regex. Only valid for full
+    // matches: with `allow_prefix_match` the regex may match a prefix whose
+    // continuation the LUT knows nothing about.
+    if !allow_prefix_match {
+        if let Some(lut) = desc.pattern_lut {
+            if !lut_may_match(lut, number) {
+                return false;
+            }
+        }
+    }
     match_number_against_pattern(number, pattern, allow_prefix_match)
+}
+
+/// `false` only when `lut` proves the desc's pattern cannot full-match
+/// `number`. LUTs are supersets of their pattern's language over ASCII digit
+/// strings (see `tests/lut_soundness.rs`), so any other input is passed
+/// through to the regex.
+#[inline]
+fn lut_may_match(lut: &DigitLut, number: &str) -> bool {
+    let bytes = number.as_bytes();
+    if !phonenumbers_rs_simd::all_ascii_digits(bytes) {
+        return true;
+    }
+    // LUTs are at most 16 positions deep; checking fewer positions than the
+    // LUT has only weakens the filter, never makes it unsound.
+    let mut values = [0u8; 16];
+    let n = bytes.len().min(lut.masks.len()).min(values.len());
+    for (v, &b) in values.iter_mut().zip(&bytes[..n]) {
+        *v = b - b'0';
+    }
+    lut.accepts(&values[..n])
 }

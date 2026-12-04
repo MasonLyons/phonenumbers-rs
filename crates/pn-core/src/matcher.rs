@@ -225,6 +225,42 @@ fn find_chars(hay: &[char], needle: &[char], from: usize) -> Option<usize> {
 
 fn split_on_non_digits(text: &str) -> Vec<String> {
     // python re.split("(?:\D+)", text) keeping leading/trailing empties.
+    if text.is_ascii() {
+        return split_on_non_digits_ascii(text);
+    }
+    split_on_non_digits_unicode(text)
+}
+
+/// ASCII fast path over the SIMD digit-run scanner. The text alternates
+/// digit runs and non-digit runs; `re.split` yields the digit run before each
+/// non-digit run ("" if the text starts with one), then the trailing digit
+/// run ("" if the text ends with a non-digit run).
+fn split_on_non_digits_ascii(text: &str) -> Vec<String> {
+    let len = text.len();
+    let mut out = Vec::new();
+    let mut last_run: Option<(usize, usize)> = None;
+    phonenumbers_rs_simd::digit_runs(text.as_bytes(), |start, end| {
+        if last_run.is_none() && start > 0 {
+            out.push(String::new());
+        }
+        if end < len {
+            out.push(text[start..end].to_owned());
+        }
+        last_run = Some((start, end));
+        true
+    });
+    match last_run {
+        // The trailing digit run is not followed by a separator, so the
+        // callback left it for here.
+        Some((start, end)) if end == len => out.push(text[start..end].to_owned()),
+        Some(_) => out.push(String::new()),
+        None if len == 0 => out.push(String::new()),
+        None => out.extend([String::new(), String::new()]),
+    }
+    out
+}
+
+fn split_on_non_digits_unicode(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut out = Vec::new();
     let mut cur = String::new();
@@ -665,6 +701,56 @@ fn next_cp(s: &str, pos: usize) -> usize {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn split_on_non_digits_ascii_matches_reference() {
+        let fixed = [
+            "",
+            "1",
+            "12",
+            "-",
+            "abc",
+            "12-34",
+            "-12",
+            "12-",
+            "-12-",
+            "1-2-3",
+            "--1--",
+            "(650) 253-0000",
+            "1 800 FLOWERS",
+            "a1b22c333d",
+            "0",
+            "+44 20 7188 2707 ext. 9",
+        ];
+        for s in fixed {
+            assert_eq!(
+                super::split_on_non_digits_ascii(s),
+                super::split_on_non_digits_unicode(s),
+                "{s:?}"
+            );
+        }
+        // Random ASCII strings over a digit-heavy alphabet, long enough to
+        // cross the 32-byte AVX2 blocks.
+        let alphabet = b"0123456789 -().+x";
+        let mut state = 0x2545_F491_4F6C_DD1Du64;
+        for len in 0..80 {
+            for _ in 0..50 {
+                let s: String = (0..len)
+                    .map(|_| {
+                        state ^= state << 13;
+                        state ^= state >> 7;
+                        state ^= state << 17;
+                        alphabet[(state % alphabet.len() as u64) as usize] as char
+                    })
+                    .collect();
+                assert_eq!(
+                    super::split_on_non_digits_ascii(&s),
+                    super::split_on_non_digits_unicode(&s),
+                    "{s:?}"
+                );
+            }
+        }
+    }
+
     use super::*;
 
     #[test]

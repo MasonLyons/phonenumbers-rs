@@ -39,16 +39,18 @@ calls work, and `PhoneNumber` pickles.
   `supported_types_for_region`, `country_mobile_token`, and a few constants
   (`COUNTRY_CODE_TO_REGION_CODE`, `UNKNOWN_REGION`, …).
 
-The `pn-simd` kernels and the per-pattern digit lookup tables are built and
-tested but not yet wired into the engine's hot paths; current speedups come
-from the Rust port itself.
+Most of the speedup over python comes from the Rust port itself. The
+`pn-simd` kernels and per-pattern digit lookup tables add to it in validation
+and digit normalisation (see [Performance](#performance)). Phone numbers are
+short, so these kernels mostly run their scalar paths; the vector paths only
+kick in on longer input such as free text.
 
 ## Workspace layout
 
 | Path | Contents |
 | --- | --- |
 | `crates/pn-metadata` (crate `phonenumbers-rs-metadata`) | Static metadata: generated tables (`src/generated/`), memoised regex engine, runtime structs |
-| `crates/pn-simd` (crate `phonenumbers-rs-simd`) | SIMD digit kernels (validation, scanning) with scalar fallbacks; not yet used by the engine |
+| `crates/pn-simd` (crate `phonenumbers-rs-simd`) | SIMD digit kernels (digit tables, extraction, run scanning, integer parsing) with scalar fallbacks |
 | `crates/pn-core` (crate `phonenumbers-rs`) | The engine: parse / format / validate / match, mirroring python-phonenumbers behaviour |
 | `crates/pn-py` (unpublished) | PyO3 bindings (`abi3-py310`), built into `phonenumbers_rs._native` by maturin |
 | `xtask` | Metadata compiler: parses `vendor/libphonenumber` XML + prefix datasets into Rust source (`cargo run -p xtask -- sync-metadata`) |
@@ -108,16 +110,61 @@ that run the vendored python-phonenumbers as ground truth:
 
 ## Performance
 
-`python3 benchmarks/run_bench.py` on this workspace's dev server (release
-build; upstream `phonenumbers` loaded from `vendor/`):
+### Python package vs `phonenumbers`
+
+`python3 benchmarks/run_bench.py` (release build, pinned to one core of an
+AMD EPYC 7601; upstream `phonenumbers` loaded from `vendor/`):
 
 | benchmark | python | native | speedup |
 | --- | ---: | ---: | ---: |
-| parse + validate + format (single call) | 55 µs | 19.6 µs | **2.8×** |
-| `PhoneNumberMatcher` over ~10 KB blob | 3171 µs | 1284 µs | **2.5×** |
-| `AsYouTypeFormatter` (10 digits) | 127 µs | 21.7 µs | **5.8×** |
-| parse + validate 100 000 numbers | 4629 ms | 1692 ms | **2.7×** |
-| cold import: time / RSS growth | 79 ms / 8.0 MB | 2.7 ms / 6.4 MB | **29× / 1.2×** |
+| parse + validate + format (single call) | 54.8 µs | 17.4 µs | **3.2×** |
+| `PhoneNumberMatcher` over ~10 KB blob | 3149 µs | 1201 µs | **2.6×** |
+| `AsYouTypeFormatter` (10 digits) | 126.7 µs | 21.1 µs | **6.0×** |
+| parse + validate 100 000 numbers | 4285 ms | 1440 ms | **3.0×** |
+| cold import: time / RSS growth | 31–67 ms / 3.2–7.3 MB | 2.6–3.9 ms / 4.7–5.1 MB | **~10–20× faster / not smaller** |
+
+Cold-import figures are ranges over two runs; python's own import time and
+memory vary a lot between runs, and the native module does not reliably use
+less memory than pure python.
+
+### Rust engine
+
+`cargo bench -p phonenumbers-rs --bench engine` covers the same operations
+directly. Compare two saved runs with `tools/bench_compare.py`:
+
+```sh
+cargo bench -p phonenumbers-rs --bench engine -- --save-baseline before
+# ...change code...
+cargo bench -p phonenumbers-rs --bench engine -- --save-baseline after
+python3 tools/bench_compare.py before after
+```
+
+Effect of wiring the `pn-simd` kernels into the engine (same machine and
+core; only differences that held across three alternating before/after
+rounds are counted; run-to-run noise on this host is about ±10%):
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `is_valid_number` ×23 | 97–103 µs | 75–81 µs | **1.26–1.34×** |
+| `number_type` ×23 | 96–98 µs | 73–76 µs | **1.26–1.34×** |
+| `normalize_digits_only`, short number | 304 ns | 56 ns | **5.4×** |
+| `normalize_digits_only`, 10 KB text | 76 µs | 1.4 µs | **55×** |
+| parse, format, matcher, as-you-type | | | no change (within noise) |
+
+Where each kernel is used:
+
+* `lut_accepts` + `all_ascii_digits`: before any regex check of a number
+  against a type pattern, the pattern's digit table rejects numbers whose
+  first digits can't match (`matching::match_national_number`).
+  `crates/pn-core/tests/lut_soundness.rs` checks that every table accepts
+  everything its regex accepts.
+* `extract_digits`: the ASCII path of `normalize_digits_only`.
+* `ascii_digits_to_u64`: the national number in `parse`.
+* `digit_runs`: the ASCII path of the matcher's digit-group splitting
+  (strict and exact grouping leniencies).
+
+The remaining cost in parse and validate is mostly the regex layer's
+per-call overhead (cache lookup and double matching), not digit handling.
 
 ## Releasing
 

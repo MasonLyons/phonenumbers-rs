@@ -65,6 +65,18 @@ fn normalize_helper(
 /// python `normalize_digits_only`: Nd digits map to their ASCII digit value,
 /// everything else is stripped (or kept with `keep_non_digits`).
 pub fn normalize_digits_only(number: &str, keep_non_digits: bool) -> String {
+    if number.is_ascii() {
+        // ASCII fast path: the only ASCII Nd characters are '0'..='9', which
+        // map to themselves, so keeping non-digits is the identity and
+        // dropping them is a plain digit compaction.
+        if keep_non_digits {
+            return number.to_owned();
+        }
+        let mut buf = vec![0u8; number.len()];
+        let n = phonenumbers_rs_simd::extract_digits(number.as_bytes(), &mut buf);
+        buf.truncate(n);
+        return String::from_utf8(buf).expect("ASCII digits are valid UTF-8");
+    }
     let mut out = String::with_capacity(number.len());
     for c in number.chars() {
         match unicode_digit(c) {

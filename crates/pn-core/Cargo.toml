@@ -13,7 +13,7 @@ readme = "README.md"
 keywords = ["phone", "phonenumber", "libphonenumber", "telephone", "e164"]
 categories = ["parser-implementations", "text-processing", "localization"]
 # The differential tests replay ../../tests/vectors, which ship with the repo only.
-exclude = ["tests/"]
+exclude = ["tests/", "benches/"]
 
 [dependencies]
 phonenumbers-rs-metadata.workspace = true
@@ -22,4 +22,9 @@ phonenumbers-rs-simd.workspace = true
 
 [dev-dependencies]
 serde_json = "1"
+criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "engine"
+harness = false
 
