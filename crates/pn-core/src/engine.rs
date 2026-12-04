@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::sync::{Arc, LazyLock, OnceLock, RwLock};
 
-use regex_automata::meta::Regex;
+use regex_automata::meta::{Cache, Regex};
 use regex_automata::util::captures::Captures;
 use regex_automata::util::syntax;
 use regex_automata::{Anchored, Input};
@@ -128,14 +128,24 @@ type Slot = Option<Arc<Compiled>>;
 type SharedMap = HashMap<Box<str>, Slot, BuildHasherDefault<FxHasher>>;
 
 /// Per-thread cache entry: the shared compiled pattern plus this thread's
-/// reusable capture buffer for it. The buffer is boxed to keep entries
-/// small: most patterns (validation) never need captures, and the map's
-/// cache footprint matters more than one allocation per pattern.
+/// reusable search state for it.
 struct LocalEntry {
     compiled: Slot,
     caps: CapsCell,
 }
-type CapsCell = RefCell<Option<Box<Captures>>>;
+
+/// One thread's search state for one pattern: a capture buffer and a
+/// search cache. With its own cache a thread never touches the regex's
+/// shared cache pool, which threads contend on when several search at
+/// once. Both are boxed and made on first use to keep entries small: most
+/// patterns (validation) never reach the regex, and the map's cache
+/// footprint matters more than one allocation per pattern.
+#[derive(Default)]
+struct Scratch {
+    caps: Option<Box<Captures>>,
+    cache: Option<Box<Cache>>,
+}
+type CapsCell = RefCell<Scratch>;
 type LocalMap = HashMap<Box<str>, LocalEntry, BuildHasherDefault<FxHasher>>;
 
 /// Indexed by `form as usize * 2 + case_insensitive as usize`.
@@ -207,7 +217,7 @@ fn with_regex<R>(
         }
         let entry = LocalEntry {
             compiled: shared_slot(pattern, form, case_insensitive),
-            caps: RefCell::new(None),
+            caps: RefCell::default(),
         };
         let out = entry.compiled.as_deref().map(|c| f(c, &entry.caps));
         local.borrow_mut()[idx].insert(pattern.into(), entry);
@@ -234,7 +244,7 @@ fn with_static<R>(
         }
         let entry = LocalEntry {
             compiled: shared_slot(pattern, form, case_insensitive),
-            caps: RefCell::new(None),
+            caps: RefCell::default(),
         };
         let out = entry.compiled.as_deref().map(|c| f(c, &entry.caps));
         map.borrow_mut().insert(key, entry);
@@ -242,10 +252,24 @@ fn with_static<R>(
     })
 }
 
-/// Runs `f` with a capture buffer for `re`, reusing the thread's buffer.
-fn with_caps<R>(re: &Regex, cell: &CapsCell, f: impl FnOnce(&mut Captures) -> R) -> R {
-    let mut slot = cell.borrow_mut();
-    f(slot.get_or_insert_with(|| Box::new(re.create_captures())))
+/// Runs `f` with this thread's search cache and capture buffer for `re`.
+fn with_caps<R>(re: &Regex, cell: &CapsCell, f: impl FnOnce(&mut Cache, &mut Captures) -> R) -> R {
+    let mut scratch = cell.borrow_mut();
+    let Scratch { caps, cache } = &mut *scratch;
+    let cache = cache.get_or_insert_with(|| Box::new(re.create_cache()));
+    f(
+        cache,
+        caps.get_or_insert_with(|| Box::new(re.create_captures())),
+    )
+}
+
+/// `re.is_match(input)` using this thread's search cache.
+fn is_match_cached(re: &Regex, cell: &CapsCell, input: &Input<'_>) -> bool {
+    let mut scratch = cell.borrow_mut();
+    let cache = scratch
+        .cache
+        .get_or_insert_with(|| Box::new(re.create_cache()));
+    re.is_match_with(cache, input)
 }
 
 /// Compiled (memoised) engine; `None` when the pattern does not compile.
@@ -541,8 +565,8 @@ fn extract(re: &Regex, caps: &Captures) -> Option<PyMatch> {
 }
 
 fn captures_in(c: &Compiled, cell: &CapsCell, input: Input<'_>) -> Option<PyMatch> {
-    with_caps(&c.re, cell, |caps| {
-        c.re.captures(input, caps);
+    with_caps(&c.re, cell, |cache, caps| {
+        c.re.search_captures_with(cache, &input, caps);
         extract(&c.re, caps)
     })
 }
@@ -591,16 +615,16 @@ fn match_here_in(c: &Compiled, cell: &CapsCell, text: &str) -> Option<PyMatch> {
 
 /// `re.match(...) is not None` without computing capture groups.
 pub fn is_match_here(pattern: &str, text: &str, case_insensitive: bool) -> bool {
-    with_regex(pattern, Form::Plain, case_insensitive, |c, _| {
-        is_match_here_in(c, pattern, text)
+    with_regex(pattern, Form::Plain, case_insensitive, |c, cell| {
+        is_match_here_in(c, cell, pattern, text)
     })
     .unwrap_or(false)
 }
 
 /// `re.fullmatch`: the whole subject must match.
 pub fn fullmatch(pattern: &str, text: &str, case_insensitive: bool) -> bool {
-    with_regex(pattern, Form::Full, case_insensitive, |c, _| {
-        fullmatch_in(c, pattern, text)
+    with_regex(pattern, Form::Full, case_insensitive, |c, cell| {
+        fullmatch_in(c, cell, pattern, text)
     })
     .unwrap_or(false)
 }
@@ -619,8 +643,8 @@ pub(crate) fn fullmatch_static_ci(
     text: &str,
     case_insensitive: bool,
 ) -> bool {
-    with_static(pattern, Form::Full, case_insensitive, |c, _| {
-        fullmatch_in(c, pattern, text)
+    with_static(pattern, Form::Full, case_insensitive, |c, cell| {
+        fullmatch_in(c, cell, pattern, text)
     })
     .unwrap_or(false)
 }
@@ -653,14 +677,14 @@ pub(crate) fn sub_static(
 /// [`is_match_here`] (case-sensitive) for a pattern that lives for the
 /// whole program; see [`fullmatch_static`].
 pub fn is_match_here_static(pattern: &'static str, text: &str) -> bool {
-    with_static(pattern, Form::Plain, false, |c, _| {
-        is_match_here_in(c, pattern, text)
+    with_static(pattern, Form::Plain, false, |c, cell| {
+        is_match_here_in(c, cell, pattern, text)
     })
     .unwrap_or(false)
 }
 
 /// `c` is `pattern` in [`Form::Plain`].
-fn is_match_here_in(c: &Compiled, pattern: &str, text: &str) -> bool {
+fn is_match_here_in(c: &Compiled, cell: &CapsCell, pattern: &str, text: &str) -> bool {
     if let Some(d) = &c.digits {
         if d.applies(text) {
             return text.len() >= d.sum_lo;
@@ -671,11 +695,11 @@ fn is_match_here_in(c: &Compiled, pattern: &str, text: &str) -> bool {
     {
         return m;
     }
-    c.re.is_match(Input::new(text).anchored(Anchored::Yes))
+    is_match_cached(&c.re, cell, &Input::new(text).anchored(Anchored::Yes))
 }
 
 /// `c` is `pattern` in [`Form::Full`].
-fn fullmatch_in(c: &Compiled, pattern: &str, text: &str) -> bool {
+fn fullmatch_in(c: &Compiled, cell: &CapsCell, pattern: &str, text: &str) -> bool {
     if let Some(d) = &c.digits {
         if d.applies(text) {
             return d.fullmatch(text.len());
@@ -686,7 +710,7 @@ fn fullmatch_in(c: &Compiled, pattern: &str, text: &str) -> bool {
     {
         return m;
     }
-    c.re.is_match(text)
+    is_match_cached(&c.re, cell, &Input::new(text))
 }
 
 /// Expand a python-style replacement template (`\1`..`\99`, `\\`, `\n`,
@@ -767,8 +791,8 @@ pub fn sub(
 fn sub_in(c: &Compiled, cell: &CapsCell, replacement: &str, text: &str, limit: usize) -> String {
     match &c.digits {
         Some(d) if d.applies(text) => sub_digits(d, replacement, text, limit),
-        _ => with_caps(&c.re, cell, |caps| {
-            sub_with(&c.re, caps, replacement, text, limit)
+        _ => with_caps(&c.re, cell, |cache, caps| {
+            sub_with(&c.re, cache, caps, replacement, text, limit)
         }),
     }
 }
@@ -791,6 +815,7 @@ fn sub_digits(d: &DigitGroups, replacement: &str, text: &str, limit: usize) -> S
 
 fn sub_with(
     re: &Regex,
+    cache: &mut Cache,
     caps: &mut Captures,
     replacement: &str,
     text: &str,
@@ -800,7 +825,7 @@ fn sub_with(
     let mut pos = 0usize;
     let mut remaining = limit;
     while remaining > 0 && pos <= text.len() {
-        re.captures(Input::new(text).span(pos..text.len()), caps);
+        re.search_captures_with(cache, &Input::new(text).span(pos..text.len()), caps);
         let Some(m) = caps.get_match() else { break };
         out.push_str(&text[pos..m.start()]);
         expand_replacement(
@@ -960,7 +985,7 @@ mod tests {
                 let mut caps = re.create_captures();
                 assert_eq!(
                     sub_digits(&d, &rule, t, usize::MAX),
-                    sub_with(&re, &mut caps, &rule, t, usize::MAX),
+                    sub_with(&re, &mut re.create_cache(), &mut caps, &rule, t, usize::MAX),
                     "sub {p} {t}"
                 );
             }

@@ -7,7 +7,7 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::sync::GILOnceCell;
-use pyo3::types::{PyDict, PyList, PySet, PyTuple};
+use pyo3::types::{PyDict, PyList, PySet, PyString, PyTuple};
 
 use phonenumbers_rs::as_you_type::AsYouTypeFormatter as CoreAsYouTypeFormatter;
 use phonenumbers_rs::format::PhoneNumberFormat as Pnf;
@@ -1183,22 +1183,97 @@ fn timezone(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 // ---------------------------------------------------------------------------
-// Batch APIs (GIL released)
+// Batch APIs (GIL released, spread across cores)
 // ---------------------------------------------------------------------------
+
+/// Batches shorter than this run on the calling thread: below it, waking
+/// the pool costs more than it saves.
+const PARALLEL_MIN_LEN: usize = 512;
+/// Smallest run of numbers one pool thread takes at a time.
+const PARALLEL_CHUNK: usize = 128;
+
+/// The worker pool for batch calls, built on first use with one thread per
+/// core (or `RAYON_NUM_THREADS`).
+///
+/// A forked child doesn't inherit the parent's threads, so a pool built
+/// before `fork()` would hang there: each pool records the process that
+/// built it, and a child builds its own. Lock-free, so a fork can't leave
+/// anything held. `None` (run on the calling thread) if a pool can't be
+/// built.
+fn batch_pool() -> Option<&'static rayon::ThreadPool> {
+    use std::sync::atomic::{AtomicPtr, Ordering};
+    struct Owned {
+        pid: u32,
+        pool: rayon::ThreadPool,
+    }
+    static POOL: AtomicPtr<Owned> = AtomicPtr::new(std::ptr::null_mut());
+    let pid = std::process::id();
+    let current = POOL.load(Ordering::Acquire);
+    // SAFETY: published pools are leaked, never freed.
+    if let Some(owned) = unsafe { current.as_ref() } {
+        if owned.pid == pid {
+            return Some(&owned.pool);
+        }
+    }
+    let pool = rayon::ThreadPoolBuilder::new()
+        .thread_name(|i| format!("phonenumbers-rs-{i}"))
+        .build()
+        .ok()?;
+    let fresh = Box::into_raw(Box::new(Owned { pid, pool }));
+    match POOL.compare_exchange(current, fresh, Ordering::AcqRel, Ordering::Acquire) {
+        // The pool it replaces (if any) belonged to the parent process; its
+        // threads are gone, so it is leaked rather than shut down.
+        // SAFETY: just published; never freed.
+        Ok(_) => Some(unsafe { &(*fresh).pool }),
+        Err(winner) => {
+            // Another thread published first: use that one, drop ours.
+            // SAFETY: `fresh` was never published.
+            drop(unsafe { Box::from_raw(fresh) });
+            // SAFETY: published pools are leaked, never freed.
+            unsafe { winner.as_ref() }
+                .filter(|o| o.pid == pid)
+                .map(|o| &o.pool)
+        }
+    }
+}
+
+/// The text of each string, borrowed rather than copied (copying, and
+/// later freeing, every string costs as much as checking it on all cores).
+fn borrow_strs<'a>(items: &'a [Bound<'_, PyString>]) -> PyResult<Vec<&'a str>> {
+    items.iter().map(|s| s.to_str()).collect()
+}
+
+/// `items.iter().map(f).collect()`, split across the pool for long batches.
+/// Order is preserved.
+fn batch_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync + Send) -> Vec<R> {
+    use rayon::prelude::*;
+    if items.len() >= PARALLEL_MIN_LEN {
+        if let Some(pool) = batch_pool() {
+            return pool.install(|| {
+                items
+                    .par_iter()
+                    .with_min_len(PARALLEL_CHUNK)
+                    .map(&f)
+                    .collect()
+            });
+        }
+    }
+    items.iter().map(f).collect()
+}
 
 #[pyfunction]
 #[pyo3(signature = (numbers, default_region=None))]
 fn parse_many(
     py: Python,
-    numbers: Vec<String>,
+    numbers: Vec<Bound<'_, PyString>>,
     default_region: Option<String>,
 ) -> PyResult<Py<PyList>> {
     let region: Option<&str> = default_region.as_deref();
+    let numbers = borrow_strs(&numbers)?;
     let parsed: Vec<Option<CorePhoneNumber>> = py.allow_threads(|| {
-        numbers
-            .iter()
-            .map(|n| phonenumbers_rs::parse::parse(n, region, false).ok())
-            .collect()
+        batch_map(&numbers, |n| {
+            phonenumbers_rs::parse::parse(n, region, false).ok()
+        })
     });
     let list = PyList::empty(py);
     for p in parsed {
@@ -1215,22 +1290,17 @@ fn parse_many(
 #[pyo3(signature = (numbers, default_region=None))]
 fn validate_many(
     py: Python,
-    numbers: Vec<String>,
+    numbers: Vec<Bound<'_, PyString>>,
     default_region: Option<String>,
 ) -> PyResult<Vec<bool>> {
     let region: Option<&str> = default_region.as_deref();
-    // Single GIL-free loop: multi-core chunking regresses on the shared
-    // regex cache; per-pattern parallelism is planned to land with a
-    // lock-free pattern table.
+    let numbers = borrow_strs(&numbers)?;
     Ok(py.allow_threads(|| {
-        numbers
-            .iter()
-            .map(|n| {
-                phonenumbers_rs::parse::parse(n, region, false)
-                    .map(|p| phonenumbers_rs::validation::is_valid_number(&p))
-                    .unwrap_or(false)
-            })
-            .collect()
+        batch_map(&numbers, |n| {
+            phonenumbers_rs::parse::parse(n, region, false)
+                .map(|p| phonenumbers_rs::validation::is_valid_number(&p))
+                .unwrap_or(false)
+        })
     }))
 }
 
@@ -1238,21 +1308,19 @@ fn validate_many(
 #[pyo3(signature = (numbers, number_format=2, default_region=None))]
 fn format_many(
     py: Python,
-    numbers: Vec<String>,
+    numbers: Vec<Bound<'_, PyString>>,
     number_format: u8,
     default_region: Option<String>,
 ) -> PyResult<Vec<Option<String>>> {
     let fmt = fmt_from_int(number_format)?;
     let region: Option<&str> = default_region.as_deref();
+    let numbers = borrow_strs(&numbers)?;
     Ok(py.allow_threads(|| {
-        numbers
-            .iter()
-            .map(|n| {
-                phonenumbers_rs::parse::parse(n, region, false)
-                    .ok()
-                    .map(|p| phonenumbers_rs::format::format_number(&p, fmt))
-            })
-            .collect()
+        batch_map(&numbers, |n| {
+            phonenumbers_rs::parse::parse(n, region, false)
+                .ok()
+                .map(|p| phonenumbers_rs::format::format_number(&p, fmt))
+        })
     }))
 }
 

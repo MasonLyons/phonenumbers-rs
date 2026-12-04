@@ -184,3 +184,60 @@ What changed:
 * A digit-DFA pre-check that rejects non-matching prefixes before the
   capturing search was tried and dropped: across three rounds it was
   faster in some and slower in others.
+
+## Parallel batches
+
+`parse_many`, `validate_many` and `format_many` on 100,000 numbers (the
+`run_bench.py` set, region `US`), Python package, best of 7, on an AMD EPYC
+7601 (32 cores, 64 threads). `main` and the branch were installed in
+separate venvs and run alternately, three rounds; ranges are across rounds:
+
+| | `validate_many` | `parse_many` | `format_many` |
+| --- | ---: | ---: | ---: |
+| `main` | 143–174 ms | 129–145 ms | 221–257 ms |
+| branch, 1 thread | 136–139 ms | 135–141 ms | 232–235 ms |
+| branch, 64 threads | 9.4–11.2 ms | 20.7–22.0 ms | 21.4–22.3 ms |
+| **speedup on 64 threads** | **14–16×** | **6–7×** | **10–11×** |
+
+By pool size (`RAYON_NUM_THREADS`), one run:
+
+| threads | `validate_many` | `parse_many` | `format_many` |
+| ---: | ---: | ---: | ---: |
+| 1 | 141 ms | 136 ms | 213 ms |
+| 4 | 46 ms | 52 ms | 71 ms |
+| 16 | 15 ms | 24 ms | 28 ms |
+| 64 | 11 ms | 24 ms | 23 ms |
+
+`parse_many` and `format_many` level off at about 22 ms: building 100,000
+Python result objects happens on the calling thread, with the GIL.
+
+What changed:
+
+* Batches of 512 numbers or more are split across a Rayon pool (chunks of
+  at least 128), and results are collected in input order. Shorter batches
+  run on the calling thread; at 512 the pool is already slightly faster.
+  The pool records the process that built it, so a process forked after a
+  batch call (gunicorn, `multiprocessing`) builds its own instead of
+  waiting on threads that didn't survive the fork. A test forks a child
+  and checks it finishes.
+* Each thread now has its own regex search cache for each pattern, kept
+  next to the capture buffer it already had. Before, every search took a
+  cache from the regex's shared pool, and with several threads searching
+  at once that pool's lock capped `validate_many` at 32 ms of matching on
+  64 threads (now 9 ms). Single-threaded speed is unchanged.
+* The batch functions read the Python strings in place instead of copying
+  each into a Rust `String` (and freeing it afterwards), which took about
+  10 ms per 100,000 numbers on the calling thread.
+* Unrelated, found while measuring: 0.1.7 made `import phonenumbers_rs`
+  take 13–16 ms instead of about 3 ms, by importing `re` (for
+  `NON_DIGITS_PATTERN`) and `typing` (for `NumberFormat`'s annotations).
+  The pattern is now compiled on first use and `typing` is only imported
+  by type checkers; import is back to about 3.5 ms.
+
+Engine benchmarks (`cargo bench -p phonenumbers-rs --bench engine`, three
+alternating rounds of `main` and the branch on cores 8–15): no change held
+in every round except `normalize_digits_only/short_formatted`, 53 → 77 ns
+(confirmed by three more rounds of that benchmark alone). That function
+doesn't use the regex engine; the difference is code layout (see the
+comment on `normalize_digits_only`), and the parse benchmarks, which call
+it, show no consistent change.
