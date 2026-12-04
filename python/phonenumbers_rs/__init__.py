@@ -36,6 +36,9 @@ if TYPE_CHECKING:
     NON_DIGITS_PATTERN: re.Pattern[str]
 
 
+_LAZY_SUBMODULES = ("phonemetadata", "data", "shortdata")
+
+
 def __getattr__(name: str) -> object:
     # NON_DIGITS_PATTERN splits a formatted number into its digit groups
     # (upstream's `length_of_national_destination_code` uses it; it is
@@ -47,6 +50,18 @@ def __getattr__(name: str) -> object:
         pattern = re.compile("(?:\\D+)")
         globals()[name] = pattern
         return pattern
+    # The metadata objects and raw data modules are loaded on first use, to
+    # keep them out of the package's import time.
+    if name in ("PhoneMetadata", "PhoneNumberDesc"):
+        from . import phonemetadata
+
+        value = getattr(phonemetadata, name)
+        globals()[name] = value
+        return value
+    if name in _LAZY_SUBMODULES:
+        import importlib
+
+        return importlib.import_module(f"{__name__}.{name}")
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -64,8 +79,7 @@ def patch(force: bool = False) -> None:
     raises ``RuntimeError`` unless ``force=True``, in which case its public
     attributes and submodules are replaced in place.
 
-    Only the API that phonenumbers_rs implements is available afterwards; see
-    the README for what is not supported yet (e.g. ``PhoneMetadata``).
+    Only the API that phonenumbers_rs implements is available afterwards.
     """
     from ._patch import apply_patch
 
@@ -76,6 +90,8 @@ __all__ = [
     *_native_all,
     "convert_alpha_characters_in_number",
     "NumberFormat",
+    "PhoneNumberDesc",
+    "PhoneMetadata",
     "NON_DIGITS_PATTERN",
     "enable_pattern_cache",
     "patch",

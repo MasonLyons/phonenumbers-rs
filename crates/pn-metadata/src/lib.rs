@@ -61,6 +61,13 @@ pub fn alt_formats(cc: u32) -> &'static [NumberFormat] {
         .unwrap_or(&[])
 }
 
+/// Country calling codes that have alternate formats, ascending.
+pub fn alt_format_country_codes() -> Vec<u32> {
+    let mut codes: Vec<u32> = generated::alt::ALT_FORMATS.keys().copied().collect();
+    codes.sort_unstable();
+    codes
+}
+
 /// Short-number metadata for a region.
 pub fn short_region_for(iso2: &str) -> Option<&'static RegionMetadata> {
     generated::short::SHORT_REGION_INDEX

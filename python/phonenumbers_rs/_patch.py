@@ -34,6 +34,13 @@ _SUBMODULES: tuple[str, ...] = (
     "shortnumberinfo",
 )
 
+# Metadata modules, which phonenumbers_rs also provides. Their submodules
+# (``data.region_GB``) resolve to ours too. They are left as upstream's when
+# patching an already-imported phonenumbers: upstream's own code holds on to
+# its PhoneMetadata class and registries.
+_METADATA_MODULES: tuple[str, ...] = ("phonemetadata", "data", "shortdata")
+_METADATA_PACKAGES: tuple[str, ...] = ("data", "shortdata")
+
 # Upstream implementation modules whose public names are all re-exported at
 # the package top level; ``from phonenumbers.phonenumberutil import parse``
 # resolves against phonenumbers_rs itself.
@@ -46,7 +53,7 @@ _ROOT_ALIASES: tuple[str, ...] = (
 
 
 # Names left as upstream's when patching an already-imported phonenumbers.
-_KEEP_UPSTREAM: frozenset[str] = frozenset({"NumberFormat"})
+_KEEP_UPSTREAM: frozenset[str] = frozenset({"NumberFormat", "PhoneNumberDesc", "PhoneMetadata"})
 
 
 def _target_for(fullname: str) -> Optional[str]:
@@ -54,7 +61,7 @@ def _target_for(fullname: str) -> Optional[str]:
     if fullname == _PHONENUMBERS:
         return _RS
     sub = fullname[len(_PHONENUMBERS) + 1 :]
-    if sub in _SUBMODULES:
+    if sub in _SUBMODULES or sub.partition(".")[0] in _METADATA_MODULES:
         return f"{_RS}.{sub}"
     if sub in _ROOT_ALIASES:
         return _RS
@@ -74,15 +81,16 @@ class _RsFinder(MetaPathFinder):
             return None
         rs_name = _target_for(fullname)
         if rs_name is None:
-            # Not implemented natively (e.g. phonemetadata): fail loudly
-            # rather than silently mixing in the pure-Python package.
+            # Not provided by phonenumbers_rs (e.g. phonenumbers.util): fail
+            # loudly rather than silently mixing in the pure-Python package.
             raise ModuleNotFoundError(
                 f"{fullname} is not provided by phonenumbers_rs", name=fullname
             )
+        sub = fullname[len(_PHONENUMBERS) + 1 :]
         return ModuleSpec(
             fullname,
             _RsLoader(rs_name),
-            is_package=(fullname == _PHONENUMBERS),
+            is_package=(fullname == _PHONENUMBERS or sub in _METADATA_PACKAGES),
         )
 
 
@@ -133,8 +141,8 @@ def apply_patch(force: bool = False) -> None:
     upstream_exc = getattr(existing, "NumberParseException", None)
     if isinstance(upstream_exc, type) and issubclass(upstream_exc, BaseException):
         _errors.use_upstream_base(upstream_exc)
-    # Upstream's own PhoneMetadata (which phonenumbers_rs doesn't replace)
-    # builds upstream NumberFormat objects; keep that class so isinstance
+    # Upstream's metadata modules stay in use (see _METADATA_MODULES), and
+    # build upstream NumberFormat objects; keep those classes so isinstance
     # checks on them still hold. format_by_pattern accepts either.
     names = [n for n in _public_names(phonenumbers_rs) if n not in _KEEP_UPSTREAM]
     _copy_attributes(existing, phonenumbers_rs, names)

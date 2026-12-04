@@ -64,8 +64,7 @@ def test_constants_match_upstream():
 
 def test_every_upstream_name_is_exported():
     missing = [n for n in pypn.__all__ if not hasattr(rs, n)]
-    # Still to do: the metadata objects.
-    assert sorted(missing) == ["PhoneMetadata", "PhoneNumberDesc"]
+    assert missing == []
 
 
 _SHORT_DESCS = ["general_desc", "short_code", "emergency", "toll_free", "standard_rate",

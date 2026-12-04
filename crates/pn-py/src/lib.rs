@@ -1589,6 +1589,150 @@ fn format_by_pattern(
 // Module
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Raw metadata, for `phonenumbers_rs.phonemetadata`
+// ---------------------------------------------------------------------------
+//
+// The Python side builds upstream-shaped `PhoneMetadata` / `PhoneNumberDesc`
+// / `NumberFormat` objects from these plain values, on first use.
+
+use phonenumbers_rs_metadata::{NumberDesc, NumberFormat as MetaNumberFormat, RegionMetadata};
+
+/// `(national_number_pattern, example_number, possible_length,
+/// possible_length_local_only)`.
+fn desc_value<'py>(py: Python<'py>, d: &NumberDesc) -> PyResult<Bound<'py, PyTuple>> {
+    (
+        d.national_number_pattern,
+        d.example_number,
+        PyTuple::new(py, d.possible_length.iter().map(|&n| n as i64))?,
+        PyTuple::new(py, d.possible_length_local_only.iter().map(|&n| n as i64))?,
+    )
+        .into_pyobject(py)
+}
+
+/// `(pattern, format, leading_digits_pattern, national_prefix_formatting_rule,
+/// national_prefix_optional_when_formatting, domestic_carrier_code_formatting_rule)`.
+/// The optional flag is `None` unless set, as in upstream's generated data.
+fn format_value<'py>(py: Python<'py>, f: &MetaNumberFormat) -> PyResult<Bound<'py, PyTuple>> {
+    (
+        f.pattern,
+        f.format,
+        PyList::new(py, f.leading_digits_pattern.iter().copied())?,
+        f.national_prefix_formatting_rule,
+        f.national_prefix_optional_when_formatting.then_some(true),
+        f.domestic_carrier_code_formatting_rule,
+    )
+        .into_pyobject(py)
+}
+
+fn formats_value<'py>(py: Python<'py>, fs: &[MetaNumberFormat]) -> PyResult<Bound<'py, PyList>> {
+    let items = fs
+        .iter()
+        .map(|f| format_value(py, f))
+        .collect::<PyResult<Vec<_>>>()?;
+    PyList::new(py, items)
+}
+
+/// Keyword arguments for upstream's `PhoneMetadata(...)` constructor, with
+/// descriptions and formats as plain tuples.
+fn metadata_kwargs<'py>(
+    py: Python<'py>,
+    m: &RegionMetadata,
+    short_data: bool,
+) -> PyResult<Bound<'py, PyDict>> {
+    let kw = PyDict::new(py);
+    kw.set_item("id", m.id)?;
+    kw.set_item(
+        "country_code",
+        if m.country_code == 0 {
+            None
+        } else {
+            Some(m.country_code)
+        },
+    )?;
+    kw.set_item("international_prefix", m.international_prefix)?;
+    kw.set_item("general_desc", desc_value(py, m.general_desc)?)?;
+    let descs: [(&str, Option<&NumberDesc>); 16] = [
+        ("fixed_line", m.fixed_line),
+        ("mobile", m.mobile),
+        ("toll_free", m.toll_free),
+        ("premium_rate", m.premium_rate),
+        ("shared_cost", m.shared_cost),
+        ("personal_number", m.personal_number),
+        ("voip", m.voip),
+        ("pager", m.pager),
+        ("uan", m.uan),
+        ("emergency", m.emergency),
+        ("voicemail", m.voicemail),
+        ("short_code", m.short_code),
+        ("standard_rate", m.standard_rate),
+        ("carrier_specific", m.carrier_specific),
+        ("sms_services", m.sms_services),
+        ("no_international_dialling", m.no_international_dialling),
+    ];
+    for (name, d) in descs {
+        if let Some(d) = d {
+            kw.set_item(name, desc_value(py, d)?)?;
+        }
+    }
+    kw.set_item(
+        "preferred_international_prefix",
+        m.preferred_international_prefix,
+    )?;
+    kw.set_item("national_prefix", m.national_prefix)?;
+    kw.set_item("preferred_extn_prefix", m.preferred_extn_prefix)?;
+    kw.set_item("national_prefix_for_parsing", m.national_prefix_for_parsing)?;
+    kw.set_item(
+        "national_prefix_transform_rule",
+        m.national_prefix_transform_rule,
+    )?;
+    kw.set_item("number_format", formats_value(py, m.number_format)?)?;
+    kw.set_item(
+        "intl_number_format",
+        formats_value(py, m.intl_number_format)?,
+    )?;
+    kw.set_item("main_country_for_code", m.main_country_for_code)?;
+    kw.set_item("leading_digits", m.leading_digits)?;
+    kw.set_item(
+        "mobile_number_portable_region",
+        m.mobile_number_portable_region,
+    )?;
+    kw.set_item("short_data", short_data)?;
+    Ok(kw)
+}
+
+/// Raw fields of the metadata for a region (`kind` 0), a region's short
+/// numbers (1), or a non-geographical calling code given as a string (2).
+#[pyfunction]
+fn _metadata_kwargs<'py>(
+    py: Python<'py>,
+    kind: u8,
+    key: &str,
+) -> PyResult<Option<Bound<'py, PyDict>>> {
+    let m = match kind {
+        0 => phonenumbers_rs::region_meta::metadata_for_region(key),
+        1 => phonenumbers_rs_metadata::short_region_for(key),
+        2 => key
+            .parse::<u32>()
+            .ok()
+            .and_then(phonenumbers_rs::region_meta::metadata_for_nongeo_region),
+        _ => return Err(PyValueError::new_err("unknown metadata kind")),
+    };
+    m.map(|m| metadata_kwargs(py, m, kind == 1)).transpose()
+}
+
+/// Alternate formats for a calling code, as `NumberFormat` argument tuples.
+#[pyfunction]
+fn _alt_formats(py: Python<'_>, country_code: u32) -> PyResult<Bound<'_, PyList>> {
+    formats_value(py, phonenumbers_rs_metadata::alt_formats(country_code))
+}
+
+/// Calling codes with alternate formats, ascending.
+#[pyfunction]
+fn _alt_format_country_codes() -> Vec<u32> {
+    phonenumbers_rs_metadata::alt_format_country_codes()
+}
+
 const PY_ALL: &[&str] = &[
     "PhoneNumber",
     "FrozenPhoneNumber",
@@ -1765,6 +1909,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(region_codes_for_country_code, m)?)?;
     m.add_function(wrap_pyfunction!(supported_types_for_region, m)?)?;
     m.add_function(wrap_pyfunction!(supported_types_for_non_geo_entity, m)?)?;
+
+    m.add_function(wrap_pyfunction!(_metadata_kwargs, m)?)?;
+    m.add_function(wrap_pyfunction!(_alt_formats, m)?)?;
+    m.add_function(wrap_pyfunction!(_alt_format_country_codes, m)?)?;
 
     m.add_class::<PyShortNumberCost>()?;
     m.add_function(wrap_pyfunction!(is_possible_short_number_for_region, m)?)?;

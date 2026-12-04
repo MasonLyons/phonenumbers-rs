@@ -152,11 +152,14 @@ too, so keyword arguments work, and `PhoneNumber` objects can be pickled.
   `length_of_national_destination_code`, `invalid_example_number`,
   `supported_types_for_region`, `country_mobile_token` and the other
   `phonenumberutil` functions, and its constants such as
-  `COUNTRY_CODE_TO_REGION_CODE` and `UNKNOWN_REGION`.
-
-**Not implemented yet.** Code that needs these should keep using
-`phonenumbers` for now: the metadata objects (`PhoneMetadata`,
-`PhoneNumberDesc`) and the raw metadata modules.
+  `COUNTRY_CODE_TO_REGION_CODE` and `UNKNOWN_REGION`;
+* the metadata objects (`PhoneMetadata`, `PhoneNumberDesc`, `NumberFormat`,
+  with `PhoneMetadata.metadata_for_region()` and the other lookups) and the
+  raw metadata modules (`data`, `shortdata`, and their `region_XX` and
+  `alt_format_NN` submodules), built from the compiled data on first use.
+  They are for reading: changing or registering metadata objects doesn't
+  change any results. After `patch(force=True)`, `phonenumbers` keeps its
+  own metadata objects and modules.
 
 ## Performance
 

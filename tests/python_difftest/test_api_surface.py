@@ -135,12 +135,8 @@ def test_patch_import_hook():
         import phonenumbers.shortnumberinfo
         assert phonenumbers.shortnumberinfo.__name__ == "phonenumbers_rs.shortnumberinfo"
         assert phonenumbers.shortnumberinfo.is_emergency_number("911", "US")
-        try:
-            import phonenumbers.phonemetadata
-        except ModuleNotFoundError:
-            pass
-        else:
-            raise AssertionError("phonemetadata should not resolve")
+        import phonenumbers.phonemetadata
+        assert phonenumbers.phonemetadata.__name__ == "phonenumbers_rs.phonemetadata"
     """)
     assert r.returncode == 0, r.stderr
 
