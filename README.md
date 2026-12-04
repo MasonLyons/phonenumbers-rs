@@ -163,8 +163,7 @@ Compared with `phonenumbers` (pure Python) on one core of an AMD EPYC 7601:
 | as-you-type formatting, 10 digits | 125.9 µs | 10.2 µs | **12.3×** |
 | import | 26–28 ms | 2.5 ms | **11×** |
 
-Memory use after import is about the same as `phonenumbers`. To run the
-benchmarks yourself, see
+To run the benchmarks yourself, see
 [CONTRIBUTING.md](https://github.com/MasonLyons/phonenumbers-rs/blob/main/CONTRIBUTING.md#benchmarks).
 
 ## How correctness is checked
