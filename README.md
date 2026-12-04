@@ -170,9 +170,6 @@ Compared with `phonenumbers` (pure Python) on one core of an AMD EPYC 7601:
 | as-you-type formatting, 10 digits | 126.6 µs | 10.8 µs | **11.7×** |
 | import | 26–29 ms | 3.2–3.4 ms | **8×** |
 
-On all 32 cores (64 threads) of the same machine, `validate_many` checks
-the 100,000 numbers in about 10 ms, 11× faster than on one core.
-
 To run the benchmarks yourself, see
 [CONTRIBUTING.md](https://github.com/MasonLyons/phonenumbers-rs/blob/main/CONTRIBUTING.md#benchmarks).
 
