@@ -101,10 +101,22 @@ pub fn convert_alpha_characters_in_number(number: &str) -> String {
     normalize_helper(number, alpha_phone_lookup, false)
 }
 
+/// `false` only when `VALID_ALPHA_PHONE_PATTERN` cannot match: it needs
+/// three letters, so ASCII text with fewer cannot. (Case-insensitively
+/// `[A-Za-z]` also matches U+017F and U+212A, hence the ASCII condition.)
+pub(crate) fn may_be_alpha_phone(number: &str) -> bool {
+    !number.is_ascii()
+        || number
+            .bytes()
+            .filter(u8::is_ascii_alphabetic)
+            .nth(2)
+            .is_some()
+}
+
 /// python `_normalize`: converts alpha-vanity numbers (3+ letters) via the
 /// keypad map, otherwise keeps digits only.
 pub fn normalize(number: &str) -> String {
-    if engine::fullmatch(VALID_ALPHA_PHONE_PATTERN, number, true) {
+    if may_be_alpha_phone(number) && engine::fullmatch(VALID_ALPHA_PHONE_PATTERN, number, true) {
         normalize_helper(number, alpha_phone_lookup, true)
     } else {
         normalize_digits_only(number, false)

@@ -8,7 +8,7 @@ use crate::normalize::normalize_digits_only;
 use crate::number::PhoneNumber;
 use crate::parse::{
     create_extn_pattern, maybe_strip_national_prefix_carrier_code, trim_unwanted_end,
-    MAX_LENGTH_COUNTRY_CODE, MAX_LENGTH_FOR_NSN, SECOND_NUMBER_START_PATTERN, VALID_PUNCTUATION,
+    MAX_LENGTH_COUNTRY_CODE, MAX_LENGTH_FOR_NSN, VALID_PUNCTUATION,
 };
 use crate::region_meta::region_code_for_country_code;
 use crate::unicode;
@@ -577,7 +577,10 @@ impl PhoneNumberMatcher {
             let candidate_full = self.text_utf8[m.start..m.end].to_string();
 
             // Check for extra numbers at the end.
-            let candidate = trim_after_first_match(SECOND_NUMBER_START_PATTERN, &candidate_full);
+            let candidate = match crate::parse::second_number_start(&candidate_full) {
+                Some(end) => candidate_full[..end].to_string(),
+                None => candidate_full,
+            };
             let candidate_len = candidate.chars().count();
 
             if candidate_len >= self.min_candidate_length {
@@ -735,13 +738,6 @@ pub fn find_numbers(
 }
 
 // --- helpers ---------------------------------------------------------------
-
-fn trim_after_first_match(pattern: &str, candidate: &str) -> String {
-    match engine::search(pattern, candidate, false) {
-        Some(m) => candidate[..m.start].to_string(),
-        None => candidate.to_string(),
-    }
-}
 
 fn is_latin_letter(letter: char) -> bool {
     // python matcher `_is_latin_letter`.

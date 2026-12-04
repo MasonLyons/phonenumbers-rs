@@ -17,6 +17,7 @@ use std::hash::{BuildHasherDefault, Hasher};
 use std::sync::{Arc, LazyLock, RwLock};
 
 use regex_automata::meta::Regex;
+use regex_automata::util::captures::Captures;
 use regex_automata::util::syntax;
 use regex_automata::{Anchored, Input};
 
@@ -74,16 +75,30 @@ enum Form {
     Full = 1,
 }
 
-/// `None` caches patterns that fail to compile.
-type Slot = Option<Arc<Regex>>;
-type PatternMap = HashMap<Box<str>, Slot, BuildHasherDefault<FxHasher>>;
-/// Indexed by `form as usize * 2 + case_insensitive as usize`.
-type Maps = [PatternMap; 4];
+/// A compiled pattern, shared by all threads.
+struct Compiled {
+    re: Regex,
+    /// Set when the pattern is a plain run of digit groups; see [`DigitGroups`].
+    digits: Option<DigitGroups>,
+}
 
-static SHARED: LazyLock<RwLock<Maps>> = LazyLock::new(Default::default);
+/// `None` caches patterns that fail to compile.
+type Slot = Option<Arc<Compiled>>;
+type SharedMap = HashMap<Box<str>, Slot, BuildHasherDefault<FxHasher>>;
+
+/// Per-thread cache entry: the shared compiled pattern plus this thread's
+/// reusable capture buffer for it.
+struct LocalEntry {
+    compiled: Slot,
+    caps: RefCell<Option<Captures>>,
+}
+type LocalMap = HashMap<Box<str>, LocalEntry, BuildHasherDefault<FxHasher>>;
+
+/// Indexed by `form as usize * 2 + case_insensitive as usize`.
+static SHARED: LazyLock<RwLock<[SharedMap; 4]>> = LazyLock::new(Default::default);
 
 thread_local! {
-    static LOCAL: RefCell<Maps> = RefCell::default();
+    static LOCAL: RefCell<[LocalMap; 4]> = RefCell::default();
 }
 
 fn slot_index(form: Form, case_insensitive: bool) -> usize {
@@ -92,7 +107,7 @@ fn slot_index(form: Form, case_insensitive: bool) -> usize {
 
 fn build(pattern: &str, form: Form, case_insensitive: bool) -> Slot {
     let source;
-    let pattern = match form {
+    let full_pattern = match form {
         Form::Plain => pattern,
         Form::Full => {
             // regex-automata's `$` is strict end-of-text, which is python
@@ -101,11 +116,14 @@ fn build(pattern: &str, form: Form, case_insensitive: bool) -> Slot {
             &source
         }
     };
-    Regex::builder()
+    let re = Regex::builder()
         .syntax(syntax::Config::new().case_insensitive(case_insensitive))
-        .build(pattern)
-        .ok()
-        .map(Arc::new)
+        .build(full_pattern)
+        .ok()?;
+    Some(Arc::new(Compiled {
+        re,
+        digits: DigitGroups::parse(pattern),
+    }))
 }
 
 /// Shared, compile-once lookup (the slow path of [`with_regex`]).
@@ -122,35 +140,150 @@ fn shared_slot(pattern: &str, form: Form, case_insensitive: bool) -> Slot {
         .clone()
 }
 
-/// Runs `f` with the compiled form of `pattern`; `None` if it does not
-/// compile. `f` must not call back into this module.
+/// Runs `f` with the compiled form of `pattern` and this thread's capture
+/// buffer for it; `None` if the pattern does not compile. `f` must not call
+/// back into this module.
 fn with_regex<R>(
     pattern: &str,
     form: Form,
     case_insensitive: bool,
-    f: impl FnOnce(&Regex) -> R,
+    f: impl FnOnce(&Compiled, &RefCell<Option<Captures>>) -> R,
 ) -> Option<R> {
     let idx = slot_index(form, case_insensitive);
     LOCAL.with(|local| {
-        if let Some(slot) = local.borrow()[idx].get(pattern) {
-            return slot.as_deref().map(f);
+        if let Some(entry) = local.borrow()[idx].get(pattern) {
+            return entry.compiled.as_deref().map(|c| f(c, &entry.caps));
         }
-        let slot = shared_slot(pattern, form, case_insensitive);
-        let out = slot.as_deref().map(f);
-        local.borrow_mut()[idx].insert(pattern.into(), slot);
+        let entry = LocalEntry {
+            compiled: shared_slot(pattern, form, case_insensitive),
+            caps: RefCell::new(None),
+        };
+        let out = entry.compiled.as_deref().map(|c| f(c, &entry.caps));
+        local.borrow_mut()[idx].insert(pattern.into(), entry);
         out
     })
 }
 
+/// Runs `f` with a capture buffer for `re`, reusing the thread's buffer.
+fn with_caps<R>(
+    re: &Regex,
+    cell: &RefCell<Option<Captures>>,
+    f: impl FnOnce(&mut Captures) -> R,
+) -> R {
+    let mut slot = cell.borrow_mut();
+    f(slot.get_or_insert_with(|| re.create_captures()))
+}
+
 /// Compiled (memoised) engine; `None` when the pattern does not compile.
+/// The returned handle shares the compiled program but has its own search
+/// cache.
 pub fn get(pattern: &str, case_insensitive: bool) -> Option<Arc<Regex>> {
-    with_regex(pattern, Form::Plain, case_insensitive, |_| ())?;
-    shared_slot(pattern, Form::Plain, case_insensitive)
+    with_regex(pattern, Form::Plain, case_insensitive, |c, _| {
+        Arc::new(c.re.clone())
+    })
+}
+
+// --- digit-group fast path ---------------------------------------------------
+
+/// Patterns that are only a run of capture groups of digits, such as
+/// `(\d{3})(\d{3,4})(\d{4})`: every number-format pattern in the metadata
+/// has this shape. On text made only of ASCII digits their python semantics
+/// have a closed form, so no regex needs to run:
+///
+/// * every split of the text into group lengths within the bounds is a
+///   match, so `fullmatch` is `sum(lo) <= len <= sum(hi)`;
+/// * a match starting at position `p` exists iff `len - p >= sum(lo)`,
+///   so the leftmost match (if any) starts at 0;
+/// * leftmost-first backtracking tries the greediest lengths first, so
+///   group `i` takes `min(hi_i, remaining - sum(lo of later groups))`.
+///
+/// `\d` also matches non-ASCII decimal digits, so any other text goes to
+/// the regex.
+struct DigitGroups {
+    /// `(lo, hi)` repetition bounds per group.
+    groups: Vec<(usize, usize)>,
+    sum_lo: usize,
+    sum_hi: usize,
+}
+
+impl DigitGroups {
+    fn parse(pattern: &str) -> Option<Self> {
+        let mut groups = Vec::new();
+        let mut rest = pattern;
+        while !rest.is_empty() {
+            rest = rest.strip_prefix(r"(\d")?;
+            let (lo, hi);
+            if let Some(r) = rest.strip_prefix(')') {
+                (lo, hi) = (1, 1);
+                rest = r;
+            } else {
+                let r = rest.strip_prefix('{')?;
+                let close = r.find("})")?;
+                let bounds = &r[..close];
+                (lo, hi) = match bounds.split_once(',') {
+                    None => {
+                        let n = bounds.parse().ok()?;
+                        (n, n)
+                    }
+                    Some((a, b)) => (a.parse().ok()?, b.parse().ok()?),
+                };
+                rest = &r[close + 2..];
+            }
+            if lo > hi || hi > 64 {
+                return None;
+            }
+            groups.push((lo, hi));
+        }
+        let sum_lo: usize = groups.iter().map(|g| g.0).sum();
+        let sum_hi = groups.iter().map(|g| g.1).sum();
+        // A zero-width match would need python's empty-match rules.
+        (sum_lo > 0).then_some(Self {
+            groups,
+            sum_lo,
+            sum_hi,
+        })
+    }
+
+    fn applies(&self, text: &str) -> bool {
+        phonenumbers_rs_simd::all_ascii_digits(text.as_bytes())
+    }
+
+    fn fullmatch(&self, len: usize) -> bool {
+        (self.sum_lo..=self.sum_hi).contains(&len)
+    }
+
+    /// Group spans of the leftmost-first match starting at `start`, written
+    /// into `spans` (index 0 is the whole match). `false` if none.
+    fn match_at(&self, len: usize, start: usize, spans: &mut Vec<Option<(usize, usize)>>) -> bool {
+        if len - start < self.sum_lo {
+            return false;
+        }
+        spans.clear();
+        spans.push(None);
+        let mut pos = start;
+        let mut later_lo = self.sum_lo;
+        for &(lo, hi) in &self.groups {
+            later_lo -= lo;
+            let take = hi.min(len - pos - later_lo);
+            spans.push(Some((pos, pos + take)));
+            pos += take;
+        }
+        spans[0] = Some((start, pos));
+        true
+    }
+
+    fn py_match(&self, len: usize) -> Option<PyMatch> {
+        let mut groups = Vec::with_capacity(self.groups.len() + 1);
+        self.match_at(len, 0, &mut groups).then(|| {
+            let (start, end) = groups[0].expect("whole match");
+            PyMatch { start, end, groups }
+        })
+    }
 }
 
 // --- python `re` operations -------------------------------------------------
 
-fn extract(re: &Regex, caps: &regex_automata::util::captures::Captures) -> Option<PyMatch> {
+fn extract(re: &Regex, caps: &Captures) -> Option<PyMatch> {
     let whole = caps.get_match()?;
     let mut groups = Vec::with_capacity(re.captures_len());
     for g in 0..re.captures_len() {
@@ -163,16 +296,25 @@ fn extract(re: &Regex, caps: &regex_automata::util::captures::Captures) -> Optio
     })
 }
 
-fn captures_in(re: &Regex, input: Input<'_>) -> Option<PyMatch> {
-    let mut caps = re.create_captures();
-    re.captures(input, &mut caps);
-    extract(re, &caps)
+fn captures_in(
+    c: &Compiled,
+    cell: &RefCell<Option<Captures>>,
+    input: Input<'_>,
+) -> Option<PyMatch> {
+    with_caps(&c.re, cell, |caps| {
+        c.re.captures(input, caps);
+        extract(&c.re, caps)
+    })
 }
 
 /// `re.search`: leftmost match anywhere.
 pub fn search(pattern: &str, text: &str, case_insensitive: bool) -> Option<PyMatch> {
-    with_regex(pattern, Form::Plain, case_insensitive, |re| {
-        captures_in(re, Input::new(text).anchored(Anchored::No))
+    with_regex(pattern, Form::Plain, case_insensitive, |c, cell| {
+        match &c.digits {
+            // The leftmost match, if any, starts at 0 (see DigitGroups).
+            Some(d) if d.applies(text) => d.py_match(text.len()),
+            _ => captures_in(c, cell, Input::new(text).anchored(Anchored::No)),
+        }
     })?
 }
 
@@ -181,9 +323,10 @@ pub fn search_at(pattern: &str, text: &str, case_insensitive: bool, pos: usize) 
     if pos > text.len() {
         return None;
     }
-    with_regex(pattern, Form::Plain, case_insensitive, |re| {
+    with_regex(pattern, Form::Plain, case_insensitive, |c, cell| {
         captures_in(
-            re,
+            c,
+            cell,
             Input::new(text)
                 .span(pos..text.len())
                 .anchored(Anchored::No),
@@ -193,23 +336,32 @@ pub fn search_at(pattern: &str, text: &str, case_insensitive: bool, pos: usize) 
 
 /// `re.match`: anchored at the start of the subject.
 pub fn match_here(pattern: &str, text: &str, case_insensitive: bool) -> Option<PyMatch> {
-    with_regex(pattern, Form::Plain, case_insensitive, |re| {
-        captures_in(re, Input::new(text).anchored(Anchored::Yes))
+    with_regex(pattern, Form::Plain, case_insensitive, |c, cell| {
+        match &c.digits {
+            Some(d) if d.applies(text) => d.py_match(text.len()),
+            _ => captures_in(c, cell, Input::new(text).anchored(Anchored::Yes)),
+        }
     })?
 }
 
 /// `re.match(...) is not None` without computing capture groups.
 pub fn is_match_here(pattern: &str, text: &str, case_insensitive: bool) -> bool {
-    with_regex(pattern, Form::Plain, case_insensitive, |re| {
-        re.is_match(Input::new(text).anchored(Anchored::Yes))
+    with_regex(pattern, Form::Plain, case_insensitive, |c, _| {
+        match &c.digits {
+            Some(d) if d.applies(text) => text.len() >= d.sum_lo,
+            _ => c.re.is_match(Input::new(text).anchored(Anchored::Yes)),
+        }
     })
     .unwrap_or(false)
 }
 
 /// `re.fullmatch`: the whole subject must match.
 pub fn fullmatch(pattern: &str, text: &str, case_insensitive: bool) -> bool {
-    with_regex(pattern, Form::Full, case_insensitive, |re| {
-        re.is_match(text)
+    with_regex(pattern, Form::Full, case_insensitive, |c, _| {
+        match &c.digits {
+            Some(d) if d.applies(text) => d.fullmatch(text.len()),
+            _ => c.re.is_match(text),
+        }
     })
     .unwrap_or(false)
 }
@@ -219,9 +371,10 @@ pub fn fullmatch(pattern: &str, text: &str, case_insensitive: bool) -> bool {
 fn expand_replacement(
     replacement: &str,
     text: &str,
-    caps: &regex_automata::util::captures::Captures,
-) -> String {
-    let mut out = String::with_capacity(replacement.len());
+    group_len: usize,
+    group: impl Fn(usize) -> Option<(usize, usize)>,
+    out: &mut String,
+) {
     let bytes = replacement.as_bytes();
     let mut i = 0usize;
     while i < bytes.len() {
@@ -235,14 +388,14 @@ fn expand_replacement(
                 // used by this codebase.
                 if n != 0 && j < bytes.len() && bytes[j].is_ascii_digit() {
                     let two = n * 10 + (bytes[j] - b'0') as usize;
-                    if two < caps.group_len() {
+                    if two < group_len {
                         n = two;
                         j += 1;
                     }
                 }
-                if n < caps.group_len() {
-                    if let Some(span) = caps.get_group(n) {
-                        out.push_str(&text[span.start..span.end]);
+                if n < group_len {
+                    if let Some((start, end)) = group(n) {
+                        out.push_str(&text[start..end]);
                     }
                 }
                 i = j;
@@ -271,7 +424,6 @@ fn expand_replacement(
         out.push(bytes[i] as char);
         i += 1;
     }
-    out
 }
 
 /// `re.sub` with `count` semantics (`Some(1)` = replace first only).
@@ -282,38 +434,67 @@ pub fn sub(
     case_insensitive: bool,
     count: Option<usize>,
 ) -> Option<String> {
-    with_regex(pattern, Form::Plain, case_insensitive, |re| {
-        sub_with(re, replacement, text, count)
+    let limit = count.unwrap_or(usize::MAX);
+    with_regex(pattern, Form::Plain, case_insensitive, |c, cell| {
+        match &c.digits {
+            Some(d) if d.applies(text) => sub_digits(d, replacement, text, limit),
+            _ => with_caps(&c.re, cell, |caps| {
+                sub_with(&c.re, caps, replacement, text, limit)
+            }),
+        }
     })
 }
 
-fn sub_with(re: &Regex, replacement: &str, text: &str, count: Option<usize>) -> String {
-    let limit = count.unwrap_or(usize::MAX);
-    let mut caps = re.create_captures();
+fn sub_digits(d: &DigitGroups, replacement: &str, text: &str, limit: usize) -> String {
+    let mut out = String::with_capacity(text.len() + replacement.len());
+    let mut spans = Vec::with_capacity(d.groups.len() + 1);
+    let mut pos = 0usize;
+    let mut remaining = limit;
+    // Matches are back to back from 0 (see DigitGroups), so there is no
+    // unmatched text between them to copy.
+    while remaining > 0 && d.match_at(text.len(), pos, &mut spans) {
+        expand_replacement(replacement, text, spans.len(), |g| spans[g], &mut out);
+        pos = spans[0].expect("whole match").1;
+        remaining -= 1;
+    }
+    out.push_str(&text[pos..]);
+    out
+}
+
+fn sub_with(
+    re: &Regex,
+    caps: &mut Captures,
+    replacement: &str,
+    text: &str,
+    limit: usize,
+) -> String {
     let mut out = String::with_capacity(text.len());
     let mut pos = 0usize;
     let mut remaining = limit;
     while remaining > 0 && pos <= text.len() {
-        re.captures(Input::new(text).span(pos..text.len()), &mut caps);
+        re.captures(Input::new(text).span(pos..text.len()), caps);
         let Some(m) = caps.get_match() else { break };
         out.push_str(&text[pos..m.start()]);
-        out.push_str(&expand_replacement(replacement, text, &caps));
-        pos = if m.end() == m.start() {
-            // Zero-width match: python advances one character after
-            // substituting.
-            let next = text[m.end()..]
-                .chars()
-                .next()
-                .map(|c| m.end() + c.len_utf8())
-                .unwrap_or(m.end());
-            if next == m.end() {
-                break;
-            }
-            next
-        } else {
-            m.end()
-        };
+        expand_replacement(
+            replacement,
+            text,
+            caps.group_len(),
+            |g| caps.get_group(g).map(|s| (s.start, s.end)),
+            &mut out,
+        );
         remaining -= 1;
+        pos = m.end();
+        if m.is_empty() {
+            // Empty match: python copies the next character and resumes
+            // after it. (Python would first retry the same position for a
+            // non-empty match, so `sub("|x", "-", "x")` is "---" there and
+            // "-x-" here; no pattern in this crate can match empty.)
+            let Some(ch) = text[pos..].chars().next() else {
+                break;
+            };
+            out.push(ch);
+            pos += ch.len_utf8();
+        }
     }
     out.push_str(&text[pos.min(text.len())..]);
     out
@@ -381,6 +562,81 @@ mod tests {
                 });
             }
         });
+    }
+
+    #[test]
+    fn sub_empty_matches_like_python() {
+        // Expected values from CPython 3.13 `re.sub`.
+        for (p, r, t, n, want) in [
+            ("x*", "-", "abxd", None, "-a-b--d-"),
+            ("x*", "-", "ax", None, "-a--"),
+            ("x*", "-", "", None, "-"),
+            ("a|", "-", "baac", None, "-b---c-"),
+            (r"\d*", "<>", "a12b", None, "<>a<><>b<>"),
+            ("(?:)", ".", "héllo", None, ".h.é.l.l.o."),
+            ("x*", "-", "abxd", Some(2), "-a-bxd"),
+        ] {
+            assert_eq!(sub(p, r, t, false, n).as_deref(), Some(want), "{p:?} {t:?}");
+        }
+    }
+
+    #[test]
+    fn digit_groups_parse() {
+        let d = DigitGroups::parse(r"(\d{2})(\d{3,4})(\d)").expect("digit groups");
+        assert_eq!(d.groups, [(2, 2), (3, 4), (1, 1)]);
+        assert_eq!((d.sum_lo, d.sum_hi), (6, 7));
+        for p in [
+            r"\d{3}",
+            r"(\d{3})-(\d{4})",
+            r"(\d{3,})",
+            r"([2-9]\d)",
+            r"(\d{0})",
+            "",
+        ] {
+            assert!(DigitGroups::parse(p).is_none(), "{p}");
+        }
+    }
+
+    #[test]
+    fn digit_groups_fast_path_matches_regex() {
+        // Every format pattern in the metadata, against digit strings of
+        // every length up to 20, through the fast path and the regex.
+        use phonenumbers_rs_metadata::structs::RegionMetadata;
+        let mut patterns: Vec<&str> = Vec::new();
+        let all: Vec<&RegionMetadata> = phonenumbers_rs_metadata::regions()
+            .iter()
+            .chain(phonenumbers_rs_metadata::short_regions())
+            .copied()
+            .collect();
+        for md in all {
+            for f in md.number_format.iter().chain(md.intl_number_format) {
+                patterns.push(f.pattern);
+            }
+        }
+        patterns.sort_unstable();
+        patterns.dedup();
+        assert!(patterns.len() > 200, "only {} patterns", patterns.len());
+        let digits = "31415926535897932384";
+        for p in patterns {
+            let d = DigitGroups::parse(p).unwrap_or_else(|| panic!("not digit groups: {p}"));
+            let re = Regex::new(p).expect("compiles");
+            let full = Regex::new(&format!("^(?:{p})$")).expect("compiles");
+            for len in 0..=digits.len() {
+                let t = &digits[..len];
+                assert_eq!(d.fullmatch(len), full.is_match(t), "fullmatch {p} {t}");
+                let mut caps = re.create_captures();
+                re.captures(Input::new(t).anchored(Anchored::Yes), &mut caps);
+                let slow = extract(&re, &caps).map(|m| m.groups);
+                assert_eq!(d.py_match(len).map(|m| m.groups), slow, "match {p} {t}");
+                let rule: String = (1..=d.groups.len()).map(|g| format!("[\\{g}]")).collect();
+                let mut caps = re.create_captures();
+                assert_eq!(
+                    sub_digits(&d, &rule, t, usize::MAX),
+                    sub_with(&re, &mut caps, &rule, t, usize::MAX),
+                    "sub {p} {t}"
+                );
+            }
+        }
     }
 
     #[test]
