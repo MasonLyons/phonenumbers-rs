@@ -130,6 +130,8 @@ its functions in place.
 Everything below behaves as it does in `phonenumbers`. Parameter names match
 too, so keyword arguments work, and `PhoneNumber` objects can be pickled.
 
+* `PhoneNumber` and `FrozenPhoneNumber` (immutable and hashable, so it can
+  be a dict key or set member, with the same hash values as upstream);
 * parsing, validation and number types;
 * every formatting function;
 * `AsYouTypeFormatter`;
@@ -146,12 +148,9 @@ too, so keyword arguments work, and `PhoneNumber` objects can be pickled.
   `phonenumberutil` functions, and its constants such as
   `COUNTRY_CODE_TO_REGION_CODE` and `UNKNOWN_REGION`.
 
-**Not implemented yet.** Code that needs any of these should keep using
-`phonenumbers` for now:
-
-* `FrozenPhoneNumber`;
-* the metadata objects (`PhoneMetadata`, `PhoneNumberDesc`) and the raw
-  metadata modules.
+**Not implemented yet.** Code that needs these should keep using
+`phonenumbers` for now: the metadata objects (`PhoneMetadata`,
+`PhoneNumberDesc`) and the raw metadata modules.
 
 ## Performance
 
