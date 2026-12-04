@@ -50,7 +50,7 @@ jobs:
                               <(tags daviddrysdale/python-phonenumbers) | sort -V | tail -1)
           fi
           newest=$(printf '%s\n%s\n' "$current" "$target" | sort -V | tail -1)
-          branch="metadata-sync/v$target"
+          branch="metadata-sync-v$target" # flat: a "metadata-sync" branch would block "metadata-sync/..."
           echo "vendored v$current, candidate v$target"
           if [ -z "$target" ] || [ "$target" = "$current" ]; then
             echo "::notice::Already on v$current"; exit 0
