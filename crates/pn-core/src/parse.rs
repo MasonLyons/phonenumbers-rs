@@ -172,6 +172,7 @@ fn regex_search(pattern: &str, text: &str, ci: bool) -> Option<engine::PyMatch> 
     engine::search(pattern, text, ci)
 }
 
+#[cfg(test)]
 fn regex_match(pattern: &str, text: &str, ci: bool) -> Option<engine::PyMatch> {
     engine::match_here(pattern, text, ci)
 }
@@ -179,7 +180,7 @@ fn regex_match(pattern: &str, text: &str, ci: bool) -> Option<engine::PyMatch> {
 /// python `re.fullmatch(_VALID_PHONE_NUMBER_PATTERN, number)` — pattern is
 /// compiled with IGNORECASE.
 fn valid_phone_number_fullmatch(text: &str) -> bool {
-    engine::fullmatch(valid_phone_number_pattern_full(), text, true)
+    engine::fullmatch_static_ci(valid_phone_number_pattern_full(), text, true)
 }
 
 /// python `unicodedata.decimal`-aware `len(number)`.
@@ -271,6 +272,24 @@ fn check_region_for_parsing(number: &str, default_region: Option<&str>) -> bool 
 /// python `_extract_country_code`: tries prefixes of length 1..=3. python's
 /// `int()` also accepts unicode Nd digits.
 pub(crate) fn extract_country_code(number: &str) -> (u32, String) {
+    // Fast path: callers pass normalised numbers, which are ASCII digits.
+    // For an ASCII-digit prefix, chars are bytes and `unicode_digit` is the
+    // byte's value, so this is the loop below without collecting chars.
+    let bytes = number.as_bytes();
+    let prefix = bytes.len().min(MAX_LENGTH_COUNTRY_CODE);
+    if bytes[..prefix].iter().all(u8::is_ascii_digit) {
+        if prefix == 0 || bytes[0] == b'0' {
+            return (0, number.to_string());
+        }
+        let mut value = 0u32;
+        for (ii, &b) in bytes[..prefix].iter().enumerate() {
+            value = value * 10 + u32::from(b - b'0');
+            if !phonenumbers_rs_metadata::regions_by_country_code(value).is_empty() {
+                return (value, number[ii + 1..].to_string());
+            }
+        }
+        return (0, number.to_string());
+    }
     let chars: Vec<char> = number.chars().collect();
     if chars.is_empty() || unicode_digit(chars[0]) == Some(0) {
         return (0, number.to_string());
@@ -295,26 +314,37 @@ pub(crate) fn extract_country_code(number: &str) -> (u32, String) {
     (0, number.to_string())
 }
 
-fn parse_prefix_as_idd(idd_pattern: &str, number: &str) -> (bool, String) {
-    if let Some(m) = regex_match(idd_pattern, number, false) {
+fn parse_prefix_as_idd(idd_pattern: &'static str, number: &str) -> (bool, String) {
+    if let Some(m) = engine::match_here_static(idd_pattern, number, false) {
         let match_end = m.end;
         // Only strip this if the first digit after the match is not a 0,
         // since country calling codes cannot begin with 0.
         let rest = &number[match_end..];
-        if let Some(digit_match) = regex_search(r"(\d)", rest, true) {
-            let group = &rest[digit_match.start..digit_match.end];
-            if normalize_digits_only(group, false) == "0" {
-                return (false, number.to_string());
-            }
+        if first_digit_is_zero(rest) {
+            return (false, number.to_string());
         }
         return (true, rest.to_string());
     }
     (false, number.to_string())
 }
 
+/// python: the first digit `_CAPTURING_DIGIT_PATTERN` finds in `rest`
+/// normalises to `"0"`. When `rest` starts with an ASCII digit, that digit
+/// is the first match (`\d` covers every ASCII digit); anything else goes
+/// through the regex.
+fn first_digit_is_zero(rest: &str) -> bool {
+    match rest.as_bytes().first() {
+        Some(b) if b.is_ascii_digit() => *b == b'0',
+        _ => regex_search(r"(\d)", rest, true).is_some_and(|digit_match| {
+            let group = &rest[digit_match.start..digit_match.end];
+            normalize_digits_only(group, false) == "0"
+        }),
+    }
+}
+
 fn maybe_strip_i18n_prefix_and_normalize(
     number: &str,
-    possible_idd_prefix: &str,
+    possible_idd_prefix: &'static str,
 ) -> (CountryCodeSource, String) {
     if number.is_empty() {
         return (CountryCodeSource::FromDefaultCountry, number.to_string());
@@ -352,7 +382,7 @@ pub(crate) fn maybe_strip_national_prefix_carrier_code(
         return (String::new(), number.to_string(), false);
     }
     let npfp = possible_national_prefix.unwrap();
-    let Some(prefix_match) = regex_match(npfp, number, false) else {
+    let Some(prefix_match) = engine::match_here_static(npfp, number, false) else {
         return (String::new(), number.to_string(), false);
     };
     let general_desc = Some(metadata.general_desc);
@@ -375,7 +405,7 @@ pub(crate) fn maybe_strip_national_prefix_carrier_code(
         return (carrier_code, rest.to_string(), true);
     }
     // Transformation branch.
-    let transformed = engine::sub(npfp, transform_rule, number, false, Some(1))
+    let transformed = engine::sub_static(npfp, transform_rule, number, false, Some(1))
         .unwrap_or_else(|| number.to_string());
     let national_number_match = match_national_number(&transformed, general_desc);
     if is_viable_original_number && !national_number_match {
@@ -719,6 +749,63 @@ mod tests {
 
     fn pn(num: &str, region: Option<&str>) -> PhoneNumber {
         parse(num, region, true).expect("parse ok")
+    }
+
+    /// The general (char-by-char) form of `extract_country_code`.
+    fn extract_country_code_reference(number: &str) -> (u32, String) {
+        let chars: Vec<char> = number.chars().collect();
+        if chars.is_empty() || unicode_digit(chars[0]) == Some(0) {
+            return (0, number.to_string());
+        }
+        for ii in 1..=chars.len().min(MAX_LENGTH_COUNTRY_CODE) {
+            let mut value: u32 = 0;
+            let mut ok = true;
+            for &c in &chars[..ii] {
+                match unicode_digit(c) {
+                    Some(d) => value = value * 10 + d as u32,
+                    None => {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if ok && !phonenumbers_rs_metadata::regions_by_country_code(value).is_empty() {
+                return (value, chars[ii..].iter().collect());
+            }
+        }
+        (0, number.to_string())
+    }
+
+    #[test]
+    fn extract_country_code_fast_path_agrees() {
+        // Every digit string up to 4 long, then longer ones and ones mixing
+        // in non-ASCII digits and other characters.
+        let mut cases: Vec<String> = Vec::new();
+        for len in 0..=4u32 {
+            for n in 0..10u32.pow(len) {
+                cases.push(format!("{n:0w$}", w = len as usize));
+            }
+        }
+        for s in [
+            "16502530000",
+            "4420718827",
+            "8801234",
+            "\u{0661}\u{0662}3",
+            "1\u{0662}34",
+            "12a45",
+            "+44",
+            "",
+            "0",
+        ] {
+            cases.push(s.to_string());
+        }
+        for s in &cases {
+            assert_eq!(
+                extract_country_code(s),
+                extract_country_code_reference(s),
+                "{s:?}"
+            );
+        }
     }
 
     #[test]

@@ -17,6 +17,8 @@ fn region_lookup_basics() {
     );
     assert!((200..=300).contains(&pm::supported_regions().len()));
     assert!(pm::supported_regions().contains(&"US"));
+    // pn-core's `is_valid_region_code` binary-searches this list.
+    assert!(pm::supported_regions().windows(2).all(|w| w[0] < w[1]));
 
     let us = pm::region_for("US").expect("US metadata");
     assert_eq!(us.country_code, 1);
