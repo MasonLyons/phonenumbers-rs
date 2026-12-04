@@ -46,6 +46,21 @@ impl std::ops::Deref for Nsn {
     }
 }
 
+/// `nsn(numobj).len()`, without building it.
+fn nsn_len(numobj: &PhoneNumber) -> usize {
+    let zeros = match (numobj.italian_leading_zero, numobj.number_of_leading_zeros) {
+        (Some(true), zeros) => zeros.unwrap_or(1).min(10) as usize,
+        _ => 0,
+    };
+    let digits = numobj
+        .national_number
+        .unwrap_or(0)
+        .checked_ilog10()
+        .unwrap_or(0) as usize
+        + 1;
+    zeros + digits
+}
+
 pub(crate) fn nsn(numobj: &PhoneNumber) -> Nsn {
     let mut out = Nsn {
         buf: [b'0'; 30],
@@ -232,6 +247,9 @@ fn build_type_dfa(metadata: &RegionMetadata) -> Option<DigitDfa> {
 
 /// python `number_type`.
 pub fn number_type(numobj: &PhoneNumber) -> PhoneNumberType {
+    if !length_possible_for_calling_code(numobj) {
+        return PhoneNumberType::Unknown;
+    }
     let found = region_and_known_type(numobj);
     if let Some((_, Some(known))) = found {
         return known;
@@ -257,10 +275,59 @@ fn metadata_for_region_or_calling_code_opt(
 
 /// python `is_valid_number`.
 pub fn is_valid_number(numobj: &PhoneNumber) -> bool {
+    if !length_possible_for_calling_code(numobj) {
+        return false;
+    }
     match region_and_known_type(numobj) {
         Some((_, Some(known))) => known != PhoneNumberType::Unknown,
         found => is_valid_number_for_region(numobj, found.map(|(region, _)| region)),
     }
+}
+
+/// `false` only if no region using the number's calling code allows a
+/// national number of its length, judging by each region's general
+/// description. python's type check starts with exactly that length check
+/// (`_is_number_matching_desc` on the general desc), and `is_valid_number`
+/// and `number_type` only ever check regions of the number's calling code,
+/// so for such a number they return `False`/`UNKNOWN` whichever region they
+/// pick. Skipping the search for that region matters for calling codes
+/// shared by many regions (25 for +1): short fragments, as the matcher
+/// tries, were checked against every one.
+fn length_possible_for_calling_code(numobj: &PhoneNumber) -> bool {
+    /// Bit `n` set if `n` digits is possible in some region of the calling
+    /// code (index); every bit if a region doesn't restrict lengths.
+    static TABLE: LazyLock<Vec<u64>> = LazyLock::new(|| {
+        (0..1000u32)
+            .map(|cc| {
+                let mut mask = 0u64;
+                for entry in region_codes_for_country_code(cc) {
+                    let Some(metadata) =
+                        crate::region_meta::metadata_for_region_or_calling_code(cc, entry.region)
+                    else {
+                        continue;
+                    };
+                    let lengths = metadata.general_desc.possible_length;
+                    if lengths.is_empty() || lengths.iter().any(|&l| l >= 64) {
+                        return u64::MAX;
+                    }
+                    for &l in lengths {
+                        mask |= 1 << l;
+                    }
+                }
+                mask
+            })
+            .collect()
+    });
+    let Some(cc) = numobj.country_code else {
+        return true;
+    };
+    let Some(&mask) = TABLE.get(cc as usize) else {
+        // Calling codes have at most three digits; leave anything else to
+        // the full check.
+        return true;
+    };
+    let len = nsn_len(numobj);
+    len < 64 && mask & (1 << len) != 0
 }
 
 /// python `is_valid_number_for_region`.
@@ -698,6 +765,80 @@ pub fn digits_only(number: &str) -> String {
 mod tests {
     use super::*;
     use crate::parse::parse;
+
+    /// The calling-code length shortcut in `is_valid_number` and
+    /// `number_type` against python's definitions without it, for every
+    /// calling code, national number lengths 1 to 18, a few digit patterns
+    /// each, with and without Italian leading zeros.
+    #[test]
+    fn nsn_len_matches_nsn() {
+        for value in [
+            None,
+            Some(0),
+            Some(7),
+            Some(10),
+            Some(99),
+            Some(6_502_530_000),
+            Some(u64::MAX),
+        ] {
+            for (ilz, zeros) in [
+                (None, None),
+                (Some(false), Some(3)),
+                (Some(true), None),
+                (Some(true), Some(0)),
+                (Some(true), Some(2)),
+                (Some(true), Some(25)),
+            ] {
+                let n = PhoneNumber {
+                    national_number: value,
+                    italian_leading_zero: ilz,
+                    number_of_leading_zeros: zeros,
+                    ..PhoneNumber::default()
+                };
+                assert_eq!(nsn_len(&n), nsn(&n).len(), "{n:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn length_shortcut_matches_full_check() {
+        let mut checked = 0;
+        for cc in 0..1000u32 {
+            if region_codes_for_country_code(cc).is_empty() {
+                continue;
+            }
+            for len in 1..=18u32 {
+                for lead in 1..=9u64 {
+                    let rest = 10u64.pow(len - 1);
+                    for value in [lead * rest, lead * rest + rest / 3, (lead + 1) * rest - 1] {
+                        for zeros in [None, Some(1), Some(2)] {
+                            let n = PhoneNumber {
+                                country_code: Some(cc),
+                                national_number: Some(value),
+                                italian_leading_zero: zeros.map(|_| true),
+                                number_of_leading_zeros: zeros,
+                                ..PhoneNumber::default()
+                            };
+                            let region = region_code_for_number(&n);
+                            assert_eq!(
+                                is_valid_number(&n),
+                                is_valid_number_for_region(&n, region),
+                                "{n:?}"
+                            );
+                            let metadata =
+                                metadata_for_region_or_calling_code_opt(n.country_code, region);
+                            let expected = metadata.map_or(PhoneNumberType::Unknown, |m| {
+                                number_type_helper(&nsn(&n), m)
+                            });
+                            assert_eq!(number_type(&n), expected, "{n:?}");
+                            checked += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(checked > 100_000, "{checked}");
+    }
 
     #[test]
     fn types_and_validity() {
