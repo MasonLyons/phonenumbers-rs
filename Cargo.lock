@@ -458,7 +458,7 @@ dependencies = [
 
 [[package]]
 name = "phonenumbers-rs"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "criterion",
  "phonenumbers-rs-metadata",
@@ -469,7 +469,7 @@ dependencies = [
 
 [[package]]
 name = "phonenumbers-rs-metadata"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "phf",
  "phonenumbers-rs-simd",
@@ -478,14 +478,14 @@ dependencies = [
 
 [[package]]
 name = "phonenumbers-rs-simd"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "proptest",
 ]
 
 [[package]]
 name = "pn-py"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "phonenumbers-rs",
  "phonenumbers-rs-metadata",
@@ -942,7 +942,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "regex-automata",
  "roxmltree",

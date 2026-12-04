@@ -149,7 +149,7 @@ dependencies = [
 
 [[package]]
 name = "phonenumbers-rs"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "phonenumbers-rs-metadata",
  "phonenumbers-rs-simd",
@@ -167,7 +167,7 @@ dependencies = [
 
 [[package]]
 name = "phonenumbers-rs-metadata"
-version = "0.1.9"
+version = "0.1.10"
 dependencies = [
  "phf",
  "phonenumbers-rs-simd",
@@ -176,7 +176,7 @@ dependencies = [
 
 [[package]]
 name = "phonenumbers-rs-simd"
-version = "0.1.9"
+version = "0.1.10"
 
 [[package]]
 name = "proc-macro2"
