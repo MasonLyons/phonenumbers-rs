@@ -33024,9 +33024,30 @@
 2252735	fr	Abengourou
 2252736	en	Korhogo
 2252736	fr	Korhogo
-22620	en	Balés,Banwa,Kossi,Mouhoun,Nayala,Sourou,Comoé,Léraba,Houet,Kénédougou,Tuy,Bougouriba,Loba,Noumbiel,Poni,Boulkiemdé,Sanguié,Sissili,Ziro
-22624	en	Boulgou,Koulpélogo,Kouritenga,Gnagna,Gourma,Komandjari,Kompienga,Tapoa,Ganzourgou,Bam,Namentenga,Sanmatenga,Loroum,Passoré,Yatenga,Zondoma,Oudalan,Séno,Soum,Yagha
-22625	en	Kadiogo,Bazèga,Nahouri,Zoundwéogo,Kourwéogo,Oubritenga
+226204	en	Kaya
+2262052	en	Dédougou
+2262053	en	Boromo/Djibasso/Nouna
+2262090	en	Gaoua
+2262091	en	Banfora
+2262096	en	Orodara
+2262097	en	Bobo-Dioulasso
+2262098	en	Bobo-Dioulasso
+2262099	en	Béréba/Fo/Houndé
+2262445	en	Kaya
+2262446	en	Falagountou/Dori
+2262449	en	Falagountou/Dori
+2262454	en	Yako
+2262455	en	Ouahigouya
+2262456	en	Djibo
+2262470	en	Pouytenga/Koupéla
+2262471	en	Tenkodogo
+2262477	en	Fada/Diabo
+2262479	en	Kantchari
+226253	en	Ouagadougou
+226254	en	Ouagadougou
+2262540	en	Pô/Kombissiri/Koubri
+2262541	en	Léo/Sapouy
+2262544	en	Koudougou
 227202	en	Niamey
 227203	en	Niamey
 2272041	en	Maradi
@@ -447937,6 +447958,14 @@
 8623	zh	重庆市
 8624	en	Shenyang/Tieling/Fushun/Benxi, Liaoning
 8624	zh	辽宁省沈阳市、铁岭市、抚顺市、本溪市
+8624100	en	Shenyang/Tieling/Fushun, Liaoning
+8624100	zh	辽宁省沈阳市、铁岭市、抚顺市
+8624123	en	Shenyang/Tieling/Fushun, Liaoning
+8624123	zh	辽宁省沈阳市、铁岭市、抚顺市
+862495	en	Shenyang/Tieling/Fushun, Liaoning
+862495	zh	辽宁省沈阳市、铁岭市、抚顺市
+862496	en	Shenyang/Tieling/Fushun, Liaoning
+862496	zh	辽宁省沈阳市、铁岭市、抚顺市
 8625	en	Nanjing, Jiangsu
 8625	zh	江苏省南京市
 8627	en	Wuhan, Hubei
@@ -448161,6 +448190,14 @@
 86550	zh	安徽省滁州市
 86551	en	Hefei, Anhui
 86551	zh	安徽省合肥市
+86551100	en	Hefei/Chaohu, Anhui
+86551100	zh	安徽省合肥市、巢湖市
+86551123	en	Hefei/Chaohu, Anhui
+86551123	zh	安徽省合肥市、巢湖市
+8655195	en	Hefei/Chaohu, Anhui
+8655195	zh	安徽省合肥市、巢湖市
+8655196	en	Hefei/Chaohu, Anhui
+8655196	zh	安徽省合肥市、巢湖市
 86552	en	Bengbu, Anhui
 86552	zh	安徽省蚌埠市
 86553	en	Wuhu, Anhui
@@ -448247,10 +448284,26 @@
 86691	zh	云南西双版纳
 86692	en	Mangshi, Yunnan
 86692	zh	云南省芒市
+86692100	en	Luxi, Yunnan
+86692100	zh	云南省德宏傣族景颇族自治州
+86692123	en	Luxi, Yunnan
+86692123	zh	云南省德宏傣族景颇族自治州
+8669295	en	Luxi, Yunnan
+8669295	zh	云南省德宏傣族景颇族自治州
+8669296	en	Luxi, Yunnan
+8669296	zh	云南省德宏傣族景颇族自治州
 8670	en	Yingtan, Jiangxi
 8670	zh	江西省鹰潭市
 86710	en	Xiangyang, Hubei
 86710	zh	湖北省襄阳市
+86710100	en	Xiangyang/Xiangfan, Hubei
+86710100	zh	湖北省襄樊市、襄樊市
+86710123	en	Xiangyang/Xiangfan, Hubei
+86710123	zh	湖北省襄樊市、襄樊市
+8671095	en	Xiangyang/Xiangfan, Hubei
+8671095	zh	湖北省襄樊市、襄樊市
+8671096	en	Xiangyang/Xiangfan, Hubei
+8671096	zh	湖北省襄樊市、襄樊市
 86711	en	Ezhou, Hubei
 86711	zh	湖北省鄂州市
 86712	en	Xiaogan, Hubei
@@ -448275,6 +448328,14 @@
 86724	zh	湖北省荆门市
 86728	en	Xiantao/Qianjiang/Tianmen, Hubei
 86728	zh	湖北省仙桃市、潜江市、天门市
+86728100	en	Xiantao, Hubei
+86728100	zh	湖北省仙桃市
+86728123	en	Xiantao, Hubei
+86728123	zh	湖北省仙桃市
+8672895	en	Xiantao, Hubei
+8672895	zh	湖北省仙桃市
+8672896	en	Xiantao, Hubei
+8672896	zh	湖北省仙桃市
 86730	en	Yueyang, Hunan
 86730	zh	湖南省岳阳市
 86731	en	Zhuzhou/Changsha/Xiangtan, Hunan
@@ -448309,12 +448370,28 @@
 86753	zh	广东省梅州市
 86754	en	Shantou, Guangdong
 86754	zh	广东省汕头市
+86754100	en	Shantou/Chaoyang, Guangdong
+86754100	zh	广东省汕头市、潮阳市
+86754123	en	Shantou/Chaoyang, Guangdong
+86754123	zh	广东省汕头市、潮阳市
+8675495	en	Shantou/Chaoyang, Guangdong
+8675495	zh	广东省汕头市、潮阳市
+8675496	en	Shantou/Chaoyang, Guangdong
+8675496	zh	广东省汕头市、潮阳市
 86755	en	Shenzhen, Guangdong
 86755	zh	广东省深圳市
 86756	en	Zhuhai, Guangdong
 86756	zh	广东省珠海市
 86757	en	Foshan, Guangdong
 86757	zh	广东省佛山市
+86757100	en	Shunde/Foshan, Guangdong
+86757100	zh	广东省佛山市、顺德市
+86757123	en	Shunde/Foshan, Guangdong
+86757123	zh	广东省佛山市、顺德市
+8675795	en	Shunde/Foshan, Guangdong
+8675795	zh	广东省佛山市、顺德市
+8675796	en	Shunde/Foshan, Guangdong
+8675796	zh	广东省佛山市、顺德市
 86758	en	Zhaoqing, Guangdong
 86758	zh	广东省肇庆市
 86759	en	Zhanjiang, Guangdong
@@ -448335,6 +448412,14 @@
 86770	zh	广西防城港市
 86771	en	Nanning/Chongzuo, Guangxi
 86771	zh	广西壮族自治区南宁市、崇左市
+86771100	en	Nanning, Guangxi
+86771100	zh	广西南宁市
+86771123	en	Nanning, Guangxi
+86771123	zh	广西南宁市
+8677195	en	Nanning, Guangxi
+8677195	zh	广西南宁市
+8677196	en	Nanning, Guangxi
+8677196	zh	广西南宁市
 86772	en	Liuzhou, Guangxi
 86772	zh	广西柳州市
 86773	en	Guilin, Guangxi
@@ -448393,6 +448478,14 @@
 86831	zh	四川省宜宾市
 86832	en	Neijiang, Sichuan
 86832	zh	四川省内江市
+86832100	en	Ziyang/Neijiang, Sichuan
+86832100	zh	四川省内江市、资阳市
+86832123	en	Ziyang/Neijiang, Sichuan
+86832123	zh	四川省内江市、资阳市
+8683295	en	Ziyang/Neijiang, Sichuan
+8683295	zh	四川省内江市、资阳市
+8683296	en	Ziyang/Neijiang, Sichuan
+8683296	zh	四川省内江市、资阳市
 86833	en	Leshan, Sichuan
 86833	zh	四川省乐山市
 86834	en	Xichang, Sichuan
@@ -448441,12 +448534,24 @@
 86878	zh	云南省楚雄彝族自治州
 86879	en	Pu'er, Yunnan
 86879	zh	云南省普洱市
+86879100	en	Simao, Yunnan
+86879123	en	Simao, Yunnan
+8687995	en	Simao, Yunnan
+8687996	en	Simao, Yunnan
 86883	en	Lincang, Yunnan
 86883	zh	云南省临沧市
 86886	en	Nujiangm, Yunnan
 86886	zh	云南怒江
 86887	en	Shangri-La, Yunnan
 86887	zh	云南省香格里拉市
+86887100	en	Diqing, Yunnan
+86887100	zh	云南迪庆
+86887123	en	Diqing, Yunnan
+86887123	zh	云南迪庆
+8688795	en	Diqing, Yunnan
+8688795	zh	云南迪庆
+8688796	en	Diqing, Yunnan
+8688796	zh	云南迪庆
 86888	en	Lijiang, Yunnan
 86888	zh	云南省丽江市
 86891	en	Lhasa, Tibet
@@ -448465,6 +448570,14 @@
 86897	zh	西藏阿里、普兰、札达
 86898	en	Haikou/Sanya, Hainan
 86898	zh	海南省海口市、三亚市
+86898100	en	Haikou, Hainan
+86898100	zh	海南省海口市
+86898123	en	Haikou, Hainan
+86898123	zh	海南省海口市
+8689895	en	Haikou, Hainan
+8689895	zh	海南省海口市
+8689896	en	Haikou, Hainan
+8689896	zh	海南省海口市
 86901	en	Tacheng, Xinjiang
 86901	zh	新疆塔城地区
 86902	en	Hami, Xinjiang
@@ -448549,6 +448662,14 @@
 86990	zh	新疆克拉玛依市
 86991	en	Urumqi, Xinjiang
 86991	zh	新疆维吾尔自治区乌鲁木齐市
+86991100	en	Urumchi, Xinjiang
+86991100	zh	新疆乌鲁木齐市
+86991123	en	Urumchi, Xinjiang
+86991123	zh	新疆乌鲁木齐市
+8699195	en	Urumchi, Xinjiang
+8699195	zh	新疆乌鲁木齐市
+8699196	en	Urumchi, Xinjiang
+8699196	zh	新疆乌鲁木齐市
 86992	en	Kuitun, Xinjiang
 86992	zh	新疆伊犁哈萨克自治州
 86993	en	Shihezi, Xinjiang
