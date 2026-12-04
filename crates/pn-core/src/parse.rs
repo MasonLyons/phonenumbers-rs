@@ -27,7 +27,54 @@ const RFC3966_ISDN_SUBADDRESS: &str = ";isub=";
 // --- character classes (verbatim from python) ------------------------------
 
 pub(crate) const PLUS_CHARS: &str = "+\u{FF0B}";
-pub(crate) const PLUS_CHARS_PATTERN: &str = "[+\u{FF0B}]+";
+/// Replaced by [`leading_plus_len`]; kept to test it against.
+#[cfg(test)]
+const PLUS_CHARS_PATTERN: &str = "[+\u{FF0B}]+";
+
+// --- plain-code equivalents of small regexes --------------------------------
+//
+// Each is exactly the regex's result, or falls back to the regex; the
+// `prechecks_agree_with_regexes` test checks them against the regexes.
+
+/// `re.match(PLUS_CHARS_PATTERN, s)`: byte length of the leading run of
+/// plus signs, if there is one.
+pub(crate) fn leading_plus_len(s: &str) -> Option<usize> {
+    let n = s.len() - s.trim_start_matches(['+', '\u{FF0B}']).len();
+    (n > 0).then_some(n)
+}
+
+/// `re.search(VALID_START_CHAR_PATTERN, s)`: start of the first plus sign
+/// or digit. `\d` includes non-ASCII digits, so non-ASCII text uses the
+/// regex.
+fn valid_start_char(s: &str) -> Option<usize> {
+    if s.is_ascii() {
+        s.bytes().position(|b| b == b'+' || b.is_ascii_digit())
+    } else {
+        regex_search(VALID_START_CHAR_PATTERN, s, false).map(|m| m.start)
+    }
+}
+
+/// `re.search(SECOND_NUMBER_START_PATTERN, s)`: start of a `/ x` or `\ x`
+/// marking a second number. Needs a slash or backslash to match.
+pub(crate) fn second_number_start(s: &str) -> Option<usize> {
+    if !s.contains(['/', '\\']) {
+        return None;
+    }
+    regex_search(SECOND_NUMBER_START_PATTERN, s, false).map(|m| m.start)
+}
+
+/// `false` only when the (case-insensitive) extension pattern cannot match
+/// `s`: each of its alternatives needs `;`, `,`, `#`, `~`, an `x`, `e`, `a`
+/// or `i` (any case), or a non-ASCII character.
+fn may_contain_extension(s: &str) -> bool {
+    s.bytes().any(|b| {
+        !b.is_ascii()
+            || matches!(
+                b.to_ascii_lowercase(),
+                b';' | b',' | b'#' | b'~' | b'x' | b'e' | b'a' | b'i'
+            )
+    })
+}
 
 pub(crate) const VALID_PUNCTUATION: &str = "-x\u{2010}-\u{2015}\u{2212}\u{30FC}\u{FF0D}-\u{FF0F} \u{00A0}\u{00AD}\u{200B}\u{2060}\u{3000}()\u{FF08}\u{FF09}\u{FF3B}\u{FF3D}.\\[\\]/~\u{2053}\u{223C}\u{FF5E}";
 
@@ -168,36 +215,20 @@ pub(crate) fn trim_unwanted_end(number: &str) -> String {
 }
 
 fn extract_possible_number(number: &str) -> String {
-    let Some(m) = regex_search(VALID_START_CHAR_PATTERN, number, false) else {
+    let Some(start) = valid_start_char(number) else {
         return String::new();
     };
-    let mut number = &number[m.start..];
+    let mut number = &number[start..];
     // Remove trailing non-alpha non-numerical characters (python
     // `_UNWANTED_END_CHAR_PATTERN`, implemented directly): the match is the
     // maximal run of non-word, non-# characters ending the string (python
     // `$` also permits a single trailing newline).
-    let chars: Vec<char> = number.chars().collect();
-    if !chars.is_empty() {
-        let mut i = chars.len();
-        let cut = i;
-        while i > 0 {
-            let c = chars[i - 1];
-            // python pattern `(?:_|[^#\w])+$`
-            if c != '#' && (c == '_' || !crate::unicode::is_word_char(c)) {
-                i -= 1;
-            } else {
-                break;
-            }
-        }
-        if i < cut {
-            // truncate at the run start
-            let byte_i = chars[..i].iter().map(|c| c.len_utf8()).sum::<usize>();
-            number = &number[..byte_i];
-        }
-    }
+    // python pattern `(?:_|[^#\w])+$`
+    number = number
+        .trim_end_matches(|c: char| c != '#' && (c == '_' || !crate::unicode::is_word_char(c)));
     // Check for extra numbers at the end.
-    if let Some(second) = regex_search(SECOND_NUMBER_START_PATTERN, number, false) {
-        number = &number[..second.start];
+    if let Some(second) = second_number_start(number) {
+        number = &number[..second];
     }
     number.to_string()
 }
@@ -210,6 +241,9 @@ pub(crate) fn is_viable_phone_number(number: &str) -> bool {
 }
 
 pub(crate) fn maybe_strip_extension(number: &str) -> (String, String) {
+    if !may_contain_extension(number) {
+        return (String::new(), number.to_string());
+    }
     if let Some(m) = regex_search(extn_pattern_for_parsing(), number, true) {
         let before = &number[..m.start];
         if is_viable_phone_number(before) {
@@ -227,7 +261,7 @@ fn check_region_for_parsing(number: &str, default_region: Option<&str>) -> bool 
         if number.is_empty() {
             return false;
         }
-        if !engine::is_match_here(PLUS_CHARS_PATTERN, number, false) {
+        if leading_plus_len(number).is_none() {
             return false;
         }
     }
@@ -286,8 +320,8 @@ fn maybe_strip_i18n_prefix_and_normalize(
         return (CountryCodeSource::FromDefaultCountry, number.to_string());
     }
     // Check to see if the number begins with one or more plus signs.
-    if let Some(m) = regex_match(PLUS_CHARS_PATTERN, number, false) {
-        let number = &number[m.end..];
+    if let Some(end) = leading_plus_len(number) {
+        let number = &number[end..];
         return (CountryCodeSource::FromNumberWithPlusSign, normalize(number));
     }
     // Attempt to parse the first digits as an international prefix.
@@ -584,10 +618,10 @@ fn parse_inner(
         maybe_extract_country_code(&national_number, metadata, keep_raw_input, &mut numobj);
     if let Err(e) = extraction {
         if e.error_type == ErrorType::InvalidCountryCode {
-            if let Some(m) = regex_match(PLUS_CHARS_PATTERN, &national_number, false) {
+            if let Some(end) = leading_plus_len(&national_number) {
                 // Strip the plus-char, and try again.
                 let retry = maybe_extract_country_code(
-                    &national_number[m.end..],
+                    &national_number[end..],
                     metadata,
                     keep_raw_input,
                     &mut numobj,
@@ -685,6 +719,57 @@ mod tests {
 
     fn pn(num: &str, region: Option<&str>) -> PhoneNumber {
         parse(num, region, true).expect("parse ok")
+    }
+
+    #[test]
+    fn prechecks_agree_with_regexes() {
+        // Random strings over an alphabet with every character the
+        // prechecks special-case, plus ones that only match via Unicode
+        // rules: non-ASCII digits, and U+017F / U+212A, which match
+        // `[A-Za-z]` case-insensitively.
+        const ALPHABET: &[char] = &[
+            '+', '\u{FF0B}', '0', '7', '\u{0661}', '\u{FF13}', ' ', '/', '\\', 'x', 'X', ';', ',',
+            '#', '~', 'e', 'E', 'a', 'i', 'n', 't', 'b', 'Z', '\u{017F}', '\u{212A}', '\u{00E1}',
+            '\u{FF58}', '\u{0434}', '-', '(', ')', '.', '=', '\n', '\u{00A0}',
+        ];
+        let mut state = 0x2545_F491_4F6C_DD1Du64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        let mut checked_ext = 0;
+        for _ in 0..50_000 {
+            let len = (next() % 14) as usize;
+            let s: String = (0..len)
+                .map(|_| ALPHABET[(next() % ALPHABET.len() as u64) as usize])
+                .collect();
+            assert_eq!(
+                leading_plus_len(&s),
+                regex_match(PLUS_CHARS_PATTERN, &s, false).map(|m| m.end),
+                "plus {s:?}"
+            );
+            assert_eq!(
+                valid_start_char(&s),
+                regex_search(VALID_START_CHAR_PATTERN, &s, false).map(|m| m.start),
+                "start {s:?}"
+            );
+            assert_eq!(
+                second_number_start(&s),
+                regex_search(SECOND_NUMBER_START_PATTERN, &s, false).map(|m| m.start),
+                "second {s:?}"
+            );
+            let ext = regex_search(extn_pattern_for_parsing(), &s, true);
+            if ext.is_some() {
+                checked_ext += 1;
+                assert!(may_contain_extension(&s), "extension {s:?}");
+            }
+            if engine::fullmatch("(?:.*?[A-Za-z]){3}.*", &s, true) {
+                assert!(crate::normalize::may_be_alpha_phone(&s), "alpha {s:?}");
+            }
+        }
+        assert!(checked_ext > 1000, "only {checked_ext} extension matches");
     }
 
     #[test]

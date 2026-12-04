@@ -130,10 +130,10 @@ AMD EPYC 7601; upstream `phonenumbers` loaded from `vendor/`):
 
 | benchmark | python | native | speedup |
 | --- | ---: | ---: | ---: |
-| parse + validate + format (single call) | 54.7 µs | 7.3 µs | **7.5×** |
-| `PhoneNumberMatcher` over ~10 KB blob | 3189 µs | 418 µs | **7.6×** |
-| `AsYouTypeFormatter` (10 digits) | 124.9 µs | 15.5 µs | **8.1×** |
-| parse + validate 100 000 numbers | 4368 ms | 557 ms | **7.8×** |
+| parse + validate + format (single call) | 53.4 µs | 5.7 µs | **9.3×** |
+| `PhoneNumberMatcher` over ~10 KB blob | 2973 µs | 347 µs | **8.6×** |
+| `AsYouTypeFormatter` (10 digits) | 124.1 µs | 12.4 µs | **10.0×** |
+| parse + validate 100 000 numbers | 4284 ms | 398 ms | **10.8×** |
 | cold import: time / RSS growth | 31–67 ms / 3.2–7.3 MB | 2.5–3.9 ms / 4.7–6.5 MB | **~10–20× faster / not smaller** |
 
 Cold-import figures are ranges over three runs; python's own import time and
@@ -210,6 +210,40 @@ What changed:
 * The matcher keeps its text as UTF-8 once instead of rebuilding it on
   every `find`, and maps between byte and character offsets directly for
   ASCII text instead of rescanning from the start.
+
+Effect of the second pass (same procedure; ranges are the two rounds):
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `parse` international ×12 | 30–33 µs | 17.5 µs | **1.7–1.9×** |
+| `parse` national ×12 | 39 µs | 27–28 µs | **1.4×** |
+| `format_number` international ×23 | 36–41 µs | 22–23 µs | **1.6–1.8×** |
+| as-you-type, 10 digits | 11.7–11.9 µs | 8.2–8.5 µs | **1.4×** |
+| parse + validate + format | 6.5–6.6 µs | 5.1 µs | **1.3×** |
+| matcher, 10 KB text | 411–421 µs | 352–369 µs | **1.14–1.17×** |
+| matcher, 10 KB text, strict grouping | 481–499 µs | 404–405 µs | **1.2×** |
+| validation, `normalize_digits_only` | | | no change (within noise) |
+
+What changed:
+
+* Every number-format pattern in the metadata is a plain run of digit
+  groups such as `(\d{2})(\d{3,4})(\d{4})`. On ASCII-digit text, matching
+  and substituting those has a closed form, so formatting no longer runs a
+  regex at all; other text still goes to the regex. A test checks the
+  closed form against the regex for every format pattern at every length
+  up to 20 digits.
+* Each thread reuses one capture buffer per pattern instead of allocating
+  one per call.
+* Six small regexes run on every parse were replaced by plain code that
+  gives the same result (leading plus signs, the first plus sign or digit),
+  or are skipped when they provably cannot match (the extension pattern
+  without any of `; , # ~ x e a i`, the alpha-number pattern with fewer
+  than three letters). A property test compares each with its regex on
+  50 000 random strings, including non-ASCII digits and the non-ASCII
+  characters that case-fold to ASCII letters.
+
+On this host the run-to-run noise for the validation benchmarks is about
+±6% (measured by comparing `main` against itself).
 
 ## Releasing
 

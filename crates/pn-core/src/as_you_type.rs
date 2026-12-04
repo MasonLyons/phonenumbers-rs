@@ -410,12 +410,7 @@ impl AsYouTypeFormatter {
 
     fn is_digit_or_leading_plus_sign(&self, next_char: char) -> bool {
         py_isdigit(next_char)
-            || (self.accrued_input.chars().count() == 1
-                && engine::fullmatch(
-                    crate::parse::PLUS_CHARS_PATTERN,
-                    &next_char.to_string(),
-                    false,
-                ))
+            || (self.accrued_input.chars().count() == 1 && matches!(next_char, '+' | '\u{FF0B}'))
     }
 
     fn attempt_to_format_accrued_digits(&mut self) -> String {
