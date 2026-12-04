@@ -160,6 +160,33 @@ def test_patch_refuses_then_forces_over_upstream():
     assert r.returncode == 0, r.stderr
 
 
+def test_force_patch_exceptions_and_submodules():
+    # After patch(force=True), exceptions must be catchable through every
+    # reference to the class, including ones taken before patching, and
+    # upstream's implementation modules must use ours too.
+    r = _run("""
+        import pickle
+        import phonenumbers
+        import phonenumbers.phonenumberutil as pu
+        from phonenumbers import NumberParseException as captured
+        import phonenumbers_rs
+        phonenumbers_rs.patch(force=True)
+        assert pu.parse is phonenumbers_rs.parse
+        for cls in (captured, pu.NumberParseException, phonenumbers.NumberParseException,
+                    phonenumbers_rs.NumberParseException):
+            try:
+                phonenumbers.parse("not a number", None)
+            except cls as exc:
+                assert str(exc) == "(1) The string supplied did not seem to be a phone number."
+                assert type(exc).__name__ == "NumberParseException"
+                clone = pickle.loads(pickle.dumps(exc))
+                assert (str(clone), clone.error_type) == (str(exc), exc.error_type)
+            else:
+                raise AssertionError("not raised")
+    """)
+    assert r.returncode == 0, r.stderr
+
+
 @pytest.mark.parametrize("number,pdcc", [("+5511987654321", None), ("+5511987654321", "15"), ("+16502530000", None)])
 def test_preferred_carrier_code_formatting(number, pdcc):
     u, r = pypn.parse(number), rs.parse(number)
@@ -167,3 +194,120 @@ def test_preferred_carrier_code_formatting(number, pdcc):
     assert rs.format_national_number_with_preferred_carrier_code(r, "41") == (
         pypn.format_national_number_with_preferred_carrier_code(u, "41")
     )
+
+
+# --- results, including their types ------------------------------------------
+#
+# test_parity.py compares values field by field, and the recorded vectors
+# compare the Rust layer; neither sees the Python type a binding returns
+# (a list where upstream returns a tuple, say). This calls every function
+# both packages share with each argument shape upstream accepts, and
+# compares type and value.
+
+_SWEEP_TEXTS = [
+    "+44 20 7183 8750",
+    "+1 650-253-0000",
+    "+44 7400 123456",
+    "+39 06 1234 5678 ext. 9",
+    "+80012345678",
+    "+49 30 123456",
+    "+61 2 9374 4000",
+]
+
+
+def _sweep_args(text, up_num, rs_num):
+    def both(*args):
+        conv = {id(up_num): rs_num}
+        return args, tuple(conv.get(id(a), a) for a in args)
+
+    return [
+        both(up_num),
+        both(up_num, "en"),
+        both(up_num, "GB"),
+        both(up_num, "US"),
+        both(up_num, "en", "GB"),
+        both(up_num, pypn.PhoneNumberFormat.NATIONAL),
+        both(up_num, up_num),
+        both(text),
+        both(text, "GB"),
+        both(text, _SWEEP_TEXTS[0]),
+        both("GB"),
+        both("US"),
+        both(44),
+        both(1),
+        both(800),
+        both("GB", pypn.PhoneNumberType.MOBILE),
+    ]
+
+
+def _shape(value):
+    if type(value).__name__ == "PhoneNumber":
+        return ("PhoneNumber", value.country_code, value.national_number, value.extension)
+    if isinstance(value, (set, frozenset)):
+        return (type(value).__name__, sorted(repr(_shape(v)) for v in value))
+    if isinstance(value, (list, tuple)):
+        return (type(value).__name__, [_shape(v) for v in value])
+    if isinstance(value, dict):
+        return ("dict", sorted((repr(k), repr(_shape(v))) for k, v in value.items()))
+    return (type(value).__name__, value)
+
+
+def test_results_and_result_types_match_upstream():
+    from phonenumbers import carrier as up_carrier, geocoder as up_geocoder, timezone as up_timezone
+    from phonenumbers_rs import carrier as rs_carrier, geocoder as rs_geocoder, timezone as rs_timezone
+
+    modules = [
+        (pypn, rs, ""),
+        (up_geocoder, rs_geocoder, "geocoder."),
+        (up_carrier, rs_carrier, "carrier."),
+        (up_timezone, rs_timezone, "timezone."),
+    ]
+    numbers = [(t, pypn.parse(t, None), rs.parse(t, None)) for t in _SWEEP_TEXTS]
+    compared, functions, diffs = 0, set(), []
+    for up_mod, rs_mod, prefix in modules:
+        for name in sorted(set(dir(up_mod)) & set(dir(rs_mod))):
+            up_fn, rs_fn = getattr(up_mod, name), getattr(rs_mod, name)
+            if name.startswith("_") or name == "patch" or isinstance(up_fn, type) or not callable(up_fn):
+                continue
+            for text, up_num, rs_num in numbers:
+                for up_args, rs_args in _sweep_args(text, up_num, rs_num):
+                    try:
+                        up_val = up_fn(*up_args)
+                    except Exception:
+                        continue
+                    try:
+                        rs_val = rs_fn(*rs_args)
+                    except TypeError:
+                        # Upstream's duck typing accepts some argument types
+                        # it doesn't document (an int as a region code, say);
+                        # rejecting those is fine.
+                        continue
+                    functions.add(prefix + name)
+                    compared += 1
+                    if _shape(up_val) != _shape(rs_val):
+                        diffs.append(f"{prefix}{name}{up_args!r}: {_shape(up_val)!r} != {_shape(rs_val)!r}")
+    assert not diffs, "\n".join(diffs[:20])
+    # Guard against the sweep silently comparing nothing.
+    assert len(functions) >= 35 and compared >= 500, (len(functions), compared)
+
+
+def test_number_parse_exception_matches_upstream():
+    with pytest.raises(pypn.NumberParseException) as up_info:
+        pypn.parse("not a number", None)
+    with pytest.raises(rs.NumberParseException) as rs_info:
+        rs.parse("not a number", None)
+    up_exc, rs_exc = up_info.value, rs_info.value
+    assert str(rs_exc) == str(up_exc)
+    assert rs_exc.args == up_exc.args
+    assert rs_exc.error_type == up_exc.error_type
+
+    for code in ("INVALID_COUNTRY_CODE", "NOT_A_NUMBER", "TOO_SHORT_AFTER_IDD", "TOO_SHORT_NSN", "TOO_LONG"):
+        assert getattr(rs.NumberParseException, code) == getattr(pypn.NumberParseException, code)
+
+    made_up = pypn.NumberParseException(pypn.NumberParseException.TOO_LONG, "custom")
+    made_rs = rs.NumberParseException(rs.NumberParseException.TOO_LONG, "custom")
+    assert (str(made_rs), made_rs.args, made_rs.error_type) == (str(made_up), made_up.args, made_up.error_type)
+
+    clone = pickle.loads(pickle.dumps(rs_exc))
+    assert type(clone) is type(rs_exc)
+    assert (str(clone), clone.args, clone.error_type) == (str(up_exc), up_exc.args, up_exc.error_type)

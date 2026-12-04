@@ -4,11 +4,10 @@
 //! Every type and function mirrors `phonenumbers` (daviddrysdale/python-
 //! phonenumbers) semantics exactly; the heavy lifting happens in `pn-core`.
 
-use pyo3::create_exception;
-use pyo3::exceptions::PyException;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::{PyList, PySet};
+use pyo3::sync::GILOnceCell;
+use pyo3::types::{PyList, PySet, PyTuple};
 
 use phonenumbers_rs::as_you_type::AsYouTypeFormatter as CoreAsYouTypeFormatter;
 use phonenumbers_rs::format::PhoneNumberFormat as Pnf;
@@ -20,20 +19,29 @@ use phonenumbers_rs::CountryCodeSource as Ccs;
 // Exceptions
 // ---------------------------------------------------------------------------
 
-create_exception!(
-    phonenumbers_rs._native,
-    NumberParseException,
-    PyException,
-    "Raised when a string cannot be parsed as a phone number."
-);
+/// `phonenumbers_rs._errors`, where `NumberParseException` is defined in
+/// Python so that its constructor, constants, `str()` and pickling match
+/// upstream exactly.
+static ERRORS: GILOnceCell<Py<PyModule>> = GILOnceCell::new();
+
+fn errors_module(py: Python<'_>) -> PyResult<&Bound<'_, PyModule>> {
+    ERRORS
+        .get_or_try_init(py, || Ok(py.import("phonenumbers_rs._errors")?.unbind()))
+        .map(|m| m.bind(py))
+}
 
 fn parse_error_to_py(py: Python, err: phonenumbers_rs::NumberParseException) -> PyErr {
     let code = err.error_type as u16;
-    let exc = NumberParseException::new_err(err.msg.clone());
-    let obj = exc.value(py);
-    let _ = obj.setattr("error_type", code);
-    let _ = obj.setattr("message", err.msg);
-    PyErr::from_value(obj.clone().into_any())
+    // `_raised` rather than the class itself: `patch(force=True)` swaps in a
+    // subclass that also derives from upstream's class. Looked up per error,
+    // which only costs on the error path.
+    match errors_module(py)
+        .and_then(|m| m.getattr("_raised"))
+        .and_then(|cls| cls.call1((code, err.msg)))
+    {
+        Ok(exc) => PyErr::from_value(exc),
+        Err(e) => e,
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -980,7 +988,8 @@ fn timezone(m: &Bound<'_, PyModule>) -> PyResult<()> {
     #[pyfunction]
     fn time_zones_for_number(py: Python, numobj: PyRef<'_, PyPhoneNumber>) -> PyResult<PyObject> {
         let zones = phonenumbers_rs::geodata::time_zones_for_number(&numobj.inner);
-        Ok(PyList::new(py, zones)?.into())
+        // python returns a tuple.
+        Ok(PyTuple::new(py, zones)?.into_any().unbind())
     }
 
     #[pyfunction]
@@ -989,7 +998,7 @@ fn timezone(m: &Bound<'_, PyModule>) -> PyResult<()> {
         numobj: PyRef<'_, PyPhoneNumber>,
     ) -> PyResult<PyObject> {
         let zones = phonenumbers_rs::geodata::time_zones_for_geographical_number(&numobj.inner);
-        Ok(PyList::new(py, zones)?.into())
+        Ok(PyTuple::new(py, zones)?.into_any().unbind())
     }
 
     m.add_function(wrap_pyfunction!(time_zones_for_number, m)?)?;
@@ -1152,7 +1161,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLeniency>()?;
     m.add(
         "NumberParseException",
-        m.py().get_type::<NumberParseException>(),
+        errors_module(m.py())?.getattr("NumberParseException")?,
     )?;
 
     m.add_function(wrap_pyfunction!(parse, m)?)?;
