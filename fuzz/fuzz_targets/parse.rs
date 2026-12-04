@@ -36,7 +36,12 @@ fn run(u: &mut Unstructured) -> arbitrary::Result<()> {
         return Ok(());
     };
     // A valid number's E.164 form parses back to a number that matches it.
-    if validation::is_valid_number(&n) && n.extension.is_none() {
+    // Except when python's format_number returns the raw input instead,
+    // which it does for a national number of 0 (e.g. "001-800-०००००००0" in
+    // HK with keep_raw_input: +800, seven leading zeros, valid).
+    let formats_as_raw_input =
+        n.national_number == Some(0) && n.raw_input.as_deref().is_some_and(|r| !r.is_empty());
+    if validation::is_valid_number(&n) && n.extension.is_none() && !formats_as_raw_input {
         let e164 = format_number(&n, PhoneNumberFormat::E164);
         let back = parse(&e164, None, false)
             .unwrap_or_else(|e| panic!("{e164:?} from {text:?} does not parse: {e:?}"));
