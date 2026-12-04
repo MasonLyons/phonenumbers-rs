@@ -287,14 +287,7 @@ fn match_national_number(
     desc: Option<&phonenumbers_rs_metadata::structs::NumberDesc>,
 ) -> bool {
     // python `_match_national_number` with allow_prefix_match = false.
-    let Some(desc) = desc else { return false };
-    let Some(pattern) = desc.national_number_pattern else {
-        return false;
-    };
-    if pattern.is_empty() {
-        return false;
-    }
-    crate::matching::match_number_against_pattern(number, pattern, false)
+    crate::matching::match_national_number(number, desc, false)
 }
 
 /// python `_maybe_strip_national_prefix_carrier_code`.
@@ -657,7 +650,14 @@ fn parse_inner(
         ));
     }
     set_italian_leading_zeros_for_phone_number(&normalized_national_number, &mut numobj);
-    numobj.national_number = Some(normalized_national_number.parse::<u64>().unwrap_or(0));
+    // Digits-only and at most MAX_LENGTH_FOR_NSN long here, so the SWAR
+    // kernel always applies; `str::parse` keeps the exact old semantics for
+    // anything it rejects.
+    numobj.national_number = Some(
+        phonenumbers_rs_simd::ascii_digits_to_u64(normalized_national_number.as_bytes())
+            .or_else(|| normalized_national_number.parse::<u64>().ok())
+            .unwrap_or(0),
+    );
     Ok(numobj)
 }
 
