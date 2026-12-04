@@ -14,7 +14,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
-use std::sync::{Arc, LazyLock, RwLock};
+use std::sync::{Arc, LazyLock, OnceLock, RwLock};
 
 use regex_automata::meta::Regex;
 use regex_automata::util::captures::Captures;
@@ -49,20 +49,42 @@ impl PyMatch {
 /// FxHash (as used by rustc): far cheaper than SipHash on the long metadata
 /// pattern strings used as keys. The keys are not attacker-controlled.
 #[derive(Default)]
-struct FxHasher(u64);
+pub(crate) struct FxHasher(u64);
 
 impl Hasher for FxHasher {
     fn write(&mut self, bytes: &[u8]) {
-        for chunk in bytes.chunks(8) {
-            let mut word = [0u8; 8];
-            word[..chunk.len()].copy_from_slice(chunk);
-            self.0 = (self.0.rotate_left(5) ^ u64::from_le_bytes(word))
-                .wrapping_mul(0x517c_c1b7_2722_0a95);
+        // Whole words via `chunks_exact`: a variable-length copy per chunk
+        // compiles to a `memcpy` call, which made hashing a long metadata
+        // pattern cost more than matching it.
+        let mut chunks = bytes.chunks_exact(8);
+        for chunk in &mut chunks {
+            self.add(u64::from_le_bytes(chunk.try_into().expect("8 bytes")));
         }
+        let rest = chunks.remainder();
+        if !rest.is_empty() {
+            let mut word = [0u8; 8];
+            word[..rest.len()].copy_from_slice(rest);
+            self.add(u64::from_le_bytes(word));
+        }
+    }
+
+    fn write_u8(&mut self, byte: u8) {
+        self.add(u64::from(byte));
+    }
+
+    fn write_usize(&mut self, n: usize) {
+        self.add(n as u64);
     }
 
     fn finish(&self) -> u64 {
         self.0
+    }
+}
+
+impl FxHasher {
+    #[inline]
+    fn add(&mut self, word: u64) {
+        self.0 = (self.0.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95);
     }
 }
 
@@ -80,6 +102,25 @@ struct Compiled {
     re: Regex,
     /// Set when the pattern is a plain run of digit groups; see [`DigitGroups`].
     digits: Option<DigitGroups>,
+    /// Built on the first boolean match against an all-digit subject;
+    /// `None` inside when the pattern has no digit DFA. See [`DigitDfa`].
+    dfa: OnceLock<Option<DigitDfa>>,
+}
+
+impl Compiled {
+    /// The digit DFA for `pattern` (the source this was compiled from,
+    /// without the fullmatch wrapper). It is built the first time `text` is
+    /// all ASCII digits, so patterns only ever matched against other text
+    /// never pay for one.
+    fn digit_dfa(&self, pattern: &str, text: &str) -> Option<&DigitDfa> {
+        if let Some(dfa) = self.dfa.get() {
+            return dfa.as_ref();
+        }
+        if !text.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        self.dfa.get_or_init(|| DigitDfa::build(pattern)).as_ref()
+    }
 }
 
 /// `None` caches patterns that fail to compile.
@@ -100,8 +141,14 @@ type LocalMap = HashMap<Box<str>, LocalEntry, BuildHasherDefault<FxHasher>>;
 /// Indexed by `form as usize * 2 + case_insensitive as usize`.
 static SHARED: LazyLock<RwLock<[SharedMap; 4]>> = LazyLock::new(Default::default);
 
+/// Case-sensitive patterns with `'static` lifetime, keyed by
+/// `(address, length, form)`: a `'static` string is never freed or moved,
+/// so its address identifies its contents for the life of the process.
+type StaticMap = HashMap<(usize, usize, u8), Slot, BuildHasherDefault<FxHasher>>;
+
 thread_local! {
     static LOCAL: RefCell<[LocalMap; 4]> = RefCell::default();
+    static STATIC: RefCell<StaticMap> = RefCell::default();
 }
 
 fn slot_index(form: Form, case_insensitive: bool) -> usize {
@@ -126,6 +173,7 @@ fn build(pattern: &str, form: Form, case_insensitive: bool) -> Slot {
     Some(Arc::new(Compiled {
         re,
         digits: DigitGroups::parse(pattern),
+        dfa: OnceLock::new(),
     }))
 }
 
@@ -163,6 +211,21 @@ fn with_regex<R>(
         };
         let out = entry.compiled.as_deref().map(|c| f(c, &entry.caps));
         local.borrow_mut()[idx].insert(pattern.into(), entry);
+        out
+    })
+}
+
+/// [`with_regex`] for `'static`, case-sensitive patterns, keyed by address
+/// (see [`StaticMap`]). `f` must not call back into this module.
+fn with_static<R>(pattern: &'static str, form: Form, f: impl FnOnce(&Compiled) -> R) -> Option<R> {
+    let key = (pattern.as_ptr() as usize, pattern.len(), form as u8);
+    STATIC.with(|map| {
+        if let Some(slot) = map.borrow().get(&key) {
+            return slot.as_deref().map(f);
+        }
+        let slot = shared_slot(pattern, form, false);
+        let out = slot.as_deref().map(f);
+        map.borrow_mut().insert(key, slot);
         out
     })
 }
@@ -280,6 +343,176 @@ impl DigitGroups {
     }
 }
 
+// --- digit DFA fast path -----------------------------------------------------
+
+/// A DFA for one or more patterns, restricted to the ten ASCII digits, for
+/// the boolean operations (`fullmatch`, `re.match(...) is not None`) on
+/// all-digit subjects. Validation subjects (national numbers) are always
+/// ASCII digits.
+///
+/// It is extracted from regex-automata's own dense DFA for the patterns (so
+/// it is exact, not a filter): starting from the anchored start state, every
+/// state reachable on `0`..`9` gets a row of ten transitions. Each state
+/// also records which patterns match there, as a bitmask (bit `i` is
+/// `patterns[i]`; at most 16 patterns). regex-automata reports matches one
+/// byte late, hence two masks:
+///
+/// * `now`: patterns with a match ending just before the digit that led
+///   here (for prefix matching);
+/// * `eoi`: patterns with a match ending here if the subject ends here.
+///
+/// Built without Unicode and case-sensitive: both only change what
+/// non-digit text matches, and the DFA only ever sees ASCII digits. Patterns whose
+/// digit DFA would exceed [`DigitDfa::MAX_STATES`] keep using the regex.
+pub(crate) struct DigitDfa {
+    /// `trans[state][digit]`; state 0 is the dead state (all zeros).
+    trans: Box<[[u16; 10]]>,
+    now: Box<[u16]>,
+    eoi: Box<[u16]>,
+    start: u16,
+}
+
+impl DigitDfa {
+    const MAX_STATES: usize = 8192;
+
+    fn build(pattern: &str) -> Option<Self> {
+        Self::build_many(&[pattern])
+    }
+
+    /// One DFA for all of `patterns` (at most 16).
+    pub(crate) fn build_many(patterns: &[&str]) -> Option<Self> {
+        use regex_automata::dfa::{dense, Automaton, StartKind};
+        use regex_automata::util::primitives::StateID;
+        use regex_automata::util::start;
+        use regex_automata::MatchKind;
+
+        if patterns.is_empty() || patterns.len() > 16 {
+            return None;
+        }
+        let dfa = dense::Builder::new()
+            .configure(
+                dense::Config::new()
+                    .start_kind(StartKind::Anchored)
+                    .match_kind(MatchKind::All)
+                    .dfa_size_limit(Some(16 << 20))
+                    .determinize_size_limit(Some(16 << 20)),
+            )
+            .syntax(syntax::Config::new().unicode(false).utf8(false))
+            .build_many(patterns)
+            .ok()?;
+        let start = dfa
+            .start_state(&start::Config::new().anchored(Anchored::Yes))
+            .ok()?;
+        let mask = |id: StateID| -> u16 {
+            if !dfa.is_match_state(id) {
+                return 0;
+            }
+            (0..dfa.match_len(id)).fold(0, |m, i| m | 1 << dfa.match_pattern(id, i).as_usize())
+        };
+
+        // Number the states reachable from `start` on digits, breadth first.
+        let mut index: HashMap<StateID, u16, BuildHasherDefault<FxHasher>> = HashMap::default();
+        let mut order = vec![StateID::ZERO]; // placeholder for the dead state
+        let mut intern = |id: StateID, order: &mut Vec<StateID>| -> Option<u16> {
+            if dfa.is_dead_state(id) {
+                return Some(0);
+            }
+            if dfa.is_quit_state(id) {
+                return None;
+            }
+            if let Some(&i) = index.get(&id) {
+                return Some(i);
+            }
+            if order.len() >= Self::MAX_STATES {
+                return None;
+            }
+            let i = u16::try_from(order.len()).ok()?;
+            index.insert(id, i);
+            order.push(id);
+            Some(i)
+        };
+        let start = intern(start, &mut order)?;
+        let mut trans = vec![[0u16; 10]];
+        let (mut now, mut eoi) = (vec![0u16], vec![0u16]);
+        let mut next = 1;
+        while next < order.len() {
+            let id = order[next];
+            let mut row = [0u16; 10];
+            for (slot, d) in row.iter_mut().zip(b'0'..=b'9') {
+                *slot = intern(dfa.next_state(id, d), &mut order)?;
+            }
+            trans.push(row);
+            now.push(mask(id));
+            eoi.push(mask(dfa.next_eoi_state(id)));
+            next += 1;
+        }
+        Some(Self {
+            trans: trans.into(),
+            now: now.into(),
+            eoi: eoi.into(),
+            start,
+        })
+    }
+
+    /// Bitmask of the patterns that fullmatch `text`, or `None` if `text` is
+    /// not all ASCII digits. (The digit check is part of the walk rather
+    /// than a separate pass: validation subjects are short.)
+    #[inline]
+    pub(crate) fn fullmatches(&self, text: &[u8]) -> Option<u16> {
+        let mut s = usize::from(self.start);
+        for &b in text {
+            let d = b.wrapping_sub(b'0');
+            if d > 9 {
+                return None;
+            }
+            // The dead state loops to itself with an empty mask, so there is
+            // no early exit: a later non-digit must still report `None`.
+            s = usize::from(self.trans[s][usize::from(d)]);
+        }
+        Some(self.eoi[s])
+    }
+
+    /// Rewrites the match masks: pattern `i` becomes the bits `bits[i]`.
+    pub(crate) fn remap_masks(&mut self, bits: &[u16]) {
+        let remap = |m: u16| {
+            bits.iter()
+                .enumerate()
+                .filter(|&(i, _)| m & (1 << i) != 0)
+                .fold(0, |acc, (_, &b)| acc | b)
+        };
+        for m in self.now.iter_mut().chain(self.eoi.iter_mut()) {
+            *m = remap(*m);
+        }
+    }
+
+    /// `re.fullmatch(pattern, text)` for a single-pattern DFA, or `None` if
+    /// `text` is not all ASCII digits.
+    #[inline]
+    fn fullmatch(&self, text: &[u8]) -> Option<bool> {
+        self.fullmatches(text).map(|m| m != 0)
+    }
+
+    /// `re.match(pattern, text) is not None` for a single-pattern DFA, or
+    /// `None` if `text` is not all ASCII digits.
+    #[inline]
+    fn prefix_match(&self, text: &[u8]) -> Option<bool> {
+        if !text.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        let mut s = usize::from(self.start);
+        for &b in text {
+            s = usize::from(self.trans[s][usize::from(b - b'0')]);
+            if s == 0 {
+                return Some(false);
+            }
+            if self.now[s] != 0 {
+                return Some(true);
+            }
+        }
+        Some(self.eoi[s] != 0)
+    }
+}
+
 // --- python `re` operations -------------------------------------------------
 
 fn extract(re: &Regex, caps: &Captures) -> Option<PyMatch> {
@@ -342,10 +575,7 @@ pub fn match_here(pattern: &str, text: &str, case_insensitive: bool) -> Option<P
 /// `re.match(...) is not None` without computing capture groups.
 pub fn is_match_here(pattern: &str, text: &str, case_insensitive: bool) -> bool {
     with_regex(pattern, Form::Plain, case_insensitive, |c, _| {
-        match &c.digits {
-            Some(d) if d.applies(text) => text.len() >= d.sum_lo,
-            _ => c.re.is_match(Input::new(text).anchored(Anchored::Yes)),
-        }
+        is_match_here_in(c, pattern, text)
     })
     .unwrap_or(false)
 }
@@ -353,12 +583,53 @@ pub fn is_match_here(pattern: &str, text: &str, case_insensitive: bool) -> bool 
 /// `re.fullmatch`: the whole subject must match.
 pub fn fullmatch(pattern: &str, text: &str, case_insensitive: bool) -> bool {
     with_regex(pattern, Form::Full, case_insensitive, |c, _| {
-        match &c.digits {
-            Some(d) if d.applies(text) => d.fullmatch(text.len()),
-            _ => c.re.is_match(text),
-        }
+        fullmatch_in(c, pattern, text)
     })
     .unwrap_or(false)
+}
+
+/// [`fullmatch`] (case-sensitive) for a pattern that lives for the whole
+/// program, such as metadata. Its compiled form is cached by address, so
+/// the lookup neither hashes nor compares the pattern text, which for long
+/// metadata patterns cost more than the match itself.
+pub fn fullmatch_static(pattern: &'static str, text: &str) -> bool {
+    with_static(pattern, Form::Full, |c| fullmatch_in(c, pattern, text)).unwrap_or(false)
+}
+
+/// [`is_match_here`] (case-sensitive) for a pattern that lives for the
+/// whole program; see [`fullmatch_static`].
+pub fn is_match_here_static(pattern: &'static str, text: &str) -> bool {
+    with_static(pattern, Form::Plain, |c| is_match_here_in(c, pattern, text)).unwrap_or(false)
+}
+
+/// `c` is `pattern` in [`Form::Plain`].
+fn is_match_here_in(c: &Compiled, pattern: &str, text: &str) -> bool {
+    if let Some(d) = &c.digits {
+        if d.applies(text) {
+            return text.len() >= d.sum_lo;
+        }
+    } else if let Some(m) = c
+        .digit_dfa(pattern, text)
+        .and_then(|dfa| dfa.prefix_match(text.as_bytes()))
+    {
+        return m;
+    }
+    c.re.is_match(Input::new(text).anchored(Anchored::Yes))
+}
+
+/// `c` is `pattern` in [`Form::Full`].
+fn fullmatch_in(c: &Compiled, pattern: &str, text: &str) -> bool {
+    if let Some(d) = &c.digits {
+        if d.applies(text) {
+            return d.fullmatch(text.len());
+        }
+    } else if let Some(m) = c
+        .digit_dfa(pattern, text)
+        .and_then(|dfa| dfa.fullmatch(text.as_bytes()))
+    {
+        return m;
+    }
+    c.re.is_match(text)
 }
 
 /// Expand a python-style replacement template (`\1`..`\99`, `\\`, `\n`,
@@ -632,6 +903,139 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// Every pattern in the metadata, with the digit strings its region's
+    /// example numbers suggest.
+    fn metadata_patterns() -> Vec<(&'static str, Vec<&'static str>)> {
+        use phonenumbers_rs_metadata::structs::RegionMetadata;
+        let mut by_pattern: HashMap<&'static str, Vec<&'static str>> = HashMap::new();
+        let all: Vec<&RegionMetadata> = phonenumbers_rs_metadata::regions()
+            .iter()
+            .chain(phonenumbers_rs_metadata::short_regions())
+            .copied()
+            .collect();
+        for md in all {
+            let descs = [
+                Some(md.general_desc),
+                md.fixed_line,
+                md.mobile,
+                md.toll_free,
+                md.premium_rate,
+                md.shared_cost,
+                md.personal_number,
+                md.voip,
+                md.pager,
+                md.uan,
+                md.voicemail,
+                md.no_international_dialling,
+                md.short_code,
+                md.standard_rate,
+                md.carrier_specific,
+                md.sms_services,
+            ];
+            let examples: Vec<&str> = descs
+                .iter()
+                .flatten()
+                .filter_map(|d| d.example_number)
+                .collect();
+            let mut patterns: Vec<&str> = descs
+                .iter()
+                .flatten()
+                .filter_map(|d| d.national_number_pattern)
+                .collect();
+            patterns.extend(md.leading_digits);
+            patterns.extend(md.international_prefix);
+            patterns.extend(md.national_prefix_for_parsing);
+            for f in md.number_format.iter().chain(md.intl_number_format) {
+                patterns.push(f.pattern);
+                patterns.extend(f.leading_digits_pattern);
+            }
+            for p in patterns {
+                by_pattern.entry(p).or_default().extend(&examples);
+            }
+        }
+        let mut out: Vec<_> = by_pattern.into_iter().collect();
+        out.sort_unstable();
+        out
+    }
+
+    #[test]
+    fn digit_dfa_matches_regex() {
+        // For every metadata pattern, the digit DFA (when it builds) must
+        // agree with the regex on fullmatch and prefix match. Candidates:
+        // every string of up to 3 digits; each example number of the
+        // pattern's region, its prefixes, its one-digit substitutions and
+        // one-digit extensions; and random strings of up to 18 digits.
+        let mut rng = 0x9E37_79B9_7F4A_7C15u64;
+        let mut next = move || {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng
+        };
+        let (mut built, mut fallback, mut max_states, mut checked) = (0, 0, 0, 0usize);
+        for (p, examples) in metadata_patterns() {
+            let Some(dfa) = DigitDfa::build(p) else {
+                fallback += 1;
+                continue;
+            };
+            built += 1;
+            max_states = max_states.max(dfa.eoi.len());
+            let plain = Regex::new(p).expect("compiles");
+            let full = Regex::new(&format!("^(?:{p})$")).expect("compiles");
+            let mut cands: Vec<String> = Vec::new();
+            for len in 0..=3u32 {
+                for n in 0..10u32.pow(len) {
+                    cands.push(format!("{n:0w$}", w = len as usize));
+                }
+            }
+            let mut examples = examples;
+            examples.sort_unstable();
+            examples.dedup();
+            for ex in examples {
+                for i in 0..=ex.len() {
+                    cands.push(ex[..i].to_string());
+                    for d in '0'..='9' {
+                        let mut s = ex.to_string();
+                        if i < ex.len() {
+                            s.replace_range(i..=i, d.encode_utf8(&mut [0; 4]));
+                        } else {
+                            s.push(d);
+                        }
+                        cands.push(s);
+                    }
+                }
+            }
+            for _ in 0..300 {
+                let len = (next() % 19) as usize;
+                cands.push(
+                    (0..len)
+                        .map(|_| char::from(b'0' + (next() % 10) as u8))
+                        .collect(),
+                );
+            }
+            for t in &cands {
+                let b = t.as_bytes();
+                assert_eq!(
+                    dfa.fullmatch(b),
+                    Some(full.is_match(t.as_str())),
+                    "fullmatch /{p}/ {t}"
+                );
+                assert_eq!(
+                    dfa.prefix_match(b),
+                    Some(plain.is_match(Input::new(t).anchored(Anchored::Yes))),
+                    "match /{p}/ {t}"
+                );
+                checked += 1;
+            }
+        }
+        println!("digit DFAs: {built} built, {fallback} fall back to the regex, max {max_states} states, {checked} strings checked");
+        assert!(built > 2000, "only {built} digit DFAs built");
+        assert!(
+            fallback * 100 <= built,
+            "{fallback} patterns have no digit DFA"
+        );
     }
 
     #[test]

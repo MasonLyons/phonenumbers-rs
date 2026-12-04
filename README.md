@@ -40,8 +40,9 @@ calls work, and `PhoneNumber` pickles.
   (`COUNTRY_CODE_TO_REGION_CODE`, `UNKNOWN_REGION`, …).
 
 Most of the speedup over python comes from the Rust port itself. The
-`pn-simd` kernels and per-pattern digit lookup tables add to it in validation
-and digit normalisation (see [Performance](#performance)). Phone numbers are
+`pn-simd` kernels add to it in digit normalisation, and validation matches
+numbers with small digit DFAs instead of regexes (see
+[Performance](#performance)). Phone numbers are
 short, so these kernels mostly run their scalar paths; the vector paths only
 kick in on longer input such as free text.
 
@@ -130,10 +131,10 @@ AMD EPYC 7601; upstream `phonenumbers` loaded from `vendor/`):
 
 | benchmark | python | native | speedup |
 | --- | ---: | ---: | ---: |
-| parse + validate + format (single call) | 53.4 µs | 5.7 µs | **9.3×** |
-| `PhoneNumberMatcher` over ~10 KB blob | 2973 µs | 347 µs | **8.6×** |
-| `AsYouTypeFormatter` (10 digits) | 124.1 µs | 12.4 µs | **10.0×** |
-| parse + validate 100 000 numbers | 4284 ms | 398 ms | **10.8×** |
+| parse + validate + format (single call) | 54.2 µs | 4.0 µs | **13.5×** |
+| `PhoneNumberMatcher` over ~10 KB blob | 3066 µs | 283 µs | **10.8×** |
+| `AsYouTypeFormatter` (10 digits) | 121.9 µs | 11.4 µs | **10.7×** |
+| parse + validate 100 000 numbers | 4221 ms | 303 ms | **13.9×** |
 | cold import: time / RSS growth | 31–67 ms / 3.2–7.3 MB | 2.5–3.9 ms / 4.7–6.5 MB | **~10–20× faster / not smaller** |
 
 Cold-import figures are ranges over three runs; python's own import time and
@@ -241,6 +242,52 @@ What changed:
   than three letters). A property test compares each with its regex on
   50 000 random strings, including non-ASCII digits and the non-ASCII
   characters that case-fold to ASCII letters.
+
+Effect of the validation pass (same procedure; ranges are the two rounds):
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `is_valid_number` ×23 | 30–32 µs | 6.3–6.6 µs | **4.8×** |
+| `number_type` ×23 | 27–32 µs | 6.1–6.3 µs | **4.5–5.0×** |
+| `is_valid_number`, 8 threads at once | 9.1–9.2 ms | 1.8–2.2 ms | **4.1–5.1×** |
+| parse + validate + format | 5.0–5.6 µs | 3.2 µs | **1.6–1.7×** |
+| `format_number` international ×23 | 22–25 µs | 17 µs | **1.3–1.4×** |
+| matcher, 10 KB text | 333–345 µs | 269–283 µs | **1.2×** |
+| matcher, 10 KB text, strict grouping | 394–438 µs | 334–338 µs | **1.2–1.3×** |
+| `parse` national ×12 | 27–29 µs | 24 µs | **1.2×** |
+| `parse` international ×12, as-you-type | | | 1.05–1.17× (near noise) |
+
+What changed:
+
+* Each number-type pattern used to be checked with a regex, one desc at a
+  time, after a string-keyed cache lookup that cost about as much as the
+  match. Now each region's type patterns (general, premium rate, toll
+  free, ..., fixed line, mobile) are compiled into one DFA over the digits
+  0–9, so a single walk of the national number gives a bitmask of every
+  type pattern that matches. Only the possible-length checks and python's
+  order of type checks remain per type. The DFA is extracted from
+  regex-automata's own DFA for the patterns, so it is exact, not a filter;
+  each region's is built on first use (under 3 ms, at most 538 states).
+* Other boolean matches on digit strings (`fullmatch`, `re.match(...) is
+  not None`) use a single-pattern digit DFA in the same way.
+* Metadata patterns are `'static`, so their cache is keyed by address
+  instead of by hashing the pattern text. The text hash itself was also
+  slow: it copied each 8-byte chunk with a variable-length `memcpy`.
+* For calling codes shared by several regions (+1, +44, ...), finding the
+  region already runs the full type check against it. `is_valid_number`
+  and `number_type` reuse that result instead of running it again, which
+  made US and GB numbers 4–5× faster on their own.
+* The national significant number is built on the stack instead of in
+  three heap strings.
+
+Tests check the DFAs against the regexes: every metadata pattern on 5.6
+million digit strings (all strings up to 3 digits, example numbers and
+their prefixes, one-digit substitutions and extensions, random strings),
+and every region's type DFA against the per-pattern checks and the old
+type computation on 254 000 numbers. A one-off check against upstream
+python-phonenumbers (not part of the test suite) found `is_valid_number`,
+`number_type` and `region_code_for_number` agreeing on all 184 000 numbers
+built the same way from every region's example numbers.
 
 On this host the run-to-run noise for the validation benchmarks is about
 ±6% (measured by comparing `main` against itself).

@@ -1,9 +1,15 @@
 //! Validation, typing and region helpers — port of the corresponding
 //! `phonenumberutil` functions.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::hash::BuildHasherDefault;
+use std::sync::{Arc, LazyLock, RwLock};
+
 use phonenumbers_rs_metadata::structs::{NumberDesc, RegionMetadata};
 
 use crate::engine;
+use crate::engine::{DigitDfa, FxHasher};
 use crate::matching::{match_national_number, match_number_against_pattern};
 use crate::normalize::normalize_digits_only;
 use crate::number::PhoneNumber;
@@ -23,87 +29,220 @@ pub fn has_valid_country_calling_code(country_calling_code: Option<u32>) -> bool
 
 /// python `national_significant_number`.
 pub fn national_significant_number(numobj: &PhoneNumber) -> String {
-    let mut national_number = String::new();
+    nsn(numobj).to_string()
+}
+
+/// [`national_significant_number`] on the stack: at most 10 leading zeros
+/// plus a `u64` (20 digits).
+pub(crate) struct Nsn {
+    buf: [u8; 30],
+    len: usize,
+}
+
+impl std::ops::Deref for Nsn {
+    type Target = str;
+    fn deref(&self) -> &str {
+        std::str::from_utf8(&self.buf[..self.len]).expect("ASCII digits")
+    }
+}
+
+pub(crate) fn nsn(numobj: &PhoneNumber) -> Nsn {
+    let mut out = Nsn {
+        buf: [b'0'; 30],
+        len: 0,
+    };
     if numobj.italian_leading_zero == Some(true) {
-        let mut num_zeros = numobj.number_of_leading_zeros.unwrap_or(1);
+        let num_zeros = numobj.number_of_leading_zeros.unwrap_or(1);
         if num_zeros > 0 {
-            // Defensive cap, as in python.
-            num_zeros = num_zeros.min(10);
-            national_number.push_str(&"0".repeat(num_zeros as usize));
+            // Defensive cap, as in python. The buffer starts as all '0',
+            // so skipping over these bytes writes the zeros.
+            out.len = num_zeros.min(10) as usize;
         }
     }
-    national_number.push_str(&numobj.national_number.unwrap_or(0).to_string());
-    national_number
+    let mut digits = [0u8; 20];
+    let mut n = numobj.national_number.unwrap_or(0);
+    let mut i = digits.len();
+    loop {
+        i -= 1;
+        digits[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    let tail = &digits[i..];
+    out.buf[out.len..out.len + tail.len()].copy_from_slice(tail);
+    out.len += tail.len();
+    out
 }
 
 /// python `_is_number_matching_desc`.
 pub fn is_number_matching_desc(national_number: &str, number_desc: Option<&NumberDesc>) -> bool {
+    length_matches_desc(national_number, number_desc)
+        && match_national_number(national_number, number_desc, false)
+}
+
+/// The possible-length half of `_is_number_matching_desc`.
+fn length_matches_desc(national_number: &str, number_desc: Option<&NumberDesc>) -> bool {
     let Some(desc) = number_desc else {
         return false;
     };
     let actual_length = national_number.chars().count();
     let possible_lengths = desc.possible_length;
-    if !possible_lengths.is_empty() && !possible_lengths.contains(&(actual_length as u8)) {
-        return false;
-    }
-    match_national_number(national_number, Some(desc), false)
+    possible_lengths.is_empty() || possible_lengths.contains(&(actual_length as u8))
+}
+
+// Slots of the descs `_number_type_helper` checks, as bit positions.
+const GENERAL: usize = 0;
+const PREMIUM_RATE: usize = 1;
+const TOLL_FREE: usize = 2;
+const SHARED_COST: usize = 3;
+const VOIP: usize = 4;
+const PERSONAL_NUMBER: usize = 5;
+const PAGER: usize = 6;
+const UAN: usize = 7;
+const VOICEMAIL: usize = 8;
+const FIXED_LINE: usize = 9;
+const MOBILE: usize = 10;
+
+fn type_descs(md: &RegionMetadata) -> [Option<&'static NumberDesc>; 11] {
+    let mut d = [None; 11];
+    d[GENERAL] = Some(md.general_desc);
+    d[PREMIUM_RATE] = md.premium_rate;
+    d[TOLL_FREE] = md.toll_free;
+    d[SHARED_COST] = md.shared_cost;
+    d[VOIP] = md.voip;
+    d[PERSONAL_NUMBER] = md.personal_number;
+    d[PAGER] = md.pager;
+    d[UAN] = md.uan;
+    d[VOICEMAIL] = md.voicemail;
+    d[FIXED_LINE] = md.fixed_line;
+    d[MOBILE] = md.mobile;
+    d
 }
 
 /// python `_number_type_helper`.
 pub fn number_type_helper(national_number: &str, metadata: &RegionMetadata) -> PhoneNumberType {
-    if !is_number_matching_desc(national_number, Some(metadata.general_desc)) {
+    let descs = type_descs(metadata);
+    number_type_by(metadata, |slot| {
+        is_number_matching_desc(national_number, descs[slot])
+    })
+}
+
+/// [`number_type_helper`] for built-in metadata: one walk of the region's
+/// combined type DFA (see [`type_mask`]) answers every pattern check, and
+/// only the possible-length checks remain per desc.
+fn number_type_static(national_number: &str, metadata: &'static RegionMetadata) -> PhoneNumberType {
+    let Some(mask) = type_mask(national_number, metadata) else {
+        return number_type_helper(national_number, metadata);
+    };
+    let descs = type_descs(metadata);
+    number_type_by(metadata, |slot| {
+        mask & (1 << slot) != 0 && length_matches_desc(national_number, descs[slot])
+    })
+}
+
+/// python `_number_type_helper`'s decision procedure, with `matches(slot)`
+/// answering `_is_number_matching_desc` for the desc in that slot.
+fn number_type_by(metadata: &RegionMetadata, matches: impl Fn(usize) -> bool) -> PhoneNumberType {
+    if !matches(GENERAL) {
         return PhoneNumberType::Unknown;
     }
-    if is_number_matching_desc(national_number, metadata.premium_rate) {
-        return PhoneNumberType::PremiumRate;
+    for (slot, num_type) in [
+        (PREMIUM_RATE, PhoneNumberType::PremiumRate),
+        (TOLL_FREE, PhoneNumberType::TollFree),
+        (SHARED_COST, PhoneNumberType::SharedCost),
+        (VOIP, PhoneNumberType::Voip),
+        (PERSONAL_NUMBER, PhoneNumberType::PersonalNumber),
+        (PAGER, PhoneNumberType::Pager),
+        (UAN, PhoneNumberType::Uan),
+        (VOICEMAIL, PhoneNumberType::Voicemail),
+    ] {
+        if matches(slot) {
+            return num_type;
+        }
     }
-    if is_number_matching_desc(national_number, metadata.toll_free) {
-        return PhoneNumberType::TollFree;
-    }
-    if is_number_matching_desc(national_number, metadata.shared_cost) {
-        return PhoneNumberType::SharedCost;
-    }
-    if is_number_matching_desc(national_number, metadata.voip) {
-        return PhoneNumberType::Voip;
-    }
-    if is_number_matching_desc(national_number, metadata.personal_number) {
-        return PhoneNumberType::PersonalNumber;
-    }
-    if is_number_matching_desc(national_number, metadata.pager) {
-        return PhoneNumberType::Pager;
-    }
-    if is_number_matching_desc(national_number, metadata.uan) {
-        return PhoneNumberType::Uan;
-    }
-    if is_number_matching_desc(national_number, metadata.voicemail) {
-        return PhoneNumberType::Voicemail;
-    }
-
-    if is_number_matching_desc(national_number, metadata.fixed_line) {
-        if metadata.same_mobile_and_fixed_line_pattern()
-            || is_number_matching_desc(national_number, metadata.mobile)
-        {
+    if matches(FIXED_LINE) {
+        if metadata.same_mobile_and_fixed_line_pattern() || matches(MOBILE) {
             return PhoneNumberType::FixedLineOrMobile;
         }
         return PhoneNumberType::FixedLine;
     }
-    if !metadata.same_mobile_and_fixed_line_pattern()
-        && is_number_matching_desc(national_number, metadata.mobile)
-    {
+    if !metadata.same_mobile_and_fixed_line_pattern() && matches(MOBILE) {
         return PhoneNumberType::Mobile;
     }
     PhoneNumberType::Unknown
 }
 
+/// Per-region combined DFAs over the type patterns, keyed by the address of
+/// the region's `'static` metadata; `None` caches regions with no DFA.
+type TypeDfas = HashMap<usize, Option<Arc<DigitDfa>>, BuildHasherDefault<FxHasher>>;
+static SHARED_TYPE_DFAS: LazyLock<RwLock<TypeDfas>> = LazyLock::new(Default::default);
+thread_local! {
+    static TYPE_DFAS: RefCell<TypeDfas> = RefCell::default();
+}
+
+/// Bitmask over the type slots (bit `GENERAL`, `PREMIUM_RATE`, ...) of the
+/// region's type patterns that fullmatch `national_number`, from a single
+/// DFA walk. `None` when the number is not all ASCII digits or the region
+/// has no combined DFA; callers then match the patterns one by one.
+fn type_mask(national_number: &str, metadata: &'static RegionMetadata) -> Option<u16> {
+    let key = std::ptr::from_ref(metadata) as usize;
+    TYPE_DFAS.with(|local| {
+        if let Some(slot) = local.borrow().get(&key) {
+            return slot.as_deref()?.fullmatches(national_number.as_bytes());
+        }
+        let slot = shared_type_dfa(key, metadata);
+        let mask = slot
+            .as_deref()
+            .and_then(|dfa| dfa.fullmatches(national_number.as_bytes()));
+        local.borrow_mut().insert(key, slot);
+        mask
+    })
+}
+
+fn shared_type_dfa(key: usize, metadata: &RegionMetadata) -> Option<Arc<DigitDfa>> {
+    if let Some(slot) = SHARED_TYPE_DFAS.read().expect("type DFA lock").get(&key) {
+        return slot.clone();
+    }
+    SHARED_TYPE_DFAS
+        .write()
+        .expect("type DFA lock")
+        .entry(key)
+        .or_insert_with(|| build_type_dfa(metadata).map(Arc::new))
+        .clone()
+}
+
+fn build_type_dfa(metadata: &RegionMetadata) -> Option<DigitDfa> {
+    let (mut patterns, mut bits) = (Vec::new(), Vec::new());
+    for (slot, desc) in type_descs(metadata).iter().enumerate() {
+        // `_match_national_number` treats a missing or empty pattern as no
+        // match: leave its bit clear.
+        if let Some(p) = desc.and_then(|d| d.national_number_pattern) {
+            if !p.is_empty() {
+                patterns.push(p);
+                bits.push(1u16 << slot);
+            }
+        }
+    }
+    let mut dfa = DigitDfa::build_many(&patterns)?;
+    dfa.remap_masks(&bits);
+    Some(dfa)
+}
+
 /// python `number_type`.
 pub fn number_type(numobj: &PhoneNumber) -> PhoneNumberType {
-    let region_code = region_code_for_number(numobj);
+    let found = region_and_known_type(numobj);
+    if let Some((_, Some(known))) = found {
+        return known;
+    }
+    let region_code = found.map(|(region, _)| region);
     let metadata = metadata_for_region_or_calling_code_opt(numobj.country_code, region_code);
     let Some(metadata) = metadata else {
         return PhoneNumberType::Unknown;
     };
-    let national_number = national_significant_number(numobj);
-    number_type_helper(&national_number, metadata)
+    let national_number = nsn(numobj);
+    number_type_static(&national_number, metadata)
 }
 
 fn metadata_for_region_or_calling_code_opt(
@@ -118,8 +257,10 @@ fn metadata_for_region_or_calling_code_opt(
 
 /// python `is_valid_number`.
 pub fn is_valid_number(numobj: &PhoneNumber) -> bool {
-    let region_code = region_code_for_number(numobj);
-    is_valid_number_for_region(numobj, region_code)
+    match region_and_known_type(numobj) {
+        Some((_, Some(known))) => known != PhoneNumberType::Unknown,
+        found => is_valid_number_for_region(numobj, found.map(|(region, _)| region)),
+    }
 }
 
 /// python `is_valid_number_for_region`.
@@ -131,50 +272,73 @@ pub fn is_valid_number_for_region(numobj: &PhoneNumber, region_code: Option<&str
     let Some(region_code) = region_code else {
         return false;
     };
-    let metadata = metadata_for_region_or_calling_code(country_code, &region_code.to_uppercase());
+    let metadata = metadata_for_region_or_calling_code(country_code, &uppercase(region_code));
     let Some(metadata) = metadata else {
         return false;
     };
+    // python compares with `country_code_for_valid_region(region_code)`,
+    // which for a region other than "001" looks up this same metadata.
     if region_code != crate::region_meta::REGION_CODE_FOR_NON_GEO_ENTITY
-        && country_code != country_code_for_valid_region(region_code)
+        && country_code != metadata.country_code
     {
         return false;
     }
-    let nsn = national_significant_number(numobj);
-    number_type_helper(&nsn, metadata) != PhoneNumberType::Unknown
+    let national_number = nsn(numobj);
+    number_type_static(&national_number, metadata) != PhoneNumberType::Unknown
 }
 
 /// python `region_code_for_number`.
 pub fn region_code_for_number(numobj: &PhoneNumber) -> Option<&'static str> {
+    region_and_known_type(numobj).map(|(region, _)| region)
+}
+
+/// [`region_code_for_number`], plus the number's type in that region when
+/// finding the region already computed it. That happens for calling codes
+/// shared by several regions (+1, +44, ...), where a region without leading
+/// digits is chosen by running [`number_type_helper`] against its metadata.
+/// Those are the same metadata and national number that `is_valid_number`
+/// and `number_type` would check next, so they reuse the result instead of
+/// computing it twice.
+fn region_and_known_type(numobj: &PhoneNumber) -> Option<(&'static str, Option<PhoneNumberType>)> {
     let country_code = numobj.country_code?;
     let regions = region_codes_for_country_code(country_code);
     if regions.is_empty() {
         return None;
     }
     if regions.len() == 1 {
-        return Some(regions[0].region);
+        return Some((regions[0].region, None));
     }
-    region_code_for_number_from_list(numobj, regions)
+    region_code_for_number_from_list(numobj, country_code, regions)
 }
 
-/// python `_region_code_for_number_from_list`.
+/// python `_region_code_for_number_from_list`; see [`region_and_known_type`].
 fn region_code_for_number_from_list(
     numobj: &PhoneNumber,
+    country_code: u32,
     regions: &[phonenumbers_rs_metadata::structs::CountryCodeEntry],
-) -> Option<&'static str> {
-    let national_number = national_significant_number(numobj);
+) -> Option<(&'static str, Option<PhoneNumberType>)> {
+    let national_number = nsn(numobj);
     for entry in regions {
         let region_code = entry.region;
-        let metadata = metadata_for_region(&region_code.to_uppercase());
+        // Generated region codes are already uppercase (tested below).
+        let metadata = metadata_for_region(region_code);
         let Some(metadata) = metadata else {
             continue;
         };
         if let Some(leading_digits) = metadata.leading_digits {
-            if engine::is_match_here(leading_digits, &national_number, false) {
-                return Some(region_code);
+            if engine::is_match_here_static(leading_digits, &national_number) {
+                return Some((region_code, None));
             }
-        } else if number_type_helper(&national_number, metadata) != PhoneNumberType::Unknown {
-            return Some(region_code);
+        } else {
+            let num_type = number_type_static(&national_number, metadata);
+            if num_type != PhoneNumberType::Unknown {
+                // Reusable only if `is_valid_number_for_region` would accept
+                // this region for the number's calling code; it always does
+                // for a region listed under that code, but check rather than
+                // assume.
+                let reusable = metadata.country_code == country_code;
+                return Some((region_code, reusable.then_some(num_type)));
+            }
         }
     }
     None
@@ -190,9 +354,18 @@ pub fn country_code_for_region(region_code: &str) -> u32 {
 
 /// python `country_code_for_valid_region`.
 pub fn country_code_for_valid_region(region_code: &str) -> u32 {
-    match metadata_for_region(&region_code.to_uppercase()) {
+    match metadata_for_region(&uppercase(region_code)) {
         Some(metadata) => metadata.country_code,
         None => 0,
+    }
+}
+
+/// `region_code.upper()`, without allocating when it already is uppercase.
+fn uppercase(region_code: &str) -> std::borrow::Cow<'_, str> {
+    if region_code.chars().any(char::is_lowercase) {
+        region_code.to_uppercase().into()
+    } else {
+        region_code.into()
     }
 }
 
@@ -242,7 +415,7 @@ pub fn is_possible_number_for_type_with_reason(
     numobj: &PhoneNumber,
     num_type: PhoneNumberType,
 ) -> ValidationResult {
-    let national_number = national_significant_number(numobj);
+    let national_number = nsn(numobj);
     let country_code = numobj.country_code;
     if !has_valid_country_calling_code(country_code) {
         return ValidationResult::InvalidCountryCode;
@@ -293,7 +466,7 @@ pub fn can_be_internationally_dialled(numobj: &PhoneNumber) -> bool {
         // internationally diallable.
         return true;
     };
-    let nsn = national_significant_number(numobj);
+    let nsn = nsn(numobj);
     !is_number_matching_desc(&nsn, metadata.no_international_dialling)
 }
 
@@ -428,6 +601,117 @@ mod tests {
             is_possible_number_with_reason(&n),
             ValidationResult::IsPossible
         );
+    }
+
+    #[test]
+    fn type_dfa_matches_per_pattern_checks() {
+        // For every region (and non-geographic entity), the combined type
+        // DFA's mask must equal the per-desc pattern checks, and the type
+        // computed from it must equal `number_type_helper`. Candidates: each
+        // example number of the region with its prefixes, one-digit
+        // substitutions and one-digit extensions, plus random digit strings
+        // of up to 17 digits.
+        let mut rng = 0x2545_F491_4F6C_DD1Du64;
+        let mut next = move || {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng
+        };
+        let mut regions: Vec<&'static RegionMetadata> =
+            phonenumbers_rs_metadata::regions().to_vec();
+        regions.extend(
+            non_geo_calling_codes()
+                .into_iter()
+                .filter_map(crate::region_meta::metadata_for_nongeo_region),
+        );
+        let (mut built, mut checked, mut typed) = (0usize, 0usize, 0usize);
+        for md in regions {
+            if build_type_dfa(md).is_none() {
+                continue;
+            }
+            built += 1;
+            let descs = type_descs(md);
+            let mut cands: Vec<String> = Vec::new();
+            for ex in descs.iter().flatten().filter_map(|d| d.example_number) {
+                for i in 0..=ex.len() {
+                    cands.push(ex[..i].to_string());
+                    for d in '0'..='9' {
+                        let mut s = ex.to_string();
+                        if i < ex.len() {
+                            s.replace_range(i..=i, d.encode_utf8(&mut [0; 4]));
+                        } else {
+                            s.push(d);
+                        }
+                        cands.push(s);
+                    }
+                }
+            }
+            for _ in 0..500 {
+                let len = 1 + (next() % 17) as usize;
+                cands.push(
+                    (0..len)
+                        .map(|_| char::from(b'0' + (next() % 10) as u8))
+                        .collect(),
+                );
+            }
+            for nsn in &cands {
+                let mask = type_mask(nsn, md).expect("digits, DFA built");
+                for (slot, desc) in descs.iter().enumerate() {
+                    assert_eq!(
+                        mask & (1 << slot) != 0,
+                        desc.is_some() && match_national_number(nsn, *desc, false),
+                        "{} slot {slot} {nsn}",
+                        md.id
+                    );
+                }
+                let t = number_type_static(nsn, md);
+                assert_eq!(t, number_type_helper(nsn, md), "{} {nsn}", md.id);
+                typed += usize::from(t != PhoneNumberType::Unknown);
+                checked += 1;
+            }
+        }
+        assert!(built >= 240, "only {built} regions have a type DFA");
+        assert!(typed > 10_000, "only {typed} candidates had a type");
+        println!("type DFAs: {built} regions, {checked} numbers checked, {typed} with a type");
+    }
+
+    #[test]
+    fn nsn_matches_string_construction() {
+        for value in [
+            None,
+            Some(0u64),
+            Some(7),
+            Some(1_234_567_890),
+            Some(u64::MAX),
+        ] {
+            for zeros in [None, Some(0u32), Some(1), Some(3), Some(10), Some(12)] {
+                for italian in [None, Some(false), Some(true)] {
+                    let n = PhoneNumber {
+                        national_number: value,
+                        number_of_leading_zeros: zeros,
+                        italian_leading_zero: italian,
+                        ..PhoneNumber::default()
+                    };
+                    let mut want = String::new();
+                    if italian == Some(true) {
+                        want.push_str(&"0".repeat(zeros.unwrap_or(1).min(10) as usize));
+                    }
+                    want.push_str(&value.unwrap_or(0).to_string());
+                    assert_eq!(&*nsn(&n), want);
+                    assert_eq!(national_significant_number(&n), want);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn country_code_regions_are_uppercase() {
+        for cc in 1..1000 {
+            for entry in region_codes_for_country_code(cc) {
+                assert_eq!(entry.region, entry.region.to_uppercase(), "+{cc}");
+            }
+        }
     }
 
     #[test]
