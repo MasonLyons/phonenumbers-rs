@@ -38,7 +38,12 @@ pub fn match_national_number(
             }
         }
     }
-    match_number_against_pattern(number, pattern, allow_prefix_match)
+    // Metadata patterns are `'static`: use the address-keyed cache.
+    if allow_prefix_match {
+        engine::is_match_here_static(pattern, number)
+    } else {
+        engine::fullmatch_static(pattern, number)
+    }
 }
 
 /// `false` only when `lut` proves the desc's pattern cannot full-match
