@@ -12,8 +12,15 @@ SUPPORTED_REGIONS: frozenset[str]
 __all__: list[str]
 
 class NumberParseException(Exception):
+    INVALID_COUNTRY_CODE: int
+    NOT_A_NUMBER: int
+    TOO_SHORT_AFTER_IDD: int
+    TOO_SHORT_NSN: int
+    TOO_LONG: int
     error_type: int
-    message: str
+    def __init__(self, error_type: int, msg: str) -> None: ...
+    @property
+    def message(self) -> str: ...
 
 class PhoneNumber:
     country_code: Optional[int]
@@ -195,6 +202,6 @@ class carrier:
 
 class timezone:
     @staticmethod
-    def time_zones_for_number(numobj: PhoneNumber) -> list[str]: ...
+    def time_zones_for_number(numobj: PhoneNumber) -> tuple[str, ...]: ...
     @staticmethod
-    def time_zones_for_geographical_number(numobj: PhoneNumber) -> list[str]: ...
+    def time_zones_for_geographical_number(numobj: PhoneNumber) -> tuple[str, ...]: ...

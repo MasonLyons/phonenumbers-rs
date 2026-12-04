@@ -21,6 +21,7 @@ from types import ModuleType
 from typing import Iterable, Optional, Sequence
 
 import phonenumbers_rs
+from phonenumbers_rs import _errors
 
 _PHONENUMBERS = "phonenumbers"
 _RS = "phonenumbers_rs"
@@ -124,7 +125,18 @@ def apply_patch(force: bool = False) -> None:
         return
 
     # Already-imported module: replace attributes in place.
-    _copy_attributes(existing, phonenumbers_rs, _public_names(phonenumbers_rs))
+    upstream_exc = getattr(existing, "NumberParseException", None)
+    if isinstance(upstream_exc, type) and issubclass(upstream_exc, BaseException):
+        _errors.use_upstream_base(upstream_exc)
+    names = _public_names(phonenumbers_rs)
+    _copy_attributes(existing, phonenumbers_rs, names)
+    # Upstream's implementation modules keep their own references (code may
+    # call phonenumbers.phonenumberutil.parse): replace the names they
+    # already define, and nothing else.
+    for sub in _ROOT_ALIASES:
+        mod = sys.modules.get(f"{_PHONENUMBERS}.{sub}")
+        if mod is not None:
+            _copy_attributes(mod, phonenumbers_rs, [n for n in names if hasattr(mod, n)])
     for sub in _SUBMODULES:
         mod = importlib.import_module(f"{_RS}.{sub}")
         sys.modules[f"{_PHONENUMBERS}.{sub}"] = mod
