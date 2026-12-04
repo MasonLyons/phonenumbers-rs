@@ -913,6 +913,12 @@ fn find_numbers(
 // geocoder / carrier / timezone submodules
 // ---------------------------------------------------------------------------
 
+/// python raises a plain `Exception` when a number's E.164 form has no `+`
+/// (see `geodata::NotE164`).
+fn geo_result<T>(r: Result<T, phonenumbers_rs::geodata::NotE164>) -> PyResult<T> {
+    r.map_err(|e| pyo3::exceptions::PyException::new_err(e.to_string()))
+}
+
 #[pymodule]
 fn geocoder(m: &Bound<'_, PyModule>) -> PyResult<()> {
     #[pyfunction]
@@ -922,8 +928,13 @@ fn geocoder(m: &Bound<'_, PyModule>) -> PyResult<()> {
         lang: &str,
         script: Option<&str>,
         region: Option<&str>,
-    ) -> String {
-        phonenumbers_rs::geodata::description_for_number(&numobj.inner, lang, script, region)
+    ) -> PyResult<String> {
+        geo_result(phonenumbers_rs::geodata::try_description_for_number(
+            &numobj.inner,
+            lang,
+            script,
+            region,
+        ))
     }
 
     #[pyfunction]
@@ -933,8 +944,13 @@ fn geocoder(m: &Bound<'_, PyModule>) -> PyResult<()> {
         lang: &str,
         script: Option<&str>,
         region: Option<&str>,
-    ) -> String {
-        phonenumbers_rs::geodata::description_for_valid_number(&numobj.inner, lang, script, region)
+    ) -> PyResult<String> {
+        geo_result(phonenumbers_rs::geodata::try_description_for_valid_number(
+            &numobj.inner,
+            lang,
+            script,
+            region,
+        ))
     }
 
     #[pyfunction]
@@ -963,8 +979,13 @@ fn carrier(m: &Bound<'_, PyModule>) -> PyResult<()> {
         lang: &str,
         script: Option<&str>,
         region: Option<&str>,
-    ) -> String {
-        phonenumbers_rs::geodata::carrier_name_for_number(&numobj.inner, lang, script, region)
+    ) -> PyResult<String> {
+        geo_result(phonenumbers_rs::geodata::try_carrier_name_for_number(
+            &numobj.inner,
+            lang,
+            script,
+            region,
+        ))
     }
 
     #[pyfunction]
@@ -974,11 +995,33 @@ fn carrier(m: &Bound<'_, PyModule>) -> PyResult<()> {
         lang: &str,
         script: Option<&str>,
         region: Option<&str>,
-    ) -> String {
-        phonenumbers_rs::geodata::carrier_safe_display_name(&numobj.inner, lang, script, region)
+    ) -> PyResult<String> {
+        geo_result(phonenumbers_rs::geodata::try_carrier_safe_display_name(
+            &numobj.inner,
+            lang,
+            script,
+            region,
+        ))
+    }
+
+    #[pyfunction]
+    #[pyo3(signature = (numobj, lang, script=None, region=None))]
+    fn name_for_valid_number(
+        numobj: PyRef<'_, PyPhoneNumber>,
+        lang: &str,
+        script: Option<&str>,
+        region: Option<&str>,
+    ) -> PyResult<String> {
+        geo_result(phonenumbers_rs::geodata::try_carrier_name_for_valid_number(
+            &numobj.inner,
+            lang,
+            script,
+            region,
+        ))
     }
 
     m.add_function(wrap_pyfunction!(name_for_number, m)?)?;
+    m.add_function(wrap_pyfunction!(name_for_valid_number, m)?)?;
     m.add_function(wrap_pyfunction!(safe_display_name, m)?)?;
     Ok(())
 }
@@ -987,7 +1030,9 @@ fn carrier(m: &Bound<'_, PyModule>) -> PyResult<()> {
 fn timezone(m: &Bound<'_, PyModule>) -> PyResult<()> {
     #[pyfunction]
     fn time_zones_for_number(py: Python, numobj: PyRef<'_, PyPhoneNumber>) -> PyResult<PyObject> {
-        let zones = phonenumbers_rs::geodata::time_zones_for_number(&numobj.inner);
+        let zones = geo_result(phonenumbers_rs::geodata::try_time_zones_for_number(
+            &numobj.inner,
+        ))?;
         // python returns a tuple.
         Ok(PyTuple::new(py, zones)?.into_any().unbind())
     }
@@ -997,7 +1042,9 @@ fn timezone(m: &Bound<'_, PyModule>) -> PyResult<()> {
         py: Python,
         numobj: PyRef<'_, PyPhoneNumber>,
     ) -> PyResult<PyObject> {
-        let zones = phonenumbers_rs::geodata::time_zones_for_geographical_number(&numobj.inner);
+        let zones = geo_result(
+            phonenumbers_rs::geodata::try_time_zones_for_geographical_number(&numobj.inner),
+        )?;
         Ok(PyTuple::new(py, zones)?.into_any().unbind())
     }
 

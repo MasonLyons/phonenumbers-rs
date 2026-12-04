@@ -16,6 +16,7 @@ the tooling here exists to check that.
 | `xtask` | Metadata compiler: turns the vendored libphonenumber XML and prefix data into Rust source |
 | `tools/` | Upstream sync script, parity checker, data generators, benchmark comparison |
 | `tests/` | Recorded vectors (`vectors/`) and the differential fuzz suite (`python_difftest/`) |
+| `fuzz/` | cargo-fuzz targets (a separate crate, built with nightly) |
 | `benchmarks/` | Python benchmark against python-phonenumbers |
 | `vendor/` | Pinned upstream inputs: libphonenumber XML and geocoding/carrier/timezone data, python-phonenumbers sources, and the transifex-derived geo supplement |
 
@@ -56,6 +57,33 @@ runs the Python suite against every built wheel.
   PHONES_FUZZ_EXAMPLES=5000 pytest tests/python_difftest
   ```
 
+* **Coverage-guided fuzzing** (`fuzz/`, with
+  [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz)). The targets feed
+  arbitrary input to the Rust engine and fail on any panic, overflow or
+  sanitizer error, and on broken invariants:
+
+  | target | what it checks |
+  | --- | --- |
+  | `parse` | `parse` with any region, then every function on the result; a valid number's E.164 form parses back to it |
+  | `phone_number` | every function taking a `PhoneNumber`, on numbers with arbitrary fields, as Python code can build them |
+  | `matcher` | `find_numbers` at every leniency; each match is the text at its reported position, and matches don't overlap |
+  | `as_you_type` | `AsYouTypeFormatter` on any key sequence, with remembered positions and clears |
+  | `number_match` | `is_number_match` on two strings gives the same result both ways round |
+
+  CI runs each target for 60 seconds on every pull request, and the weekly
+  `Fuzz` workflow for 20 minutes, keeping its corpus between runs. To run
+  one locally (nightly Rust needed):
+
+  ```sh
+  rustup toolchain install nightly --profile minimal
+  cargo install cargo-fuzz
+  cd fuzz
+  cargo +nightly fuzz run parse -- -max_total_time=600 -max_len=512
+  ```
+
+  A crash is saved under `fuzz/artifacts/<target>/`; replay it with
+  `cargo +nightly fuzz run <target> <file>`. Add a regression test for the
+  input before fixing it.
 * **Lints:** `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`
   and `cargo doc`.
 

@@ -95,6 +95,36 @@ jobs:
       # unpublished siblings resolved from a local overlay registry.
       - run: cargo package -p phonenumbers-rs-simd -p phonenumbers-rs-metadata -p phonenumbers-rs
 
+  fuzz:
+    name: Fuzz smoke (cargo-fuzz)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install nightly and cargo-fuzz
+        run: |
+          rustup toolchain install nightly --profile minimal
+          cargo install cargo-fuzz --locked
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+      - run: cargo fmt --manifest-path fuzz/Cargo.toml --check
+      # A short run of every target, to catch regressions on the paths they
+      # already reach. The weekly fuzz workflow runs them for longer.
+      - name: Run each target for 60 s
+        working-directory: fuzz
+        run: |
+          for t in $(cargo +nightly fuzz list); do
+            cargo +nightly fuzz run "$t" -- -max_total_time=60 -max_len=512 -rss_limit_mb=2048 -timeout=10
+          done
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts/
+
   python:
     name: pytest (py${{ matrix.python }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}

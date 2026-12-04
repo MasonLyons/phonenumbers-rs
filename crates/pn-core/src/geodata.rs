@@ -102,6 +102,30 @@ fn find_lang<'t>(
     None
 }
 
+/// The number's E.164 form does not start with `+`, so it cannot be looked
+/// up by prefix. python raises `Exception("Expect E164 number to start with
+/// +")` here. It happens for numbers that are not valid (an unknown calling
+/// code, or a national number of 0 with a `raw_input`), which the
+/// `*_valid_number` functions and `time_zones_for_geographical_number`
+/// assume they are not given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NotE164;
+
+impl std::fmt::Display for NotE164 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Expect E164 number to start with +")
+    }
+}
+
+impl std::error::Error for NotE164 {}
+
+/// The digits after the `+` of the number's E.164 form, as digit values.
+fn e164_lookup_digits(numobj: &PhoneNumber) -> Result<Vec<u8>, NotE164> {
+    let e164 = format_number(numobj, PhoneNumberFormat::E164);
+    let rest = e164.strip_prefix('+').ok_or(NotE164)?;
+    Ok(lookup_digits(rest))
+}
+
 /// python `prefix._prefix_description_for_number`.
 fn prefix_description_for_number(
     table: &LangGeoIndex,
@@ -109,23 +133,17 @@ fn prefix_description_for_number(
     lang: &str,
     script: Option<&str>,
     region: Option<&str>,
-) -> String {
-    let e164 = format_number(numobj, PhoneNumberFormat::E164);
-    let digits: Vec<u8> = e164
-        .strip_prefix('+')
-        .unwrap_or(&e164)
-        .bytes()
-        .map(|b| b - b'0')
-        .collect();
+) -> Result<String, NotE164> {
+    let digits = e164_lookup_digits(numobj)?;
     for prefix_len in (1..=LONGEST_PREFIX).rev() {
         if let Some(range) = table.prefix_range(&digits, prefix_len) {
             if let Some(name) = find_lang(table, range, lang, script, region) {
-                return name.to_string();
+                return Ok(name.to_string());
             }
             // Language not available for this prefix; try a shorter prefix.
         }
     }
-    String::new()
+    Ok(String::new())
 }
 
 /// python `geocoder._region_display_name`.
@@ -161,13 +179,24 @@ pub fn country_name_for_number(
     }
 }
 
-/// python `geocoder.description_for_valid_number`.
+/// python `geocoder.description_for_valid_number`. Returns an empty string
+/// where python raises; see [`try_description_for_valid_number`].
 pub fn description_for_valid_number(
     numobj: &PhoneNumber,
     lang: &str,
     script: Option<&str>,
     region: Option<&str>,
 ) -> String {
+    try_description_for_valid_number(numobj, lang, script, region).unwrap_or_default()
+}
+
+/// [`description_for_valid_number`], with an error where python raises.
+pub fn try_description_for_valid_number(
+    numobj: &PhoneNumber,
+    lang: &str,
+    script: Option<&str>,
+    region: Option<&str>,
+) -> Result<String, NotE164> {
     let number_region = region_code_for_number(numobj);
     if region.is_none() || region == number_region {
         let cc = numobj.country_code.unwrap_or(0);
@@ -180,20 +209,20 @@ pub fn description_for_valid_number(
             let copied = parse(stripped, Some(&region_for_parse), false)
                 .ok()
                 .unwrap_or_else(|| numobj.clone());
-            let area = prefix_description_for_number(&GEOCODING, &copied, lang, script, region);
+            let area = prefix_description_for_number(&GEOCODING, &copied, lang, script, region)?;
             if !area.is_empty() {
-                return area;
+                return Ok(area);
             }
         } else {
-            let area = prefix_description_for_number(&GEOCODING, numobj, lang, script, region);
+            let area = prefix_description_for_number(&GEOCODING, numobj, lang, script, region)?;
             if !area.is_empty() {
-                return area;
+                return Ok(area);
             }
         }
         // Fall back to the description of the number's region.
-        country_name_for_number(numobj, lang, script, region)
+        Ok(country_name_for_number(numobj, lang, script, region))
     } else {
-        region_display_name(number_region, lang)
+        Ok(region_display_name(number_region, lang))
     }
 }
 
@@ -204,14 +233,24 @@ pub fn description_for_number(
     script: Option<&str>,
     region: Option<&str>,
 ) -> String {
+    try_description_for_number(numobj, lang, script, region).unwrap_or_default()
+}
+
+/// [`description_for_number`], with an error where python raises.
+pub fn try_description_for_number(
+    numobj: &PhoneNumber,
+    lang: &str,
+    script: Option<&str>,
+    region: Option<&str>,
+) -> Result<String, NotE164> {
     let ntype = number_type(numobj);
     if ntype == PhoneNumberType::Unknown {
-        return String::new();
+        return Ok(String::new());
     }
     if !is_number_type_geographical(ntype, numobj.country_code.unwrap_or(0)) {
-        return country_name_for_number(numobj, lang, script, region);
+        return Ok(country_name_for_number(numobj, lang, script, region));
     }
-    description_for_valid_number(numobj, lang, script, region)
+    try_description_for_valid_number(numobj, lang, script, region)
 }
 
 /// python `carrier.name_for_valid_number`.
@@ -221,6 +260,16 @@ pub fn carrier_name_for_valid_number(
     script: Option<&str>,
     region: Option<&str>,
 ) -> String {
+    try_carrier_name_for_valid_number(numobj, lang, script, region).unwrap_or_default()
+}
+
+/// [`carrier_name_for_valid_number`], with an error where python raises.
+pub fn try_carrier_name_for_valid_number(
+    numobj: &PhoneNumber,
+    lang: &str,
+    script: Option<&str>,
+    region: Option<&str>,
+) -> Result<String, NotE164> {
     prefix_description_for_number(&CARRIER, numobj, lang, script, region)
 }
 
@@ -238,10 +287,20 @@ pub fn carrier_name_for_number(
     script: Option<&str>,
     region: Option<&str>,
 ) -> String {
+    try_carrier_name_for_number(numobj, lang, script, region).unwrap_or_default()
+}
+
+/// [`carrier_name_for_number`], with an error where python raises.
+pub fn try_carrier_name_for_number(
+    numobj: &PhoneNumber,
+    lang: &str,
+    script: Option<&str>,
+    region: Option<&str>,
+) -> Result<String, NotE164> {
     if is_mobile_for_carrier(number_type(numobj)) {
-        carrier_name_for_valid_number(numobj, lang, script, region)
+        try_carrier_name_for_valid_number(numobj, lang, script, region)
     } else {
-        String::new()
+        Ok(String::new())
     }
 }
 
@@ -252,14 +311,38 @@ pub fn carrier_safe_display_name(
     script: Option<&str>,
     region: Option<&str>,
 ) -> String {
-    if is_mobile_number_portable_region(region_code_for_number(numobj)) {
-        return String::new();
-    }
-    carrier_name_for_number(numobj, lang, script, region)
+    try_carrier_safe_display_name(numobj, lang, script, region).unwrap_or_default()
 }
 
-fn timezone_lookup(digits: &str) -> Option<Vec<&'static str>> {
-    let bytes: Vec<u8> = digits.bytes().map(|b| b - b'0').collect();
+/// [`carrier_safe_display_name`], with an error where python raises.
+pub fn try_carrier_safe_display_name(
+    numobj: &PhoneNumber,
+    lang: &str,
+    script: Option<&str>,
+    region: Option<&str>,
+) -> Result<String, NotE164> {
+    if is_mobile_number_portable_region(region_code_for_number(numobj)) {
+        return Ok(String::new());
+    }
+    try_carrier_name_for_number(numobj, lang, script, region)
+}
+
+/// Digit values of the leading ASCII digits of `s`, for prefix lookups.
+///
+/// `format_number` returns `raw_input` unchanged for numbers whose national
+/// number is 0, so the "E.164" string can hold any text. python compares
+/// string prefixes against digit-only keys, so a prefix that runs past the
+/// first non-digit never matches: looking up only the leading digits gives
+/// the same result.
+fn lookup_digits(s: &str) -> Vec<u8> {
+    s.bytes()
+        .take_while(u8::is_ascii_digit)
+        .map(|b| b - b'0')
+        .collect()
+}
+
+/// `digits` are digit values (0–9), as from [`lookup_digits`].
+fn timezone_lookup(bytes: &[u8]) -> Option<Vec<&'static str>> {
     for len in (1..=LONGEST_PREFIX.min(bytes.len())).rev() {
         if let Some(ids) = TIMEZONES.lookup(&bytes[..len]) {
             return Some(
@@ -274,34 +357,76 @@ fn timezone_lookup(digits: &str) -> Option<Vec<&'static str>> {
 
 /// python `timezone.time_zones_for_geographical_number`.
 pub fn time_zones_for_geographical_number(numobj: &PhoneNumber) -> Vec<&'static str> {
-    let e164 = format_number(numobj, PhoneNumberFormat::E164);
-    match e164.strip_prefix('+') {
-        Some(digits) => timezone_lookup(digits).unwrap_or_else(|| vec![UNKNOWN_TIMEZONE]),
-        None => vec![UNKNOWN_TIMEZONE],
-    }
+    try_time_zones_for_geographical_number(numobj).unwrap_or_else(|_| vec![UNKNOWN_TIMEZONE])
+}
+
+/// [`time_zones_for_geographical_number`], with an error where python
+/// raises.
+pub fn try_time_zones_for_geographical_number(
+    numobj: &PhoneNumber,
+) -> Result<Vec<&'static str>, NotE164> {
+    let digits = e164_lookup_digits(numobj)?;
+    Ok(timezone_lookup(&digits).unwrap_or_else(|| vec![UNKNOWN_TIMEZONE]))
 }
 
 fn country_level_time_zones(numobj: &PhoneNumber) -> Vec<&'static str> {
     let cc = numobj.country_code.unwrap_or(0).to_string();
-    timezone_lookup(&cc).unwrap_or_else(|| vec![UNKNOWN_TIMEZONE])
+    timezone_lookup(&lookup_digits(&cc)).unwrap_or_else(|| vec![UNKNOWN_TIMEZONE])
 }
 
 /// python `timezone.time_zones_for_number`.
 pub fn time_zones_for_number(numobj: &PhoneNumber) -> Vec<&'static str> {
+    try_time_zones_for_number(numobj).unwrap_or_else(|_| vec![UNKNOWN_TIMEZONE])
+}
+
+/// [`time_zones_for_number`], with an error where python raises.
+pub fn try_time_zones_for_number(numobj: &PhoneNumber) -> Result<Vec<&'static str>, NotE164> {
     let ntype = number_type(numobj);
     if ntype == PhoneNumberType::Unknown {
-        return vec![UNKNOWN_TIMEZONE];
+        return Ok(vec![UNKNOWN_TIMEZONE]);
     }
     if !is_number_type_geographical(ntype, numobj.country_code.unwrap_or(0)) {
-        return country_level_time_zones(numobj);
+        return Ok(country_level_time_zones(numobj));
     }
-    time_zones_for_geographical_number(numobj)
+    try_time_zones_for_geographical_number(numobj)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::parse::parse;
+
+    #[test]
+    fn raw_input_numbers_do_not_panic() {
+        // national_number 0 with raw_input: format_number returns raw_input,
+        // which can hold anything. Found by fuzz/fuzz_targets/parse.rs.
+        let mut n = PhoneNumber::new();
+        n.country_code = Some(1);
+        n.national_number = Some(0);
+        n.raw_input = Some("+1650\0x-".to_string());
+        // Only the leading digits are looked up, as python's string prefixes.
+        assert_eq!(
+            try_time_zones_for_geographical_number(&n),
+            Ok(time_zones_for_geographical_number(
+                &parse("+16502530000", None, false).unwrap()
+            ))
+        );
+        assert!(try_description_for_valid_number(&n, "en", None, None).is_ok());
+        n.raw_input = Some("00\0".to_string());
+        assert_eq!(try_time_zones_for_geographical_number(&n), Err(NotE164));
+        assert_eq!(
+            try_description_for_valid_number(&n, "en", None, None),
+            Err(NotE164)
+        );
+        assert_eq!(
+            try_carrier_name_for_valid_number(&n, "en", None, None),
+            Err(NotE164)
+        );
+        assert_eq!(
+            time_zones_for_geographical_number(&n),
+            vec![UNKNOWN_TIMEZONE]
+        );
+    }
 
     #[test]
     fn geocode_basics() {
