@@ -9,7 +9,7 @@
 #   daviddrysdale/python-phonenumbers python/   -> vendor/python-phonenumbers/python/
 # Regenerated:
 #   vendor/supplement/*.tsv, crates/pn-metadata/src/generated/,
-#   tests/vectors/vectors.jsonl, version strings in README.md
+#   tests/vectors/vectors.jsonl, version strings in the READMEs and pn-core docs
 #
 # Leaves the changes in the working tree; it does not commit or verify.
 # Verify with the metadata, test and pytest steps in .github/workflows/ci.yml.
@@ -52,6 +52,6 @@ cargo run -q -p xtask -- sync-metadata
 python3 tools/difftest/gen_vectors.py --out tests/vectors/vectors.jsonl
 
 if [ "$old" != "$version" ]; then
-    sed -i "s/\b${old//./\\.}\b/$version/g" README.md
+    sed -i "s/\b${old//./\\.}\b/$version/g" README.md crates/*/README.md crates/pn-core/src/lib.rs
 fi
 echo "synced to v$version"
