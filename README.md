@@ -12,8 +12,8 @@ package, written in Rust.
 
 * **Same API, same answers.** Function names, arguments and results match
   `phonenumbers`, and every release is tested against it.
-* **21–29× faster** at parsing, validating, formatting and finding numbers
-  in text, and 13× faster at as-you-type formatting, on one core. Batch
+* **22–40× faster** at parsing, validating, formatting and finding numbers
+  in text, and 12× faster at as-you-type formatting, on one core. Batch
   calls use every core.
 * **Current data.** Built from Google's
   [libphonenumber](https://github.com/google/libphonenumber) metadata
@@ -164,14 +164,14 @@ Compared with `phonenumbers` (pure Python) on one core of an AMD EPYC 7601:
 
 | operation | `phonenumbers` | `phonenumbers-rs` | speedup |
 | --- | ---: | ---: | ---: |
-| parse + validate + format one number | 59.0 µs | 2.8 µs | **20.8×** |
-| parse + validate 100,000 numbers (`validate_many`) | 4.66 s | 0.16 s | **28.7×** |
-| find all numbers in ~10 KB of text | 3.14 ms | 0.13 ms | **24.5×** |
-| as-you-type formatting, 10 digits | 135.9 µs | 10.3 µs | **13.2×** |
-| import | 30–38 ms | 3.2–4.0 ms | **9×** |
+| parse + validate + format one number | 57.7 µs | 2.6 µs | **22.6×** |
+| parse + validate 100,000 numbers (`validate_many`) | 4.62 s | 0.11 s | **40.5×** |
+| find all numbers in ~10 KB of text | 3.28 ms | 0.11 ms | **30.8×** |
+| as-you-type formatting, 10 digits | 126.6 µs | 10.8 µs | **11.7×** |
+| import | 26–29 ms | 3.2–3.4 ms | **8×** |
 
 On all 32 cores (64 threads) of the same machine, `validate_many` checks
-the 100,000 numbers in about 10 ms, 14× faster than on one core.
+the 100,000 numbers in about 10 ms, 11× faster than on one core.
 
 To run the benchmarks yourself, see
 [CONTRIBUTING.md](https://github.com/MasonLyons/phonenumbers-rs/blob/main/CONTRIBUTING.md#benchmarks).

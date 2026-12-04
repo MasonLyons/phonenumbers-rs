@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import hypothesis
+import pytest
 from hypothesis import HealthCheck, given, settings, strategies as st
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -119,3 +120,16 @@ def test_as_you_type_parity(digit_text, region):
     rs_f = rs.AsYouTypeFormatter(region or "ZZ")
     for ch in digit_text:
         assert rs_f.input_digit(ch) == py_f.input_digit(ch), (digit_text, region)
+
+
+@pytest.mark.parametrize("number", [None, "", " ", "+"])
+@pytest.mark.parametrize("region", ["US", None])
+def test_parse_errors_for_missing_input_match_upstream(number, region):
+    def outcome(mod):
+        try:
+            mod.parse(number, region)
+        except Exception as e:
+            return type(e).__name__, getattr(e, "error_type", None), str(e)
+        return "ok"
+
+    assert outcome(rs) == outcome(pypn)
