@@ -170,7 +170,7 @@ fn region_code_for_number_from_list(
             continue;
         };
         if let Some(leading_digits) = metadata.leading_digits {
-            if engine::match_here(leading_digits, &national_number, false).is_some() {
+            if engine::is_match_here(leading_digits, &national_number, false) {
                 return Some(region_code);
             }
         } else if number_type_helper(&national_number, metadata) != PhoneNumberType::Unknown {

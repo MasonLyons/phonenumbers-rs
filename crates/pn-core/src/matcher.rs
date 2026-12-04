@@ -40,30 +40,61 @@ pub enum Leniency {
 const OPENING_PARENS: &str = "(\\[\u{FF08}\u{FF3B}";
 const CLOSING_PARENS: &str = ")\\]\u{FF09}\u{FF3D}";
 
-fn non_parens() -> String {
+fn non_parens() -> &'static str {
+    static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_non_parens);
+    &P
+}
+
+fn build_non_parens() -> String {
     format!("[^{OPENING_PARENS}{CLOSING_PARENS}]")
 }
 
-fn matching_brackets_pattern() -> String {
+fn matching_brackets_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(build_matching_brackets_pattern);
+    &P
+}
+
+fn build_matching_brackets_pattern() -> String {
     let np = non_parens();
     format!(
         "(?:[{OPENING_PARENS}])?(?:{np}+[{CLOSING_PARENS}])?{np}+(?:[{OPENING_PARENS}]{np}+[{CLOSING_PARENS}]]){{0,3}}{np}*"
     )
 }
 
-fn punctuation_pattern() -> String {
+fn punctuation_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_punctuation_pattern);
+    &P
+}
+
+fn build_punctuation_pattern() -> String {
     format!("[{VALID_PUNCTUATION}]{{0,4}}")
 }
 
-fn digit_sequence_pattern() -> String {
+fn digit_sequence_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_digit_sequence_pattern);
+    &P
+}
+
+fn build_digit_sequence_pattern() -> String {
     format!(r"\d{{1,{}}}", MAX_LENGTH_FOR_NSN + MAX_LENGTH_COUNTRY_CODE)
 }
 
-fn lead_class() -> String {
+fn lead_class() -> &'static str {
+    static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_lead_class);
+    &P
+}
+
+fn build_lead_class() -> String {
     format!("[{OPENING_PARENS}{}]", crate::parse::PLUS_CHARS)
 }
 
-fn matching_pattern() -> String {
+fn matching_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_matching_pattern);
+    &P
+}
+
+fn build_matching_pattern() -> String {
     let lead = lead_class();
     let punct = punctuation_pattern();
     let digits = digit_sequence_pattern();
@@ -74,32 +105,52 @@ fn matching_pattern() -> String {
     )
 }
 
-fn pub_pages_pattern() -> String {
+fn pub_pages_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_pub_pages_pattern);
+    &P
+}
+
+fn build_pub_pages_pattern() -> String {
     r"\d{1,5}-+\d{1,5}\s{0,4}\(\d{1,4}".to_string()
 }
 
-fn slash_separated_dates_pattern() -> String {
+fn slash_separated_dates_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(build_slash_separated_dates_pattern);
+    &P
+}
+
+fn build_slash_separated_dates_pattern() -> String {
     r"(?:(?:[0-3]?\d/[01]?\d)|(?:[01]?\d/[0-3]?\d))/(?:[12]\d)?\d{2}".to_string()
 }
 
-fn time_stamps_pattern() -> String {
+fn time_stamps_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_time_stamps_pattern);
+    &P
+}
+
+fn build_time_stamps_pattern() -> String {
     r"[12]\d{3}[-/]?[01]\d[-/]?[0-3]\d +[0-2]\d$".to_string()
 }
 
-fn time_stamps_suffix_pattern() -> String {
+fn time_stamps_suffix_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(build_time_stamps_suffix_pattern);
+    &P
+}
+
+fn build_time_stamps_suffix_pattern() -> String {
     r":[0-5]\d".to_string()
 }
 
-fn inner_matches_patterns() -> Vec<String> {
-    vec![
-        r"/+(.*)".to_string(),
-        r"(\([^(]*)".to_string(),
-        r"(?:\s-|-\s)\s*(.+)".to_string(),
-        "[\u{2012}-\u{2015}\u{FF0D}]\\s*(.+)".to_string(),
-        r"\.+\s*([^.]+)".to_string(),
-        r"\s+(\S+)".to_string(),
-    ]
-}
+const INNER_MATCHES_PATTERNS: [&str; 6] = [
+    r"/+(.*)",
+    r"(\([^(]*)",
+    r"(?:\s-|-\s)\s*(.+)",
+    "[\u{2012}-\u{2015}\u{FF0D}]\\s*(.+)",
+    r"\.+\s*([^.]+)",
+    r"\s+(\S+)",
+];
 
 // --- verification helpers ---------------------------------------------------
 
@@ -440,7 +491,10 @@ impl PhoneNumberMatch {
 
 /// python `PhoneNumberMatcher`.
 pub struct PhoneNumberMatcher {
+    /// Code points, for python-style indexing.
     text: Vec<char>,
+    /// The same text as UTF-8, for the regex engine.
+    text_utf8: String,
     preferred_region: Option<String>,
     leniency: Leniency,
     max_tries: i64,
@@ -461,6 +515,7 @@ impl PhoneNumberMatcher {
         }
         Ok(Self {
             text: text.chars().collect(),
+            text_utf8: text.to_owned(),
             preferred_region: region.map(|r| r.to_uppercase()),
             leniency,
             max_tries,
@@ -472,6 +527,7 @@ impl PhoneNumberMatcher {
     pub fn with_defaults(text: &str, region: Option<&str>) -> Self {
         Self {
             text: text.chars().collect(),
+            text_utf8: text.to_owned(),
             preferred_region: region.map(|r| r.to_uppercase()),
             leniency: Leniency::Valid,
             max_tries: 65535,
@@ -480,12 +536,29 @@ impl PhoneNumberMatcher {
         }
     }
 
-    fn text_str(&self) -> String {
-        self.text.iter().collect()
+    /// `text[cp:]` (code-point index).
+    fn text_from(&self, cp: usize) -> &str {
+        &self.text_utf8[self.cp_to_byte(cp)..]
     }
 
-    fn text_from(&self, cp: usize) -> String {
-        self.text[cp.min(self.text.len())..].iter().collect()
+    fn is_ascii(&self) -> bool {
+        self.text.len() == self.text_utf8.len()
+    }
+
+    fn cp_to_byte(&self, cp: usize) -> usize {
+        if self.is_ascii() {
+            cp.min(self.text_utf8.len())
+        } else {
+            cp_to_byte(&self.text_utf8, cp)
+        }
+    }
+
+    fn byte_to_cp(&self, byte: usize) -> usize {
+        if self.is_ascii() {
+            byte.min(self.text_utf8.len())
+        } else {
+            byte_to_cp(&self.text_utf8, byte)
+        }
     }
 
     /// python `has_next`/`next` combined.
@@ -496,13 +569,12 @@ impl PhoneNumberMatcher {
 
     fn find(&mut self, index: usize) -> Option<PhoneNumberMatch> {
         let pattern = matching_pattern();
-        let text = self.text_str();
-        let mut byte_index = cp_to_byte(&text, index);
-        let mut matches = engine::search_at(&pattern, &text, true, byte_index);
+        let mut byte_index = self.cp_to_byte(index);
+        let mut matches = engine::search_at(pattern, &self.text_utf8, true, byte_index);
         while self.max_tries > 0 {
             let Some(m) = matches else { break };
-            let start_cp = byte_to_cp(&text, m.start);
-            let candidate_full = text[m.start..m.end].to_string();
+            let start_cp = self.byte_to_cp(m.start);
+            let candidate_full = self.text_utf8[m.start..m.end].to_string();
 
             // Check for extra numbers at the end.
             let candidate = trim_after_first_match(SECOND_NUMBER_START_PATTERN, &candidate_full);
@@ -516,18 +588,18 @@ impl PhoneNumberMatcher {
                 self.max_tries -= 1;
             }
             byte_index = m.start + candidate.chars().map(char::len_utf8).sum::<usize>();
-            matches = engine::search_at(&pattern, &text, true, byte_index);
+            matches = engine::search_at(pattern, &self.text_utf8, true, byte_index);
         }
         None
     }
 
     fn extract_match(&mut self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
-        if engine::search(&slash_separated_dates_pattern(), candidate, false).is_some() {
+        if engine::search(slash_separated_dates_pattern(), candidate, false).is_some() {
             return None;
         }
-        if engine::search(&time_stamps_pattern(), candidate, false).is_some() {
+        if engine::search(time_stamps_pattern(), candidate, false).is_some() {
             let following = self.text_from(offset + candidate.chars().count());
-            if engine::match_here(&time_stamps_suffix_pattern(), &following, false).is_some() {
+            if engine::is_match_here(time_stamps_suffix_pattern(), following, false) {
                 return None;
             }
         }
@@ -538,8 +610,8 @@ impl PhoneNumberMatcher {
     }
 
     fn extract_inner_match(&mut self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
-        for pattern in inner_matches_patterns() {
-            let mut group_match = engine::search(&pattern, candidate, false);
+        for pattern in INNER_MATCHES_PATTERNS {
+            let mut group_match = engine::search(pattern, candidate, false);
             let mut is_first_match = true;
             while let Some(gm) = group_match {
                 if self.max_tries <= 0 {
@@ -563,7 +635,7 @@ impl PhoneNumberMatcher {
                 }
                 self.max_tries -= 1;
                 let next = gm.start + next_cp(candidate, gm.start);
-                group_match = engine::search_at(&pattern, candidate, false, next);
+                group_match = engine::search_at(pattern, candidate, false, next);
             }
         }
         None
@@ -571,15 +643,15 @@ impl PhoneNumberMatcher {
 
     fn parse_and_verify(&self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
         // brackets must match and this shouldn't be a publication page.
-        if !engine::fullmatch(&matching_brackets_pattern(), candidate, false)
-            || engine::search(&pub_pages_pattern(), candidate, false).is_some()
+        if !engine::fullmatch(matching_brackets_pattern(), candidate, false)
+            || engine::search(pub_pages_pattern(), candidate, false).is_some()
         {
             return None;
         }
         if self.leniency >= Leniency::Valid {
             if offset > 0 {
                 let lead = lead_class();
-                if engine::match_here(&lead, candidate, false).is_none() {
+                if !engine::is_match_here(lead, candidate, false) {
                     let previous_char = self.text[offset - 1];
                     if is_invalid_punctuation_symbol(previous_char)
                         || is_latin_letter(previous_char)
@@ -631,7 +703,7 @@ impl PhoneNumberMatcher {
             if !alternate_format.leading_digits_pattern.is_empty() {
                 // There is only one leading digits pattern for alternate formats.
                 let pattern = alternate_format.leading_digits_pattern[0];
-                if engine::match_here(pattern, &nsn, false).is_none() {
+                if !engine::is_match_here(pattern, &nsn, false) {
                     continue;
                 }
             }
@@ -764,7 +836,7 @@ mod tests {
         ] {
             eprintln!(
                 "engine search direct: {:?}",
-                engine::search(&matching_pattern(), t, true).map(|m| (m.start, m.end))
+                engine::search(matching_pattern(), t, true).map(|m| (m.start, m.end))
             );
             let ms = find_numbers(t, Some("US"), Leniency::Valid, 65535, 1);
             eprintln!(

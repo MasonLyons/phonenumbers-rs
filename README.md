@@ -117,13 +117,13 @@ AMD EPYC 7601; upstream `phonenumbers` loaded from `vendor/`):
 
 | benchmark | python | native | speedup |
 | --- | ---: | ---: | ---: |
-| parse + validate + format (single call) | 54.8 µs | 17.4 µs | **3.2×** |
-| `PhoneNumberMatcher` over ~10 KB blob | 3149 µs | 1201 µs | **2.6×** |
-| `AsYouTypeFormatter` (10 digits) | 126.7 µs | 21.1 µs | **6.0×** |
-| parse + validate 100 000 numbers | 4285 ms | 1440 ms | **3.0×** |
-| cold import: time / RSS growth | 31–67 ms / 3.2–7.3 MB | 2.6–3.9 ms / 4.7–5.1 MB | **~10–20× faster / not smaller** |
+| parse + validate + format (single call) | 54.7 µs | 7.3 µs | **7.5×** |
+| `PhoneNumberMatcher` over ~10 KB blob | 3189 µs | 418 µs | **7.6×** |
+| `AsYouTypeFormatter` (10 digits) | 124.9 µs | 15.5 µs | **8.1×** |
+| parse + validate 100 000 numbers | 4368 ms | 557 ms | **7.8×** |
+| cold import: time / RSS growth | 31–67 ms / 3.2–7.3 MB | 2.5–3.9 ms / 4.7–6.5 MB | **~10–20× faster / not smaller** |
 
-Cold-import figures are ranges over two runs; python's own import time and
+Cold-import figures are ranges over three runs; python's own import time and
 memory vary a lot between runs, and the native module does not reliably use
 less memory than pure python.
 
@@ -163,8 +163,40 @@ Where each kernel is used:
 * `digit_runs`: the ASCII path of the matcher's digit-group splitting
   (strict and exact grouping leniencies).
 
-The remaining cost in parse and validate is mostly the regex layer's
-per-call overhead (cache lookup and double matching), not digit handling.
+Effect of the regex-layer rework (two alternating before/after rounds on
+8 cores of the same machine; ranges are the two rounds):
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `parse` international ×12 | 107 µs | 30–31 µs | **3.5–3.6×** |
+| `parse` national ×12 | 119–121 µs | 39 µs | **3.0–3.1×** |
+| `is_valid_number` ×23 | 75 µs | 30 µs | **2.5×** |
+| `number_type` ×23 | 70–73 µs | 28–29 µs | **2.5×** |
+| `format_number` international ×23 | 52–53 µs | 34–36 µs | **1.45–1.53×** |
+| parse + validate + format | 15–16 µs | 6.7–6.8 µs | **2.2–2.4×** |
+| matcher, 10 KB text | 1.14–1.20 ms | 426–447 µs | **2.7×** |
+| matcher, 10 KB text, strict grouping | 1.25–1.32 ms | 510–545 µs | **2.4–2.5×** |
+| as-you-type, 10 digits | 16–17 µs | 11.7–11.9 µs | **1.4×** |
+| `is_valid_number`, 8 threads at once | 148–149 ms | 9.5–10.5 ms | **14–16×** |
+
+What changed:
+
+* Compiled regexes are cached per thread in front of a shared
+  compile-once map, so a warm lookup takes no lock, hashes with FxHash
+  instead of SipHash, and allocates nothing. Before, every call took one
+  global mutex and built a `String` key; with several threads (python
+  batch calls release the GIL) they all queued on that mutex.
+* `fullmatch` patterns are compiled once in their `^(?:…)$` form instead of
+  being re-wrapped with `format!` on every call.
+* Number-pattern checks run one match instead of two (an anchored match and
+  then a full match), and "does it match here" checks no longer compute
+  capture groups.
+* Engine patterns built from constants (the matcher's candidate pattern,
+  the extension patterns, and others) are built once instead of on every
+  call.
+* The matcher keeps its text as UTF-8 once instead of rebuilding it on
+  every `find`, and maps between byte and character offsets directly for
+  ASCII text instead of rescanning from the start.
 
 ## Releasing
 

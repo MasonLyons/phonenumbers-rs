@@ -6,18 +6,19 @@
     cargo bench -p phonenumbers-rs --bench engine -- --save-baseline after
     python3 tools/bench_compare.py before after
 
-Reads target/criterion/<group>/<bench>/<baseline>/estimates.json (the mean
+Reads $CRITERION_HOME (default target/criterion)/<group>/<bench>/<baseline>/estimates.json (the mean
 point estimate and its 95% confidence interval).
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CRITERION = ROOT / "target" / "criterion"
+CRITERION = Path(os.environ.get("CRITERION_HOME", ROOT / "target" / "criterion"))
 
 
 def fmt_ns(ns: float) -> str:

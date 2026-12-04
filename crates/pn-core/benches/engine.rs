@@ -144,6 +144,33 @@ fn bench_format(c: &mut Criterion) {
     g.finish();
 }
 
+/// Several threads validating at once, as when python threads run batch
+/// calls with the GIL released. Measures contention on shared engine state.
+fn bench_validate_threads(c: &mut Criterion) {
+    const THREADS: usize = 8;
+    const ROUNDS: usize = 200;
+    let nums = parsed();
+    let mut g = c.benchmark_group("validate_threads");
+    g.throughput(Throughput::Elements((THREADS * ROUNDS * nums.len()) as u64));
+    g.sample_size(20);
+    g.bench_function("is_valid_number_8_threads", |b| {
+        b.iter(|| {
+            std::thread::scope(|s| {
+                for _ in 0..THREADS {
+                    s.spawn(|| {
+                        for _ in 0..ROUNDS {
+                            for n in &nums {
+                                black_box(is_valid_number(black_box(n)));
+                            }
+                        }
+                    });
+                }
+            })
+        })
+    });
+    g.finish();
+}
+
 /// The python single-call benchmark: parse + is_valid_number + format.
 fn bench_single_call(c: &mut Criterion) {
     c.bench_function("parse_validate_format", |b| {
@@ -222,6 +249,7 @@ criterion_group!(
     benches,
     bench_parse,
     bench_validate,
+    bench_validate_threads,
     bench_format,
     bench_single_call,
     bench_matcher,

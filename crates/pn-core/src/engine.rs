@@ -3,11 +3,18 @@
 //! Metadata and engine patterns are python-dialect regexes with python match
 //! semantics: leftmost-first alternation preference (as opposed to
 //! leftmost-longest), `search`/`match`/`fullmatch` flavours, and `re.sub`
-//! replacement strings with `\1`..`\99` group references. Compiled engines
-//! are memoised globally.
+//! replacement strings with `\1`..`\99` group references.
+//!
+//! Compiled engines are memoised. The set of patterns is finite (metadata
+//! plus engine constants), so nothing is ever evicted. Lookups go through a
+//! per-thread map first, so the steady state takes no lock, allocates
+//! nothing, and shares no cache lines between threads; a shared map behind
+//! an `RwLock` makes sure each pattern is compiled once per process.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::hash::{BuildHasherDefault, Hasher};
+use std::sync::{Arc, LazyLock, RwLock};
 
 use regex_automata::meta::Regex;
 use regex_automata::util::syntax;
@@ -36,28 +43,112 @@ impl PyMatch {
     }
 }
 
-type Key = (String, bool);
+// --- pattern cache ---------------------------------------------------------
 
-fn cache() -> &'static Mutex<HashMap<Key, Option<Arc<Regex>>>> {
-    static CACHE: OnceLock<Mutex<HashMap<Key, Option<Arc<Regex>>>>> = OnceLock::new();
-    CACHE.get_or_init(Default::default)
+/// FxHash (as used by rustc): far cheaper than SipHash on the long metadata
+/// pattern strings used as keys. The keys are not attacker-controlled.
+#[derive(Default)]
+struct FxHasher(u64);
+
+impl Hasher for FxHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        for chunk in bytes.chunks(8) {
+            let mut word = [0u8; 8];
+            word[..chunk.len()].copy_from_slice(chunk);
+            self.0 = (self.0.rotate_left(5) ^ u64::from_le_bytes(word))
+                .wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+    }
+
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
+/// Which compiled form of a pattern a caller needs.
+#[derive(Clone, Copy)]
+enum Form {
+    /// The pattern as written (search / match / sub).
+    Plain = 0,
+    /// Wrapped as `^(?:...)$` for `fullmatch`.
+    Full = 1,
+}
+
+/// `None` caches patterns that fail to compile.
+type Slot = Option<Arc<Regex>>;
+type PatternMap = HashMap<Box<str>, Slot, BuildHasherDefault<FxHasher>>;
+/// Indexed by `form as usize * 2 + case_insensitive as usize`.
+type Maps = [PatternMap; 4];
+
+static SHARED: LazyLock<RwLock<Maps>> = LazyLock::new(Default::default);
+
+thread_local! {
+    static LOCAL: RefCell<Maps> = RefCell::default();
+}
+
+fn slot_index(form: Form, case_insensitive: bool) -> usize {
+    form as usize * 2 + usize::from(case_insensitive)
+}
+
+fn build(pattern: &str, form: Form, case_insensitive: bool) -> Slot {
+    let source;
+    let pattern = match form {
+        Form::Plain => pattern,
+        Form::Full => {
+            // regex-automata's `$` is strict end-of-text, which is python
+            // `fullmatch` semantics (not python `$`).
+            source = format!("^(?:{pattern})$");
+            &source
+        }
+    };
+    Regex::builder()
+        .syntax(syntax::Config::new().case_insensitive(case_insensitive))
+        .build(pattern)
+        .ok()
+        .map(Arc::new)
+}
+
+/// Shared, compile-once lookup (the slow path of [`with_regex`]).
+fn shared_slot(pattern: &str, form: Form, case_insensitive: bool) -> Slot {
+    let idx = slot_index(form, case_insensitive);
+    if let Some(slot) = SHARED.read().expect("regex cache lock")[idx].get(pattern) {
+        return slot.clone();
+    }
+    let mut maps = SHARED.write().expect("regex cache lock");
+    // Another thread may have compiled it while we waited for the lock.
+    maps[idx]
+        .entry(pattern.into())
+        .or_insert_with(|| build(pattern, form, case_insensitive))
+        .clone()
+}
+
+/// Runs `f` with the compiled form of `pattern`; `None` if it does not
+/// compile. `f` must not call back into this module.
+fn with_regex<R>(
+    pattern: &str,
+    form: Form,
+    case_insensitive: bool,
+    f: impl FnOnce(&Regex) -> R,
+) -> Option<R> {
+    let idx = slot_index(form, case_insensitive);
+    LOCAL.with(|local| {
+        if let Some(slot) = local.borrow()[idx].get(pattern) {
+            return slot.as_deref().map(f);
+        }
+        let slot = shared_slot(pattern, form, case_insensitive);
+        let out = slot.as_deref().map(f);
+        local.borrow_mut()[idx].insert(pattern.into(), slot);
+        out
+    })
 }
 
 /// Compiled (memoised) engine; `None` when the pattern does not compile.
 pub fn get(pattern: &str, case_insensitive: bool) -> Option<Arc<Regex>> {
-    let key = (pattern.to_string(), case_insensitive);
-    let mut guard = cache().lock().expect("engine regex cache lock");
-    if let Some(existing) = guard.get(&key) {
-        return existing.clone();
-    }
-    let built = Regex::builder()
-        .syntax(syntax::Config::new().case_insensitive(case_insensitive))
-        .build(pattern)
-        .ok()
-        .map(Arc::new);
-    guard.insert(key, built.clone());
-    built
+    with_regex(pattern, Form::Plain, case_insensitive, |_| ())?;
+    shared_slot(pattern, Form::Plain, case_insensitive)
 }
+
+// --- python `re` operations -------------------------------------------------
 
 fn extract(re: &Regex, caps: &regex_automata::util::captures::Captures) -> Option<PyMatch> {
     let whole = caps.get_match()?;
@@ -72,12 +163,17 @@ fn extract(re: &Regex, caps: &regex_automata::util::captures::Captures) -> Optio
     })
 }
 
+fn captures_in(re: &Regex, input: Input<'_>) -> Option<PyMatch> {
+    let mut caps = re.create_captures();
+    re.captures(input, &mut caps);
+    extract(re, &caps)
+}
+
 /// `re.search`: leftmost match anywhere.
 pub fn search(pattern: &str, text: &str, case_insensitive: bool) -> Option<PyMatch> {
-    let re = get(pattern, case_insensitive)?;
-    let mut caps = re.create_captures();
-    re.captures(Input::new(text).anchored(Anchored::No), &mut caps);
-    extract(&re, &caps)
+    with_regex(pattern, Form::Plain, case_insensitive, |re| {
+        captures_in(re, Input::new(text).anchored(Anchored::No))
+    })?
 }
 
 /// `re.search(pattern, text[pos:])` — leftmost match at or after `pos`.
@@ -85,34 +181,37 @@ pub fn search_at(pattern: &str, text: &str, case_insensitive: bool, pos: usize) 
     if pos > text.len() {
         return None;
     }
-    let re = get(pattern, case_insensitive)?;
-    let mut caps = re.create_captures();
-    re.captures(
-        Input::new(text)
-            .span(pos..text.len())
-            .anchored(Anchored::No),
-        &mut caps,
-    );
-    extract(&re, &caps)
+    with_regex(pattern, Form::Plain, case_insensitive, |re| {
+        captures_in(
+            re,
+            Input::new(text)
+                .span(pos..text.len())
+                .anchored(Anchored::No),
+        )
+    })?
 }
 
 /// `re.match`: anchored at the start of the subject.
 pub fn match_here(pattern: &str, text: &str, case_insensitive: bool) -> Option<PyMatch> {
-    let re = get(pattern, case_insensitive)?;
-    let mut caps = re.create_captures();
-    re.captures(Input::new(text).anchored(Anchored::Yes), &mut caps);
-    extract(&re, &caps)
+    with_regex(pattern, Form::Plain, case_insensitive, |re| {
+        captures_in(re, Input::new(text).anchored(Anchored::Yes))
+    })?
 }
 
-/// `re.fullmatch`: the whole subject must match. Implemented by wrapping the
-/// pattern with `^(?:...)$` (regex-crate `$` is strict end-of-text, which
-/// matches python `fullmatch`, not python `$` semantics).
+/// `re.match(...) is not None` without computing capture groups.
+pub fn is_match_here(pattern: &str, text: &str, case_insensitive: bool) -> bool {
+    with_regex(pattern, Form::Plain, case_insensitive, |re| {
+        re.is_match(Input::new(text).anchored(Anchored::Yes))
+    })
+    .unwrap_or(false)
+}
+
+/// `re.fullmatch`: the whole subject must match.
 pub fn fullmatch(pattern: &str, text: &str, case_insensitive: bool) -> bool {
-    let wrapped = format!("^(?:{pattern})$");
-    let Some(re) = get(&wrapped, case_insensitive) else {
-        return false;
-    };
-    re.is_match(text)
+    with_regex(pattern, Form::Full, case_insensitive, |re| {
+        re.is_match(text)
+    })
+    .unwrap_or(false)
 }
 
 /// Expand a python-style replacement template (`\1`..`\99`, `\\`, `\n`,
@@ -183,7 +282,12 @@ pub fn sub(
     case_insensitive: bool,
     count: Option<usize>,
 ) -> Option<String> {
-    let re = get(pattern, case_insensitive)?;
+    with_regex(pattern, Form::Plain, case_insensitive, |re| {
+        sub_with(re, replacement, text, count)
+    })
+}
+
+fn sub_with(re: &Regex, replacement: &str, text: &str, count: Option<usize>) -> String {
     let limit = count.unwrap_or(usize::MAX);
     let mut caps = re.create_captures();
     let mut out = String::with_capacity(text.len());
@@ -212,7 +316,7 @@ pub fn sub(
         remaining -= 1;
     }
     out.push_str(&text[pos.min(text.len())..]);
-    Some(out)
+    out
 }
 
 #[cfg(test)]
@@ -226,6 +330,57 @@ mod tests {
         assert_eq!(m.start(1), Some(5));
         assert_eq!(m.end(2), Some(13));
         assert!(search(r"(\d{3})-(\d+)", "nope", false).is_none());
+    }
+
+    #[test]
+    fn invalid_patterns_are_cached_as_misses() {
+        for _ in 0..2 {
+            assert!(search("(", "(", false).is_none());
+            assert!(!fullmatch("(", "(", false));
+            assert!(!is_match_here("(", "(", false));
+            assert!(get("(", false).is_none());
+        }
+    }
+
+    #[test]
+    fn is_match_here_agrees_with_match_here() {
+        for (p, t) in [
+            (r"\d+", "12a"),
+            (r"\d+", "a12"),
+            ("a|ab", "ab"),
+            ("", ""),
+            ("x", ""),
+        ] {
+            assert_eq!(
+                is_match_here(p, t, false),
+                match_here(p, t, false).is_some(),
+                "{p} {t}"
+            );
+        }
+    }
+
+    #[test]
+    fn plain_and_full_forms_are_cached_separately() {
+        // Same pattern string, different compiled forms.
+        assert!(search(r"\d", "a1", false).is_some());
+        assert!(!fullmatch(r"\d", "a1", false));
+        assert!(fullmatch(r"\d", "1", false));
+        assert!(search(r"\d", "a1", false).is_some());
+    }
+
+    #[test]
+    fn concurrent_first_use() {
+        let pattern = "concurrent_first_use_[0-9]+";
+        std::thread::scope(|s| {
+            for i in 0..8 {
+                s.spawn(move || {
+                    let text = format!("concurrent_first_use_{i}");
+                    assert!(fullmatch(pattern, &text, false));
+                    assert!(fullmatch(pattern, &text.to_uppercase(), true));
+                    assert!(!fullmatch(pattern, &text.to_uppercase(), false));
+                });
+            }
+        });
     }
 
     #[test]

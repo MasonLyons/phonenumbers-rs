@@ -40,7 +40,13 @@ const VALID_START_CHAR_PATTERN: &str = "[+\u{FF0B}\\d]";
 pub(crate) const SECOND_NUMBER_START_PATTERN: &str = "[\\\\/] *x";
 
 /// python `_VALID_PHONE_NUMBER`.
-fn valid_phone_number_pattern() -> String {
+fn valid_phone_number_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(build_valid_phone_number_pattern);
+    &P
+}
+
+fn build_valid_phone_number_pattern() -> String {
     format!(
         "{DIGITS}{{2}}|[{PLUS_CHARS}]*(?:[{VALID_PUNCTUATION}{STAR_SIGN}]*{DIGITS}){{3,}}[{VALID_PUNCTUATION}{STAR_SIGN}{VALID_ALPHA}{DIGITS}]*"
     )
@@ -89,11 +95,23 @@ pub(crate) fn create_extn_pattern(for_parsing: bool) -> String {
     pattern
 }
 
-fn extn_pattern_for_parsing() -> String {
+fn extn_pattern_for_parsing() -> &'static str {
+    static P: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(build_extn_pattern_for_parsing);
+    &P
+}
+
+fn build_extn_pattern_for_parsing() -> String {
     format!("(?:{})$", create_extn_pattern(true))
 }
 
-fn valid_phone_number_pattern_full() -> String {
+fn valid_phone_number_pattern_full() -> &'static str {
+    static P: std::sync::LazyLock<String> =
+        std::sync::LazyLock::new(build_valid_phone_number_pattern_full);
+    &P
+}
+
+fn build_valid_phone_number_pattern_full() -> String {
     format!(
         "{}(?:{})?",
         valid_phone_number_pattern(),
@@ -114,7 +132,7 @@ fn regex_match(pattern: &str, text: &str, ci: bool) -> Option<engine::PyMatch> {
 /// python `re.fullmatch(_VALID_PHONE_NUMBER_PATTERN, number)` — pattern is
 /// compiled with IGNORECASE.
 fn valid_phone_number_fullmatch(text: &str) -> bool {
-    engine::fullmatch(&valid_phone_number_pattern_full(), text, true)
+    engine::fullmatch(valid_phone_number_pattern_full(), text, true)
 }
 
 /// python `unicodedata.decimal`-aware `len(number)`.
@@ -192,7 +210,7 @@ pub(crate) fn is_viable_phone_number(number: &str) -> bool {
 }
 
 pub(crate) fn maybe_strip_extension(number: &str) -> (String, String) {
-    if let Some(m) = regex_search(&extn_pattern_for_parsing(), number, true) {
+    if let Some(m) = regex_search(extn_pattern_for_parsing(), number, true) {
         let before = &number[..m.start];
         if is_viable_phone_number(before) {
             // python: first capturing group that captured digits.
@@ -209,7 +227,7 @@ fn check_region_for_parsing(number: &str, default_region: Option<&str>) -> bool 
         if number.is_empty() {
             return false;
         }
-        if regex_match(PLUS_CHARS_PATTERN, number, false).is_none() {
+        if !engine::is_match_here(PLUS_CHARS_PATTERN, number, false) {
             return false;
         }
     }
