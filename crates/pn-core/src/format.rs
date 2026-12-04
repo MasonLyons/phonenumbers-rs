@@ -37,7 +37,12 @@ pub enum PhoneNumberFormat {
 const SINGLE_INTERNATIONAL_PREFIX: &str = r"[\d]+(?:[~\u{2053}\u{223C}\u{FF5E}][\d]+)?";
 
 /// `[_SEPARATOR_PATTERN]` — VALID_PUNCTUATION repeated.
-fn separator_pattern() -> String {
+fn separator_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_separator_pattern);
+    &P
+}
+
+fn build_separator_pattern() -> String {
     format!("[{}]{}", crate::parse::VALID_PUNCTUATION, "+")
 }
 
@@ -62,7 +67,7 @@ pub fn choose_formatting_pattern_for_number<'a>(
         if let Some(&last_ld) = num_format.leading_digits_pattern.last() {
             // We always use the last leading_digits_pattern, as it is the most
             // detailed.
-            matched = engine::match_here(last_ld, national_number, false).is_some();
+            matched = engine::is_match_here(last_ld, national_number, false);
         }
         if matched && engine::fullmatch(num_format.pattern, national_number, false) {
             return Some(num_format);
@@ -139,9 +144,9 @@ pub fn format_nsn_using_pattern(
 
     if number_format == PhoneNumberFormat::Rfc3966 {
         // Strip any leading punctuation, then replace the rest with dashes.
-        if engine::match_here(&separator_pattern(), &formatted_national_number, false).is_some() {
+        if engine::is_match_here(separator_pattern(), &formatted_national_number, false) {
             formatted_national_number = engine::sub(
-                &separator_pattern(),
+                separator_pattern(),
                 "",
                 &formatted_national_number,
                 false,
@@ -150,7 +155,7 @@ pub fn format_nsn_using_pattern(
             .unwrap_or_default();
         }
         formatted_national_number = engine::sub(
-            &separator_pattern(),
+            separator_pattern(),
             "-",
             &formatted_national_number,
             false,

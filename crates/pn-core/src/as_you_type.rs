@@ -64,7 +64,12 @@ fn get_metadata_for_region(region_code: &str) -> &'static RegionMetadata {
     phonenumbers_rs_metadata::region_for(main_country).unwrap_or(&EMPTY_METADATA)
 }
 
-fn eligible_format_pattern() -> String {
+fn eligible_format_pattern() -> &'static str {
+    static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_eligible_format_pattern);
+    &P
+}
+
+fn build_eligible_format_pattern() -> String {
     format!("[{VALID_PUNCTUATION}]*\\\\1[{VALID_PUNCTUATION}]*(\\\\\\d[{VALID_PUNCTUATION}]*)*")
 }
 
@@ -234,7 +239,7 @@ impl AsYouTypeFormatter {
                 continue;
             }
             let fmt = this_format.format.unwrap_or("");
-            if engine::fullmatch(&eligible, fmt, false) {
+            if engine::fullmatch(eligible, fmt, false) {
                 self.possible_formats.push(*this_format);
             }
         }
@@ -256,7 +261,7 @@ impl AsYouTypeFormatter {
                 .min(num_format.leading_digits_pattern.len() as i64 - 1)
                 as usize;
             let pattern = num_format.leading_digits_pattern[last];
-            if engine::match_here(pattern, leading_digits, false).is_none() {
+            if !engine::is_match_here(pattern, leading_digits, false) {
                 ii -= 1;
                 self.possible_formats.remove(ii);
             }

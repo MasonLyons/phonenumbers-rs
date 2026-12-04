@@ -8,13 +8,11 @@ use crate::engine;
 /// the pattern must match from the start of the (digit) string; a full match
 /// is required unless prefix matches are allowed.
 pub fn match_number_against_pattern(number: &str, pattern: &str, allow_prefix_match: bool) -> bool {
-    if engine::match_here(pattern, number, false).is_none() {
-        return false;
+    if allow_prefix_match {
+        engine::is_match_here(pattern, number, false)
+    } else {
+        engine::fullmatch(pattern, number, false)
     }
-    if engine::fullmatch(pattern, number, false) {
-        return true;
-    }
-    allow_prefix_match
 }
 
 /// python `_match_national_number`.
