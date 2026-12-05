@@ -75,6 +75,29 @@ def test_remembered_position_matches_upstream(region, digits, remember_at):
         assert fr.get_remembered_position() == fu.get_remembered_position()
 
 
+def test_stateful_objects_work_across_threads():
+    # Upstream objects are plain Python objects: one thread can create a
+    # formatter or matcher and another can use it.
+    import threading
+
+    def run(mod):
+        f = mod.AsYouTypeFormatter("US")
+        f.input_digit("6")
+        it = iter(mod.PhoneNumberMatcher("call 650-253-0000 or 650-253-0001", "US"))
+        first = next(it).raw_string
+        out = {}
+
+        def work():
+            out["r"] = (first, f.input_digit("5"), [m.raw_string for m in it])
+
+        t = threading.Thread(target=work)
+        t.start()
+        t.join()
+        return out["r"]
+
+    assert run(rs) == run(pypn)
+
+
 @pytest.mark.parametrize(
     "text", ["1800 six-flag", "1800 six-flag ext. 1234", "+1 800 FLOWERS", "800 6", "abc", "1800 123-4567"]
 )

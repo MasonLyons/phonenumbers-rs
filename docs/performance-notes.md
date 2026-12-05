@@ -342,3 +342,69 @@ matched, except one fix found by the comparison: `parse("")` now raises
 python's "The string supplied did not seem to be a phone number." rather
 than the message python uses for `None`, and `parse(None)` raises
 `NumberParseException` instead of `TypeError`.
+
+## Third pass
+
+Effect on `cargo bench -p phonenumbers-rs --bench engine` (three
+alternating rounds of `main` and the branch on cores 8–15; ranges are
+across rounds):
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `as_you_type_10_digits` | 7.5–8.1 µs | 3.1–3.3 µs | **2.26–2.60×** |
+| `format/international` | 17.1–18.9 µs | 6.4–6.7 µs | **2.66–2.83×** |
+| `matcher/find_numbers_10k_blob` | 101–106 µs | 53–55 µs | **1.88–2.00×** |
+| `matcher/find_numbers_10k_blob_strict_grouping` | 138–147 µs | 81–85 µs | **1.63–1.79×** |
+| `parse_validate_format` | 1.49–1.66 µs | 0.84–0.93 µs | **1.76–1.78×** |
+| `parse/international` | 8.4–9.2 µs | 5.3–6.0 µs | **1.52–1.58×** |
+| `parse/national` | 11.2–12.0 µs | 8.2–8.6 µs | **1.37–1.41×** |
+| `validate/number_type` | 4.6–4.8 µs | 3.2–3.4 µs | **1.39–1.49×** |
+| `validate/is_valid_number` | 4.5–5.1 µs | 3.3–3.4 µs | **1.31–1.47×** |
+| everything else | | | within noise |
+
+`validate_threads` (8 threads on 8 cores) went both ways (0.89–1.50×).
+
+What changed:
+
+* **Choosing a number format** runs one DFA per group of eight formats
+  instead of up to two regexes per format. Each format's leading-digits and
+  format patterns become match bits, and the chosen format is the lowest
+  set bit of `(leading digits matched as a prefix) & (pattern matched in
+  full)`. The DFAs are built on first use for each format list. Input that
+  isn't all digits uses the old loop. A test compares the two on 179,000
+  inputs and checks that every format list in the metadata gets DFAs.
+* **As-you-type** caches each format's template, fills placeholders in
+  place, skips the results the replay of the national number throws away,
+  and checks for the international prefix without building a new pattern
+  for each digit. The Python binding returns the formatted text without an
+  extra copy.
+* **Formatting** writes the calling code, the number and the extension into
+  one buffer, and turns the national number into digits two at a time.
+* **Region and calling-code lookups** (`is_valid_region_code`, the regions
+  for a calling code, metadata by region) use flat tables (26×26 for
+  region codes, 1000 entries for calling codes) instead of hashing.
+* **Parsing** checks whether the text could be a number with a closed form
+  when it is ASCII digits and punctuation, and finds the `;` of a
+  parameter with a byte scan.
+* **The matcher** doesn't copy ASCII text into a `Vec<char>`, finds where
+  each candidate starts with an SSE2 scan, and skips the date, timestamp,
+  publication-page, bracket and inner-match regexes when a scan of the
+  candidate's characters shows they can't match.
+
+The comparison against python-phonenumbers found two existing differences,
+now fixed:
+
+* The pattern for matching brackets had a stray `]`, so the matcher
+  rejected some candidates with a bracketed group after the first one: in
+  `call 1 (784) 266-1234 now` with region `US` it found `(784) 266-1234`
+  where python finds `1 (784) 266-1234`.
+* The full-width extension label `ｅｘｔｎ` required its final `ｎ`; python
+  also accepts `ｅｘｔ`.
+
+Also fixed: using an `AsYouTypeFormatter` or `PhoneNumberMatcher` from a
+thread other than the one that created it raised `PanicException`. Python
+allows it.
+
+Checked against python-phonenumbers on 125,000 parse and format results,
+84,000 as-you-type digit sequences and 12,000 matcher texts at every
+leniency (every region's example numbers plus mutations): no differences.

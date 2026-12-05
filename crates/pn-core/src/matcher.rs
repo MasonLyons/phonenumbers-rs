@@ -58,7 +58,7 @@ fn matching_brackets_pattern() -> &'static str {
 fn build_matching_brackets_pattern() -> String {
     let np = non_parens();
     format!(
-        "(?:[{OPENING_PARENS}])?(?:{np}+[{CLOSING_PARENS}])?{np}+(?:[{OPENING_PARENS}]{np}+[{CLOSING_PARENS}]]){{0,3}}{np}*"
+        "(?:[{OPENING_PARENS}])?(?:{np}+[{CLOSING_PARENS}])?{np}+(?:[{OPENING_PARENS}]{np}+[{CLOSING_PARENS}]){{0,3}}{np}*"
     )
 }
 
@@ -151,6 +151,68 @@ const INNER_MATCHES_PATTERNS: [&str; 6] = [
     r"\.+\s*([^.]+)",
     r"\s+(\S+)",
 ];
+
+/// Which characters a candidate contains, for skipping patterns that can't
+/// match it.
+struct CandidateChars {
+    ascii: bool,
+    slash: bool,
+    space: bool,
+    dash: bool,
+    open_paren: bool,
+    /// Any of `(`, `)`, `[`, `]`.
+    bracket: bool,
+}
+
+impl CandidateChars {
+    fn scan(candidate: &str) -> Self {
+        let mut c = Self {
+            ascii: true,
+            slash: false,
+            space: false,
+            dash: false,
+            open_paren: false,
+            bracket: false,
+        };
+        for &b in candidate.as_bytes() {
+            match b {
+                b'/' => c.slash = true,
+                b' ' => c.space = true,
+                b'-' => c.dash = true,
+                b'(' => {
+                    c.open_paren = true;
+                    c.bracket = true;
+                }
+                b')' | b'[' | b']' => c.bracket = true,
+                0x80.. => c.ascii = false,
+                _ => {}
+            }
+        }
+        c
+    }
+}
+
+/// Bit `i` is clear only when `INNER_MATCHES_PATTERNS[i]` can't match
+/// anywhere in `candidate`, because it lacks a character every match of
+/// that pattern contains: `/`, `(`, `-`, a non-ASCII dash, `.`, and
+/// whitespace (ASCII `\t`..`\r` and space; every other `\s` character is
+/// non-ASCII). Any non-ASCII byte sets the bits that a non-ASCII character
+/// could satisfy.
+fn inner_match_prefilter(candidate: &str) -> u8 {
+    let mut present = 0u8;
+    for &b in candidate.as_bytes() {
+        present |= match b {
+            b'/' => 1 << 0,
+            b'(' => 1 << 1,
+            b'-' => 1 << 2,
+            b'.' => 1 << 4,
+            b'\t'..=b'\r' | b' ' => 1 << 5,
+            0x80.. => 1 << 3 | 1 << 5,
+            _ => 0,
+        };
+    }
+    present
+}
 
 // --- verification helpers ---------------------------------------------------
 
@@ -446,10 +508,8 @@ fn is_national_prefix_present_if_required(numobj: &PhoneNumber) -> bool {
         return true;
     };
     let national_number = national_significant_number(numobj);
-    let format_rule = crate::format::choose_formatting_pattern_for_number(
-        metadata.number_format,
-        &national_number,
-    );
+    let format_rule =
+        crate::format::choose_formatting_pattern_static(metadata.number_format, &national_number);
     if let Some(rule) = format_rule {
         if let Some(npfr) = rule.national_prefix_formatting_rule {
             if !npfr.is_empty() {
@@ -491,8 +551,11 @@ impl PhoneNumberMatch {
 
 /// python `PhoneNumberMatcher`.
 pub struct PhoneNumberMatcher {
-    /// Code points, for python-style indexing.
+    /// Code points, for python-style indexing; empty when the text is
+    /// ASCII, where code points and bytes coincide.
     text: Vec<char>,
+    /// Length of the text in code points.
+    text_len: usize,
     /// The same text as UTF-8, for the regex engine.
     text_utf8: String,
     preferred_region: Option<String>,
@@ -513,8 +576,10 @@ impl PhoneNumberMatcher {
         if max_tries < 0 {
             return Err(PhoneNumberMatcherError::NegativeTries);
         }
+        let (chars, text_len) = text_code_points(text);
         Ok(Self {
-            text: text.chars().collect(),
+            text: chars,
+            text_len,
             text_utf8: text.to_owned(),
             preferred_region: region.map(|r| r.to_uppercase()),
             leniency,
@@ -525,8 +590,10 @@ impl PhoneNumberMatcher {
     }
 
     pub fn with_defaults(text: &str, region: Option<&str>) -> Self {
+        let (chars, text_len) = text_code_points(text);
         Self {
-            text: text.chars().collect(),
+            text: chars,
+            text_len,
             text_utf8: text.to_owned(),
             preferred_region: region.map(|r| r.to_uppercase()),
             leniency: Leniency::Valid,
@@ -542,7 +609,16 @@ impl PhoneNumberMatcher {
     }
 
     fn is_ascii(&self) -> bool {
-        self.text.len() == self.text_utf8.len()
+        self.text_len == self.text_utf8.len()
+    }
+
+    /// The code point at index `cp` (< `text_len`).
+    fn char_at(&self, cp: usize) -> char {
+        if self.is_ascii() {
+            char::from(self.text_utf8.as_bytes()[cp])
+        } else {
+            self.text[cp]
+        }
     }
 
     fn cp_to_byte(&self, cp: usize) -> usize {
@@ -610,10 +686,7 @@ impl PhoneNumberMatcher {
         loop {
             // Any byte that starts a non-ASCII character could be a Unicode
             // digit or a full-width bracket or plus sign.
-            let offset = bytes
-                .get(pos..)?
-                .iter()
-                .position(|&b| matches!(b, b'0'..=b'9' | b'(' | b'[' | b'+' | 0xC0..))?;
+            let offset = phonenumbers_rs_simd::find_number_start(bytes.get(pos..)?)?;
             pos += offset;
             if let Some(bounds) =
                 engine::match_bounds_at_static(matching_pattern(), text, true, pos)
@@ -625,10 +698,15 @@ impl PhoneNumberMatcher {
     }
 
     fn extract_match(&mut self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
-        if engine::search_static(slash_separated_dates_pattern(), candidate, false).is_some() {
+        // Each pattern needs a character the scan looks for: a `/`, and a
+        // space.
+        let chars = CandidateChars::scan(candidate);
+        if chars.slash
+            && engine::search_static(slash_separated_dates_pattern(), candidate, false).is_some()
+        {
             return None;
         }
-        if engine::search_static(time_stamps_pattern(), candidate, false).is_some() {
+        if chars.space && engine::search_static(time_stamps_pattern(), candidate, false).is_some() {
             let following = self.text_from(offset + candidate.chars().count());
             if engine::is_match_here_static(time_stamps_suffix_pattern(), following) {
                 return None;
@@ -641,7 +719,12 @@ impl PhoneNumberMatcher {
     }
 
     fn extract_inner_match(&mut self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
-        for pattern in INNER_MATCHES_PATTERNS {
+        let present = inner_match_prefilter(candidate);
+        for (i, pattern) in INNER_MATCHES_PATTERNS.into_iter().enumerate() {
+            if present & (1 << i) == 0 {
+                // The pattern can't match anywhere in the candidate.
+                continue;
+            }
             let mut group_match = engine::search_static(pattern, candidate, false);
             let mut is_first_match = true;
             while let Some(gm) = group_match {
@@ -674,16 +757,32 @@ impl PhoneNumberMatcher {
 
     fn parse_and_verify(&self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
         // brackets must match and this shouldn't be a publication page.
-        if !engine::fullmatch_static(matching_brackets_pattern(), candidate)
-            || engine::search_static(pub_pages_pattern(), candidate, false).is_some()
+        let chars = CandidateChars::scan(candidate);
+        let brackets_match = if chars.ascii && !chars.bracket {
+            // The pattern's `[^brackets]+` then takes the whole candidate.
+            !candidate.is_empty()
+        } else {
+            engine::fullmatch_static(matching_brackets_pattern(), candidate)
+        };
+        // A publication page needs a `-` and a `(`.
+        if !brackets_match
+            || (chars.dash
+                && chars.open_paren
+                && engine::search_static(pub_pages_pattern(), candidate, false).is_some())
         {
             return None;
         }
         if self.leniency >= Leniency::Valid {
             if offset > 0 {
-                let lead = lead_class();
-                if !engine::is_match_here_static(lead, candidate) {
-                    let previous_char = self.text[offset - 1];
+                // python `_LEAD_CLASS.match(candidate)`: one opening bracket
+                // or plus sign.
+                let leads = matches!(
+                    candidate.chars().next(),
+                    Some('(' | '[' | '+' | '\u{FF08}' | '\u{FF3B}' | '\u{FF0B}')
+                );
+                debug_assert_eq!(leads, engine::is_match_here_static(lead_class(), candidate));
+                if !leads {
+                    let previous_char = self.char_at(offset - 1);
                     if is_invalid_punctuation_symbol(previous_char)
                         || is_latin_letter(previous_char)
                     {
@@ -692,8 +791,8 @@ impl PhoneNumberMatcher {
                 }
             }
             let last_char_index = offset + candidate.chars().count();
-            if last_char_index < self.text.len() {
-                let next_char = self.text[last_char_index];
+            if last_char_index < self.text_len {
+                let next_char = self.char_at(last_char_index);
                 if is_invalid_punctuation_symbol(next_char) || is_latin_letter(next_char) {
                     return None;
                 }
@@ -767,6 +866,18 @@ pub fn find_numbers(
 
 // --- helpers ---------------------------------------------------------------
 
+/// The text's code points (none if it is ASCII; see
+/// [`PhoneNumberMatcher::char_at`]) and their number.
+fn text_code_points(text: &str) -> (Vec<char>, usize) {
+    if text.is_ascii() {
+        (Vec::new(), text.len())
+    } else {
+        let chars: Vec<char> = text.chars().collect();
+        let len = chars.len();
+        (chars, len)
+    }
+}
+
 fn is_latin_letter(letter: char) -> bool {
     // python matcher `_is_latin_letter`.
     if !unicode::is_letter(letter) && !unicode::is_non_spacing_mark(letter) {
@@ -799,6 +910,162 @@ fn next_cp(s: &str, pos: usize) -> usize {
 mod tests {
     /// `next_candidate` against the plain unanchored search it replaces,
     /// from every start position of a mix of texts.
+    #[test]
+    fn inner_match_prefilter_is_sound() {
+        // Random strings over the characters the prefilter looks for and
+        // Unicode ones that match `\s` or the dash class.
+        let alphabet: Vec<char> =
+            "0123456789 /(-.\t\n\r\x0b\x0c\x1fa)\u{A0}\u{2003}\u{3000}\u{2012}\u{2015}\u{FF0D}\u{2010}é"
+                .chars()
+                .collect();
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        let mut matched = [0usize; 6];
+        for i in 0..60_000 {
+            let len = i % 12;
+            let mut t = String::new();
+            for _ in 0..len {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                t.push(alphabet[(seed % alphabet.len() as u64) as usize]);
+            }
+            let present = super::inner_match_prefilter(&t);
+            for (k, pattern) in super::INNER_MATCHES_PATTERNS.into_iter().enumerate() {
+                if super::engine::search_static(pattern, &t, false).is_some() {
+                    matched[k] += 1;
+                    assert!(present & (1 << k) != 0, "pattern {k} on {t:?}");
+                }
+            }
+        }
+        assert!(matched.iter().all(|&n| n > 500), "{matched:?}");
+    }
+
+    #[test]
+    fn bracket_pairs_after_the_first_group() {
+        // python `_MATCHING_BRACKETS` allows up to three adjacent bracket
+        // pairs after the first group: `1 (784) 266-1234` matches as a
+        // whole.
+        let ms = super::find_numbers(
+            "call 1 (784) 266-1234 now",
+            Some("US"),
+            super::Leniency::Valid,
+            65535,
+            1,
+        );
+        let found: Vec<(usize, &str)> = ms
+            .iter()
+            .map(|m| (m.start, m.raw_string.as_str()))
+            .collect();
+        assert_eq!(found, [(5, "1 (784) 266-1234")]);
+        // Expected values from upstream's compiled pattern.
+        for (text, expected) in [
+            ("1 (784) 266-1234", true),
+            ("(1) 2 [3] 4 (5) 6 (7) 8", false),
+            ("(1) 2 [3](5)(7) 8", true),
+            ("(1) 2 [3](5)(7)(8) 9", false),
+            ("1 (784)] 266", false),
+            ("1 (784", false),
+        ] {
+            assert_eq!(
+                super::engine::fullmatch_static(super::matching_brackets_pattern(), text),
+                expected,
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn candidate_prefilters_are_sound() {
+        // Strings shaped like the dates, timestamps and publication pages
+        // the patterns look for, with characters swapped in and out.
+        let alphabet: Vec<char> = "0011223399/ -((()[]x.:\u{FF08}\u{FF09}\u{FF0B}+é\n\t\u{A0}"
+            .chars()
+            .collect();
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut hits = [0usize; 4];
+        let templates = [
+            "12/03/2024",
+            "1/2/99",
+            "2012-01-02 12",
+            "20120102  23",
+            "1999/12/31 09",
+            "12-34 (5",
+            "1--2\t(34",
+            "(650) 253-0000",
+            "[12] 34",
+        ];
+        for i in 0..80_000 {
+            let mut t = String::new();
+            let mut rand = || {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                seed
+            };
+            if i % 2 == 0 {
+                for _ in 0..i % 16 {
+                    t.push(alphabet[(rand() % alphabet.len() as u64) as usize]);
+                }
+            } else {
+                // A template with one character replaced, inserted or
+                // dropped, and random text around it.
+                let mut chars: Vec<char> = templates[(rand() % templates.len() as u64) as usize]
+                    .chars()
+                    .collect();
+                let at = (rand() % (chars.len() as u64 + 1)) as usize;
+                let c = alphabet[(rand() % alphabet.len() as u64) as usize];
+                match rand() % 4 {
+                    0 if at < chars.len() => chars[at] = c,
+                    1 => chars.insert(at, c),
+                    2 if at < chars.len() => {
+                        chars.remove(at);
+                    }
+                    _ => {}
+                }
+                for _ in 0..rand() % 3 {
+                    t.push(alphabet[(rand() % alphabet.len() as u64) as usize]);
+                }
+                t.extend(chars);
+                for _ in 0..rand() % 3 {
+                    t.push(alphabet[(rand() % alphabet.len() as u64) as usize]);
+                }
+            }
+            let chars = super::CandidateChars::scan(&t);
+            if super::engine::search_static(super::slash_separated_dates_pattern(), &t, false)
+                .is_some()
+            {
+                hits[0] += 1;
+                assert!(chars.slash, "date {t:?}");
+            }
+            if super::engine::search_static(super::time_stamps_pattern(), &t, false).is_some() {
+                hits[1] += 1;
+                assert!(chars.space, "timestamp {t:?}");
+            }
+            if super::engine::search_static(super::pub_pages_pattern(), &t, false).is_some() {
+                hits[2] += 1;
+                assert!(chars.dash && chars.open_paren, "pages {t:?}");
+            }
+            if chars.ascii && !chars.bracket {
+                hits[3] += 1;
+                assert_eq!(
+                    !t.is_empty(),
+                    super::engine::fullmatch_static(super::matching_brackets_pattern(), &t),
+                    "brackets {t:?}"
+                );
+            }
+            let leads = matches!(
+                t.chars().next(),
+                Some('(' | '[' | '+' | '\u{FF08}' | '\u{FF3B}' | '\u{FF0B}')
+            );
+            assert_eq!(
+                leads,
+                super::engine::is_match_here_static(super::lead_class(), &t),
+                "lead {t:?}"
+            );
+        }
+        assert!(hits.iter().all(|&n| n > 1000), "{hits:?}");
+    }
+
     #[test]
     fn next_candidate_matches_search() {
         let mut texts: Vec<String> = [

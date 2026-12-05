@@ -19,7 +19,7 @@ pub fn metadata_for_region(region_code: &str) -> Option<&'static RegionMetadata>
 
 /// python `metadata_for_nongeo_region(country_calling_code)`.
 pub fn metadata_for_nongeo_region(country_calling_code: u32) -> Option<&'static RegionMetadata> {
-    phonenumbers_rs_metadata::region_for(&country_calling_code.to_string())
+    phonenumbers_rs_metadata::region_for_calling_code(country_calling_code)
 }
 
 /// python `PhoneMetadata.metadata_for_region_or_calling_code`.
@@ -52,11 +52,34 @@ pub fn region_code_for_country_code(country_code: u32) -> &'static str {
 
 /// python `_is_valid_region_code`.
 pub fn is_valid_region_code(region_code: &str) -> bool {
-    // The list is sorted (see `supported_regions`). A linear scan cost over
-    // 1 µs for regions late in the alphabet, such as "US", on every parse.
-    phonenumbers_rs_metadata::supported_regions()
-        .binary_search(&region_code)
-        .is_ok()
+    // Two upper-case letters (every supported region) index a 26 × 26
+    // table; anything else is looked up in the sorted list.
+    static TABLE: std::sync::LazyLock<[bool; 26 * 26]> = std::sync::LazyLock::new(|| {
+        let mut table = [false; 26 * 26];
+        for region in phonenumbers_rs_metadata::supported_regions() {
+            if let Some(slot) = letter_slot(region) {
+                table[slot] = true;
+            }
+        }
+        table
+    });
+    match letter_slot(region_code) {
+        Some(slot) => TABLE[slot],
+        None => phonenumbers_rs_metadata::supported_regions()
+            .binary_search(&region_code)
+            .is_ok(),
+    }
+}
+
+/// Slot of a two-upper-case-letter string in a 26 × 26 table.
+#[inline]
+fn letter_slot(code: &str) -> Option<usize> {
+    match *code.as_bytes() {
+        [a @ b'A'..=b'Z', b @ b'A'..=b'Z'] => {
+            Some(usize::from(a - b'A') * 26 + usize::from(b - b'A'))
+        }
+        _ => None,
+    }
 }
 
 /// python `ValidationResult`.

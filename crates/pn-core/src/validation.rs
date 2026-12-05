@@ -61,6 +61,14 @@ fn nsn_len(numobj: &PhoneNumber) -> usize {
     zeros + digits
 }
 
+/// "00" "01" ... "99".
+const DIGIT_PAIRS: &[u8; 200] = b"\
+0001020304050607080910111213141516171819\
+2021222324252627282930313233343536373839\
+4041424344454647484950515253545556575859\
+6061626364656667686970717273747576777879\
+8081828384858687888990919293949596979899";
+
 pub(crate) fn nsn(numobj: &PhoneNumber) -> Nsn {
     let mut out = Nsn {
         buf: [b'0'; 30],
@@ -77,13 +85,16 @@ pub(crate) fn nsn(numobj: &PhoneNumber) -> Nsn {
     let mut digits = [0u8; 20];
     let mut n = numobj.national_number.unwrap_or(0);
     let mut i = digits.len();
-    loop {
+    // Two digits per division.
+    while n >= 10 {
+        let pair = (n % 100) as usize * 2;
+        n /= 100;
+        i -= 2;
+        digits[i..i + 2].copy_from_slice(&DIGIT_PAIRS[pair..pair + 2]);
+    }
+    if n > 0 || i == digits.len() {
         i -= 1;
-        digits[i] = b'0' + (n % 10) as u8;
-        n /= 10;
-        if n == 0 {
-            break;
-        }
+        digits[i] = b'0' + n as u8;
     }
     let tail = &digits[i..];
     out.buf[out.len..out.len + tail.len()].copy_from_slice(tail);
@@ -797,6 +808,24 @@ mod tests {
                 };
                 assert_eq!(nsn_len(&n), nsn(&n).len(), "{n:?}");
             }
+        }
+    }
+
+    #[test]
+    fn nsn_digits_match_to_string() {
+        let mut values: Vec<u64> = (0..=1000).collect();
+        let mut p = 1u64;
+        while let Some(next) = p.checked_mul(10) {
+            values.extend([p - 1, p, p + 1, next / 3]);
+            p = next;
+        }
+        values.extend([u64::MAX, u64::MAX - 1, 6_502_530_000]);
+        for value in values {
+            let n = PhoneNumber {
+                national_number: Some(value),
+                ..PhoneNumber::default()
+            };
+            assert_eq!(&*nsn(&n), value.to_string(), "{value}");
         }
     }
 

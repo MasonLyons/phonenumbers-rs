@@ -4,7 +4,6 @@
 use phonenumbers_rs_metadata::structs::{NumberDesc, NumberFormat, RegionMetadata};
 
 use crate::engine;
-use crate::normalize::normalize_diallable_chars_only;
 use crate::parse::{extract_country_code, VALID_PUNCTUATION};
 use crate::region_meta::{
     metadata_for_nongeo_region, region_code_for_country_code, REGION_CODE_FOR_NON_GEO_ENTITY,
@@ -67,15 +66,17 @@ fn get_metadata_for_region(region_code: &str) -> &'static RegionMetadata {
 
 fn eligible_format_pattern() -> &'static str {
     static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_eligible_format_pattern);
-    &P
+    P.as_str()
 }
 
 fn build_eligible_format_pattern() -> String {
     format!("[{VALID_PUNCTUATION}]*\\\\1[{VALID_PUNCTUATION}]*(\\\\\\d[{VALID_PUNCTUATION}]*)*")
 }
 
+/// python `_NATIONAL_PREFIX_SEPARATORS_PATTERN.search(rule)`: the pattern
+/// is the character class `[- ]`.
 fn national_prefix_separators_found(rule: &str) -> bool {
-    engine::search("[- ]", rule, false).is_some()
+    rule.bytes().any(|b| b == b'-' || b == b' ')
 }
 
 /// python `AsYouTypeFormatter`.
@@ -240,7 +241,7 @@ impl AsYouTypeFormatter {
                 continue;
             }
             let fmt = this_format.format.unwrap_or("");
-            if engine::fullmatch(eligible, fmt, false) {
+            if engine::fullmatch_static(eligible, fmt) {
                 self.possible_formats.push(*this_format);
             }
         }
@@ -262,7 +263,7 @@ impl AsYouTypeFormatter {
                 .min(num_format.leading_digits_pattern.len() as i64 - 1)
                 as usize;
             let pattern = num_format.leading_digits_pattern[last];
-            if !engine::is_match_here(pattern, leading_digits, false) {
+            if !engine::is_match_here_static(pattern, leading_digits) {
                 ii -= 1;
                 self.possible_formats.remove(ii);
             }
@@ -281,24 +282,33 @@ impl AsYouTypeFormatter {
         false
     }
 
-    fn get_formatting_template(&self, number_pattern: &str, number_format: &str) -> String {
-        // Create a phone number consisting only of the digit 9 that matches
-        // the number_pattern by applying the pattern to the longest number.
-        let longest_phone_number = "999999999999999";
-        let Some(m) = engine::search(number_pattern, longest_phone_number, false) else {
-            return String::new();
-        };
-        let a_phone_number = &longest_phone_number[m.start..m.end];
-        if a_phone_number.chars().count() < self.national_number.chars().count() {
-            return String::new();
+    fn get_formatting_template(
+        &self,
+        number_pattern: &'static str,
+        number_format: &'static str,
+    ) -> String {
+        match formatting_template_for(number_pattern, number_format) {
+            Some((len, template)) if len >= self.national_number.chars().count() => {
+                template.to_string()
+            }
+            _ => String::new(),
         }
-        let template = engine::sub(number_pattern, number_format, a_phone_number, false, None)
-            .unwrap_or_default();
-        // Replace each digit with the placeholder character.
-        template.replace('9', &DIGIT_PLACEHOLDER.to_string())
     }
 
     pub fn input_digit(&mut self, next_char: char, remember_position: bool) -> String {
+        self.input_digit_str(next_char, remember_position)
+            .to_string()
+    }
+
+    /// [`input_digit`](Self::input_digit), returning the formatted output
+    /// as a borrowed string instead of a copy.
+    pub fn input_digit_str(&mut self, next_char: char, remember_position: bool) -> &str {
+        self.input_digit_internal(next_char, remember_position);
+        &self.current_output
+    }
+
+    /// python `input_digit`, leaving its result in `current_output`.
+    fn input_digit_internal(&mut self, next_char: char, remember_position: bool) {
         self.accrued_input.push(next_char);
         if remember_position {
             self.original_position = self.accrued_input.chars().count();
@@ -312,27 +322,27 @@ impl AsYouTypeFormatter {
         }
         if !self.able_to_format {
             if self.input_has_formatting {
-                self.current_output = self.accrued_input.clone();
-                return self.current_output.clone();
+                self.current_output.clone_from(&self.accrued_input);
+                return;
             } else if self.attempt_to_extract_idd() {
                 if self.attempt_to_extract_ccc() {
                     self.current_output = self.attempt_to_choose_pattern_with_prefix_extracted();
-                    return self.current_output.clone();
+                    return;
                 }
             } else if self.able_to_extract_longer_ndd() {
                 self.prefix_before_national_number
                     .push(SEPARATOR_BEFORE_NATIONAL_NUMBER);
                 self.current_output = self.attempt_to_choose_pattern_with_prefix_extracted();
-                return self.current_output.clone();
+                return;
             }
-            self.current_output = self.accrued_input.clone();
-            return self.current_output.clone();
+            self.current_output.clone_from(&self.accrued_input);
+            return;
         }
 
         let len_input = self.accrued_input_without_formatting.chars().count();
         if len_input <= 2 {
-            self.current_output = self.accrued_input.clone();
-            return self.current_output.clone();
+            self.current_output.clone_from(&self.accrued_input);
+            return;
         } else if len_input == 3 {
             if self.attempt_to_extract_idd() {
                 self.is_expecting_country_calling_code = true;
@@ -340,18 +350,18 @@ impl AsYouTypeFormatter {
                 let extracted = self.remove_national_prefix_from_national_number();
                 self.extracted_national_prefix = extracted;
                 self.current_output = self.attempt_to_choose_formatting_pattern();
-                return self.current_output.clone();
+                return;
             }
         }
         if self.is_expecting_country_calling_code {
             if self.attempt_to_extract_ccc() {
                 self.is_expecting_country_calling_code = false;
             }
-            self.current_output = format!(
-                "{}{}",
-                self.prefix_before_national_number, self.national_number
-            );
-            return self.current_output.clone();
+            self.current_output.clear();
+            self.current_output
+                .push_str(&self.prefix_before_national_number);
+            self.current_output.push_str(&self.national_number);
+            return;
         }
 
         if !self.possible_formats.is_empty() {
@@ -359,24 +369,22 @@ impl AsYouTypeFormatter {
             let formatted_number = self.attempt_to_format_accrued_digits();
             if !formatted_number.is_empty() {
                 self.current_output = formatted_number;
-                return self.current_output.clone();
+                return;
             }
-            let national = self.national_number.clone();
+            let national = std::mem::take(&mut self.national_number);
             self.narrow_down_possible_formats(&national);
+            self.national_number = national;
             if self.maybe_create_new_template() {
                 self.current_output = self.input_accrued_national_number();
-                return self.current_output.clone();
+                return;
             }
             if self.able_to_format {
                 self.current_output = self.append_national_number(&temp_national_number);
-                self.current_output.clone()
             } else {
-                self.current_output = self.accrued_input.clone();
-                self.current_output.clone()
+                self.current_output.clone_from(&self.accrued_input);
             }
         } else {
             self.current_output = self.attempt_to_choose_formatting_pattern();
-            self.current_output.clone()
         }
     }
 
@@ -418,7 +426,7 @@ impl AsYouTypeFormatter {
         for i in 0..self.possible_formats.len() {
             let number_format = self.possible_formats[i];
             let pattern = number_format.pattern;
-            if !engine::fullmatch(pattern, &self.national_number, false) {
+            if !engine::fullmatch_static(pattern, &self.national_number) {
                 continue;
             }
             self.should_add_space_after_national_prefix =
@@ -426,7 +434,7 @@ impl AsYouTypeFormatter {
                     None => false,
                     Some(rule) => national_prefix_separators_found(rule),
                 };
-            let formatted_number = engine::sub(
+            let formatted_number = engine::sub_static(
                 pattern,
                 number_format.format.unwrap_or(""),
                 &self.national_number,
@@ -435,8 +443,12 @@ impl AsYouTypeFormatter {
             )
             .unwrap_or_default();
             let full_output = self.append_national_number(&formatted_number);
-            let digits_only = normalize_diallable_chars_only(&full_output);
-            if digits_only == self.accrued_input_without_formatting {
+            // `normalize_diallable_chars_only(full_output) == accrued`: the
+            // diallable characters are all ASCII.
+            let diallable = full_output
+                .bytes()
+                .filter(|b| matches!(b, b'0'..=b'9' | b'+' | b'*' | b'#'));
+            if diallable.eq(self.accrued_input_without_formatting.bytes()) {
                 return full_output;
             }
         }
@@ -465,21 +477,17 @@ impl AsYouTypeFormatter {
     }
 
     fn append_national_number(&self, national_number: &str) -> String {
-        if self.should_add_space_after_national_prefix
-            && !self.prefix_before_national_number.is_empty()
-            && !self
-                .prefix_before_national_number
-                .ends_with(SEPARATOR_BEFORE_NATIONAL_NUMBER)
-        {
-            format!(
-                "{}{}{}",
-                self.prefix_before_national_number,
-                SEPARATOR_BEFORE_NATIONAL_NUMBER,
-                national_number
-            )
-        } else {
-            format!("{}{}", self.prefix_before_national_number, national_number)
+        let prefix = &self.prefix_before_national_number;
+        let separator = self.should_add_space_after_national_prefix
+            && !prefix.is_empty()
+            && !prefix.ends_with(SEPARATOR_BEFORE_NATIONAL_NUMBER);
+        let mut out = String::with_capacity(prefix.len() + 1 + national_number.len());
+        out.push_str(prefix);
+        if separator {
+            out.push(SEPARATOR_BEFORE_NATIONAL_NUMBER);
         }
+        out.push_str(national_number);
+        out
     }
 
     fn attempt_to_choose_formatting_pattern(&mut self) -> String {
@@ -502,19 +510,23 @@ impl AsYouTypeFormatter {
     }
 
     fn input_accrued_national_number(&mut self) -> String {
-        let national_chars: Vec<char> = self.national_number.chars().collect();
-        if !national_chars.is_empty() {
-            let mut temp_national_number = String::new();
-            for c in national_chars {
-                temp_national_number = self.input_digit_helper(c);
-            }
-            if self.able_to_format {
-                self.append_national_number(&temp_national_number)
-            } else {
-                self.accrued_input.clone()
-            }
-        } else {
-            self.prefix_before_national_number.clone()
+        if self.national_number.is_empty() {
+            return self.prefix_before_national_number.clone();
+        }
+        // Only the last digit's result is used. The helper doesn't touch
+        // the national number, nor the template once it has returned.
+        let national = std::mem::take(&mut self.national_number);
+        let mut last = None;
+        for c in national.chars() {
+            last = self.fill_next_placeholder(c);
+        }
+        self.national_number = national;
+        if !self.able_to_format {
+            return self.accrued_input.clone();
+        }
+        match last {
+            Some(end_byte) => self.append_national_number(&self.formatting_template[..end_byte]),
+            None => self.append_national_number(&self.accrued_input),
         }
     }
 
@@ -534,7 +546,7 @@ impl AsYouTypeFormatter {
                 .push(SEPARATOR_BEFORE_NATIONAL_NUMBER);
             self.is_complete_number = true;
         } else if let Some(npp) = self.current_metadata.national_prefix_for_parsing {
-            if let Some(m) = engine::match_here(npp, &self.national_number, false) {
+            if let Some(m) = engine::match_here_static(npp, &self.national_number, false) {
                 if m.end > 0 {
                     // When the national prefix is detected, use international
                     // formatting rules.
@@ -551,15 +563,21 @@ impl AsYouTypeFormatter {
     }
 
     fn attempt_to_extract_idd(&mut self) -> bool {
-        let idd_pattern = format!(
-            "\\+|{}",
-            self.current_metadata.international_prefix.unwrap_or("")
-        );
-        if let Some(m) =
-            engine::match_here(&idd_pattern, &self.accrued_input_without_formatting, false)
-        {
+        // python matches `"\\+|" + (international_prefix or "")`. The `\+`
+        // alternative is tried first, and the rest is the prefix pattern's
+        // own alternatives, so this is a plus sign or the prefix pattern (an
+        // empty pattern matches the empty string).
+        let input = &self.accrued_input_without_formatting;
+        let end = if input.starts_with(PLUS_SIGN) {
+            Some(PLUS_SIGN.len_utf8())
+        } else {
+            match self.current_metadata.international_prefix {
+                None | Some("") => Some(0),
+                Some(idd) => engine::match_here_static(idd, input, false).map(|m| m.end),
+            }
+        };
+        if let Some(start) = end {
             self.is_complete_number = true;
-            let start = m.end;
             self.national_number = self.accrued_input_without_formatting[start..].to_string();
             self.prefix_before_national_number =
                 self.accrued_input_without_formatting[..start].to_string();
@@ -617,22 +635,41 @@ impl AsYouTypeFormatter {
     }
 
     fn input_digit_helper(&mut self, next_char: char) -> String {
+        match self.fill_next_placeholder(next_char) {
+            Some(end_byte) => self.formatting_template[..end_byte].to_string(),
+            None => self.accrued_input.clone(),
+        }
+    }
+
+    /// python `_input_digit_helper`, without building its result: `Some(n)`
+    /// when the result is the first `n` bytes of the formatting template,
+    /// `None` when it is the accrued input.
+    fn fill_next_placeholder(&mut self, next_char: char) -> Option<usize> {
         // The formatting template is not guaranteed to have a value.
-        let start_byte = cp_to_byte(&self.formatting_template, self.last_match_position);
-        if self.formatting_template[start_byte..].contains(DIGIT_PLACEHOLDER) {
-            // Reset to search for the placeholder from the start of the
-            // string (python behaviour).
-            let byte_idx = self.formatting_template.find(DIGIT_PLACEHOLDER).unwrap();
+        // python checks for a placeholder at or after `last_match_position`,
+        // then replaces the first one in the template. Placeholders are
+        // filled from the left, so the first one is normally past that
+        // position already; only otherwise is the check made separately.
+        let first = find_placeholder(&self.formatting_template, 0).map(|byte_idx| {
             let char_idx = self.formatting_template[..byte_idx].chars().count();
-            let mut new_template = String::with_capacity(self.formatting_template.len());
-            new_template.push_str(&self.formatting_template[..byte_idx]);
-            new_template.push(next_char);
-            new_template
-                .push_str(&self.formatting_template[byte_idx + DIGIT_PLACEHOLDER.len_utf8()..]);
-            self.formatting_template = new_template;
+            (byte_idx, char_idx)
+        });
+        let found = match first {
+            None => None,
+            Some((_, char_idx)) if char_idx >= self.last_match_position => first,
+            Some(_) => {
+                let start_byte = cp_to_byte(&self.formatting_template, self.last_match_position);
+                find_placeholder(&self.formatting_template, start_byte).and(first)
+            }
+        };
+        if let Some((byte_idx, char_idx)) = found {
+            let mut buf = [0u8; 4];
+            self.formatting_template.replace_range(
+                byte_idx..byte_idx + DIGIT_PLACEHOLDER.len_utf8(),
+                next_char.encode_utf8(&mut buf),
+            );
             self.last_match_position = char_idx;
-            let end_byte = cp_to_byte(&self.formatting_template, char_idx + 1);
-            self.formatting_template[..end_byte].to_string()
+            Some(byte_idx + next_char.len_utf8())
         } else {
             if self.possible_formats.len() == 1 {
                 // More digits entered than we could handle, and there are no
@@ -640,9 +677,66 @@ impl AsYouTypeFormatter {
                 self.able_to_format = false;
             }
             self.current_formatting_pattern.clear();
-            self.accrued_input.clone()
+            None
         }
     }
+}
+
+/// What [`formatting_template_for`] returns.
+type Template = Option<(usize, std::rc::Rc<str>)>;
+
+/// The formatting template for a format, before the length check against
+/// the national number: python applies `pattern` to the longest number
+/// (fifteen 9s), formats what it matched with `format`, and turns each 9
+/// into a placeholder. Returns the length of what the pattern matched and
+/// the template, or `None` if the pattern doesn't match. Metadata patterns
+/// and formats are `'static`, so each pair is computed once per thread and
+/// keyed by address.
+fn formatting_template_for(number_pattern: &'static str, number_format: &'static str) -> Template {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    type Key = (usize, usize, usize, usize);
+    thread_local! {
+        static CACHE: RefCell<HashMap<Key, Template>> = RefCell::default();
+    }
+    let key = (
+        number_pattern.as_ptr() as usize,
+        number_pattern.len(),
+        number_format.as_ptr() as usize,
+        number_format.len(),
+    );
+    if let Some(hit) = CACHE.with(|c| c.borrow().get(&key).cloned()) {
+        return hit;
+    }
+    let computed = (|| {
+        let longest_phone_number = "999999999999999";
+        let m = engine::search_static(number_pattern, longest_phone_number, false)?;
+        let a_phone_number = &longest_phone_number[m.start..m.end];
+        let template =
+            engine::sub_static(number_pattern, number_format, a_phone_number, false, None)
+                .unwrap_or_default();
+        // Replace each digit with the placeholder character.
+        let template = template.replace('9', &DIGIT_PLACEHOLDER.to_string());
+        Some((a_phone_number.chars().count(), std::rc::Rc::from(template)))
+    })();
+    CACHE.with(|c| c.borrow_mut().insert(key, computed.clone()));
+    computed
+}
+
+/// Byte offset of the first [`DIGIT_PLACEHOLDER`] in `s` at or after byte
+/// `from` (a char boundary).
+fn find_placeholder(s: &str, from: usize) -> Option<usize> {
+    const P: [u8; 3] = [0xE2, 0x80, 0x88];
+    debug_assert_eq!(DIGIT_PLACEHOLDER.encode_utf8(&mut [0; 4]).as_bytes(), P);
+    let bytes = &s.as_bytes()[from..];
+    let mut i = 0;
+    while i + 3 <= bytes.len() {
+        if bytes[i] == P[0] && bytes[i + 1] == P[1] && bytes[i + 2] == P[2] {
+            return Some(from + i);
+        }
+        i += 1;
+    }
+    None
 }
 
 fn cp_to_byte(s: &str, cp_index: usize) -> usize {
