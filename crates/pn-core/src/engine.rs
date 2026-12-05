@@ -154,7 +154,47 @@ static SHARED: LazyLock<RwLock<[SharedMap; 4]>> = LazyLock::new(Default::default
 /// Patterns with `'static` lifetime, keyed by `(address, length, slot)`
 /// (slot as in [`slot_index`]): a `'static` string is never freed or moved,
 /// so its address identifies its contents for the life of the process.
-type StaticMap = HashMap<(usize, usize, u8), LocalEntry, BuildHasherDefault<FxHasher>>;
+type StaticMap = HashMap<StaticKey, LocalEntry, BuildHasherDefault<StaticKeyHasher>>;
+
+/// `(address, length, slot)` of a `'static` pattern, packed into one word
+/// pair so that hashing it is a single multiply.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct StaticKey(u128);
+
+impl StaticKey {
+    #[inline]
+    fn new(pattern: &'static str, slot: usize) -> Self {
+        let addr = pattern.as_ptr() as usize as u128;
+        let len = pattern.len() as u128;
+        // Lengths and addresses fit in 64 bits each; the slot (< 4) goes in
+        // the top bits, above any length a `str` can have.
+        Self(addr | (len << 64) | ((slot as u128) << 126))
+    }
+}
+
+/// Hasher for [`StaticKey`]: folds the two halves and multiplies once.
+#[derive(Default)]
+struct StaticKeyHasher(u64);
+
+impl Hasher for StaticKeyHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        // Not used by `StaticKey`; kept correct for completeness.
+        for &b in bytes {
+            self.0 = (self.0.rotate_left(5) ^ u64::from(b)).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+    }
+
+    #[inline]
+    fn write_u128(&mut self, n: u128) {
+        let folded = (n as u64) ^ ((n >> 64) as u64).rotate_left(29);
+        self.0 = folded.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    }
+
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0 ^ (self.0 >> 29)
+    }
+}
 
 thread_local! {
     static LOCAL: RefCell<[LocalMap; 4]> = RefCell::default();
@@ -233,11 +273,7 @@ fn with_static<R>(
     case_insensitive: bool,
     f: impl FnOnce(&Compiled, &CapsCell) -> R,
 ) -> Option<R> {
-    let key = (
-        pattern.as_ptr() as usize,
-        pattern.len(),
-        slot_index(form, case_insensitive) as u8,
-    );
+    let key = StaticKey::new(pattern, slot_index(form, case_insensitive));
     STATIC.with(|map| {
         if let Some(entry) = map.borrow().get(&key) {
             return entry.compiled.as_deref().map(|c| f(c, &entry.caps));
@@ -353,17 +389,23 @@ impl DigitGroups {
     /// Group spans of the leftmost-first match starting at `start`, written
     /// into `spans` (index 0 is the whole match). `false` if none.
     fn match_at(&self, len: usize, start: usize, spans: &mut Vec<Option<(usize, usize)>>) -> bool {
+        spans.clear();
+        spans.resize(self.groups.len() + 1, None);
+        self.match_into(len, start, spans)
+    }
+
+    /// [`match_at`](Self::match_at) into a slice of exactly
+    /// `groups.len() + 1` spans.
+    fn match_into(&self, len: usize, start: usize, spans: &mut [Option<(usize, usize)>]) -> bool {
         if len - start < self.sum_lo {
             return false;
         }
-        spans.clear();
-        spans.push(None);
         let mut pos = start;
         let mut later_lo = self.sum_lo;
-        for &(lo, hi) in &self.groups {
+        for (span, &(lo, hi)) in spans[1..].iter_mut().zip(&self.groups) {
             later_lo -= lo;
             let take = hi.min(len - pos - later_lo);
-            spans.push(Some((pos, pos + take)));
+            *span = Some((pos, pos + take));
             pos += take;
         }
         spans[0] = Some((start, pos));
@@ -506,6 +548,27 @@ impl DigitDfa {
             s = usize::from(self.trans[s][usize::from(d)]);
         }
         Some(self.eoi[s])
+    }
+
+    /// For `text` of ASCII digits: the patterns that match some prefix of
+    /// it (python `re.match`), and those that fullmatch it. `None` if `text`
+    /// is not all ASCII digits.
+    #[inline]
+    pub(crate) fn prefix_and_full_matches(&self, text: &[u8]) -> Option<(u16, u16)> {
+        let mut s = usize::from(self.start);
+        let mut prefix = 0u16;
+        for &b in text {
+            let d = b.wrapping_sub(b'0');
+            if d > 9 {
+                return None;
+            }
+            s = usize::from(self.trans[s][usize::from(d)]);
+            // Matches ending just before this digit.
+            prefix |= self.now[s];
+        }
+        // Matches ending at the end of the text.
+        let full = self.eoi[s];
+        Some((prefix | full, full))
     }
 
     /// Rewrites the match masks: pattern `i` becomes the bits `bits[i]`.
@@ -861,12 +924,21 @@ fn sub_in(c: &Compiled, cell: &CapsCell, replacement: &str, text: &str, limit: u
 
 fn sub_digits(d: &DigitGroups, replacement: &str, text: &str, limit: usize) -> String {
     let mut out = String::with_capacity(text.len() + replacement.len());
-    let mut spans = Vec::with_capacity(d.groups.len() + 1);
+    // Metadata formats have at most a handful of groups: keep their spans
+    // on the stack.
+    let mut stack = [None; 16];
+    let mut heap = Vec::new();
+    let spans: &mut [Option<(usize, usize)>] = if d.groups.len() < stack.len() {
+        &mut stack[..d.groups.len() + 1]
+    } else {
+        heap.resize(d.groups.len() + 1, None);
+        &mut heap
+    };
     let mut pos = 0usize;
     let mut remaining = limit;
     // Matches are back to back from 0 (see DigitGroups), so there is no
     // unmatched text between them to copy.
-    while remaining > 0 && d.match_at(text.len(), pos, &mut spans) {
+    while remaining > 0 && d.match_into(text.len(), pos, spans) {
         expand_replacement(replacement, text, spans.len(), |g| spans[g], &mut out);
         pos = spans[0].expect("whole match").1;
         remaining -= 1;

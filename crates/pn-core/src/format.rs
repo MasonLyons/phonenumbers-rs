@@ -39,7 +39,7 @@ const SINGLE_INTERNATIONAL_PREFIX: &str = r"[\d]+(?:[~\u{2053}\u{223C}\u{FF5E}][
 /// `[_SEPARATOR_PATTERN]` — VALID_PUNCTUATION repeated.
 fn separator_pattern() -> &'static str {
     static P: std::sync::LazyLock<String> = std::sync::LazyLock::new(build_separator_pattern);
-    &P
+    P.as_str()
 }
 
 fn build_separator_pattern() -> String {
@@ -67,13 +67,118 @@ pub fn choose_formatting_pattern_for_number<'a>(
         if let Some(&last_ld) = num_format.leading_digits_pattern.last() {
             // We always use the last leading_digits_pattern, as it is the most
             // detailed.
-            matched = engine::is_match_here(last_ld, national_number, false);
+            matched = engine::is_match_here_static(last_ld, national_number);
         }
-        if matched && engine::fullmatch(num_format.pattern, national_number, false) {
+        if matched && engine::fullmatch_static(num_format.pattern, national_number) {
             return Some(num_format);
         }
     }
     None
+}
+
+/// [`choose_formatting_pattern_for_number`] for a metadata format list.
+/// Lists are `'static`, so each gets combined digit DFAs, built on first use
+/// and cached by address: one walk of an all-digit national number finds
+/// the first format whose last leading-digits pattern matches a prefix of
+/// it and whose pattern matches all of it, which is python's choice.
+pub(crate) fn choose_formatting_pattern_static(
+    available_formats: &'static [NumberFormat],
+    national_number: &str,
+) -> Option<&'static NumberFormat> {
+    match choose_with_format_dfas(available_formats, national_number) {
+        Some(chosen) => chosen.map(|i| &available_formats[i]),
+        None => choose_formatting_pattern_for_number(available_formats, national_number),
+    }
+}
+
+/// DFAs over a format list, [`FormatDfas::CHUNK`] formats at a time. In
+/// each chunk's DFA, format `k`'s last leading-digits pattern reports bit
+/// `k` and its pattern bit `8 + k`.
+struct FormatDfas {
+    /// `(index of the chunk's first format, its DFA, bits of its formats
+    /// that have no leading-digits pattern)`.
+    chunks: Vec<(usize, engine::DigitDfa, u16)>,
+}
+
+impl FormatDfas {
+    const CHUNK: usize = 8;
+
+    fn build(formats: &[NumberFormat]) -> Option<Self> {
+        let mut chunks = Vec::new();
+        for (c, chunk) in formats.chunks(Self::CHUNK).enumerate() {
+            let (mut patterns, mut bits) = (Vec::new(), Vec::new());
+            let mut no_leading_digits = 0u16;
+            for (k, format) in chunk.iter().enumerate() {
+                match format.leading_digits_pattern.last() {
+                    Some(&ld) => {
+                        patterns.push(ld);
+                        bits.push(1u16 << k);
+                    }
+                    None => no_leading_digits |= 1 << k,
+                }
+                patterns.push(format.pattern);
+                bits.push(1u16 << (8 + k));
+            }
+            let mut dfa = engine::DigitDfa::build_many(&patterns)?;
+            dfa.remap_masks(&bits);
+            chunks.push((c * Self::CHUNK, dfa, no_leading_digits));
+        }
+        Some(Self { chunks })
+    }
+
+    /// `Some(index of the chosen format, if any)`, or `None` if
+    /// `national_number` is not all ASCII digits.
+    fn choose(&self, national_number: &[u8]) -> Option<Option<usize>> {
+        for (first, dfa, no_leading_digits) in &self.chunks {
+            let (prefix, full) = dfa.prefix_and_full_matches(national_number)?;
+            let chosen = (prefix | no_leading_digits) & (full >> 8) & 0xFF;
+            if chosen != 0 {
+                return Some(Some(first + chosen.trailing_zeros() as usize));
+            }
+        }
+        Some(None)
+    }
+}
+
+/// [`FormatDfas::choose`] with the DFAs of a `'static` format list, cached
+/// by its address and length. `None` when the number is not all ASCII
+/// digits or a DFA could not be built (callers then check the formats one
+/// by one).
+fn choose_with_format_dfas(
+    formats: &'static [NumberFormat],
+    national_number: &str,
+) -> Option<Option<usize>> {
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+    use std::sync::{Arc, LazyLock, RwLock};
+    type Map = HashMap<(usize, usize), Option<Arc<FormatDfas>>>;
+    static SHARED: LazyLock<RwLock<Map>> = LazyLock::new(Default::default);
+    thread_local! {
+        static LOCAL: RefCell<Map> = RefCell::default();
+    }
+    if formats.is_empty() {
+        return Some(None);
+    }
+    let key = (formats.as_ptr() as usize, formats.len());
+    let number = national_number.as_bytes();
+    LOCAL.with(|local| {
+        if let Some(slot) = local.borrow().get(&key) {
+            return slot.as_deref()?.choose(number);
+        }
+        let found = SHARED.read().expect("format DFA lock").get(&key).cloned();
+        let slot = match found {
+            Some(slot) => slot,
+            None => SHARED
+                .write()
+                .expect("format DFA lock")
+                .entry(key)
+                .or_insert_with(|| FormatDfas::build(formats).map(Arc::new))
+                .clone(),
+        };
+        let chosen = slot.as_deref().and_then(|dfas| dfas.choose(number));
+        local.borrow_mut().insert(key, slot);
+        chosen
+    })
 }
 
 /// python `_format_nsn_using_pattern`.
@@ -96,7 +201,7 @@ pub fn format_nsn_using_pattern(
         // Replace the $CC in the formatting rule with the desired carrier
         // code, then splice that into the first group reference.
         let cc_format_rule = carrier_rule.replace("$CC", carrier);
-        let rule = engine::sub(
+        let rule = engine::sub_static(
             FIRST_GROUP_PATTERN,
             &cc_format_rule,
             number_format_rule,
@@ -104,7 +209,7 @@ pub fn format_nsn_using_pattern(
             Some(1),
         )
         .unwrap_or_else(|| number_format_rule.to_string());
-        formatted_national_number = engine::sub(
+        formatted_national_number = engine::sub_static(
             formatting_pattern.pattern,
             &rule,
             national_number,
@@ -118,7 +223,7 @@ pub fn format_nsn_using_pattern(
         .filter(|_| number_format == PhoneNumberFormat::National)
     {
         // Use the national prefix formatting rule instead.
-        let first_group_rule = engine::sub(
+        let first_group_rule = engine::sub_static(
             FIRST_GROUP_PATTERN,
             npfr,
             number_format_rule,
@@ -126,7 +231,7 @@ pub fn format_nsn_using_pattern(
             Some(1),
         )
         .unwrap_or_else(|| number_format_rule.to_string());
-        formatted_national_number = engine::sub(
+        formatted_national_number = engine::sub_static(
             formatting_pattern.pattern,
             &first_group_rule,
             national_number,
@@ -135,7 +240,7 @@ pub fn format_nsn_using_pattern(
         )
         .unwrap_or_else(|| national_number.to_string());
     } else {
-        formatted_national_number = engine::sub(
+        formatted_national_number = engine::sub_static(
             formatting_pattern.pattern,
             number_format_rule,
             national_number,
@@ -147,8 +252,8 @@ pub fn format_nsn_using_pattern(
 
     if number_format == PhoneNumberFormat::Rfc3966 {
         // Strip any leading punctuation, then replace the rest with dashes.
-        if engine::is_match_here(separator_pattern(), &formatted_national_number, false) {
-            formatted_national_number = engine::sub(
+        if engine::is_match_here_static(separator_pattern(), &formatted_national_number) {
+            formatted_national_number = engine::sub_static(
                 separator_pattern(),
                 "",
                 &formatted_national_number,
@@ -157,7 +262,7 @@ pub fn format_nsn_using_pattern(
             )
             .unwrap_or_default();
         }
-        formatted_national_number = engine::sub(
+        formatted_national_number = engine::sub_static(
             separator_pattern(),
             "-",
             &formatted_national_number,
@@ -177,13 +282,13 @@ pub fn format_nsn(
     num_format: PhoneNumberFormat,
     carrier_code: Option<&str>,
 ) -> String {
-    let available_formats: &[NumberFormat] =
+    let available_formats: &'static [NumberFormat] =
         if metadata.intl_number_format.is_empty() || num_format == PhoneNumberFormat::National {
             metadata.number_format
         } else {
             metadata.intl_number_format
         };
-    match choose_formatting_pattern_for_number(available_formats, number) {
+    match choose_formatting_pattern_static(available_formats, number) {
         None => number.to_string(),
         Some(pattern) => format_nsn_using_pattern(number, pattern, num_format, carrier_code),
     }
@@ -195,17 +300,67 @@ pub fn prefix_number_with_country_calling_code(
     num_format: PhoneNumberFormat,
     formatted_number: &str,
 ) -> String {
-    // python formats a None country code as the literal string "None".
-    let cc = match country_code {
-        Some(cc) => cc.to_string(),
-        None => "None".to_string(),
+    let mut out = String::with_capacity(formatted_number.len() + 16);
+    push_country_code_prefix(&mut out, country_code, num_format);
+    out.push_str(formatted_number);
+    out
+}
+
+/// Writes what [`prefix_number_with_country_calling_code`] puts before the
+/// formatted number.
+fn push_country_code_prefix(
+    out: &mut String,
+    country_code: Option<u32>,
+    num_format: PhoneNumberFormat,
+) {
+    let (before, after) = match num_format {
+        PhoneNumberFormat::E164 => ("+", ""),
+        PhoneNumberFormat::International => ("+", " "),
+        PhoneNumberFormat::Rfc3966 => ("tel:+", "-"),
+        PhoneNumberFormat::National => return,
     };
-    match num_format {
-        PhoneNumberFormat::E164 => format!("+{cc}{formatted_number}"),
-        PhoneNumberFormat::International => format!("+{cc} {formatted_number}"),
-        PhoneNumberFormat::Rfc3966 => format!("{RFC3966_PREFIX}+{cc}-{formatted_number}"),
-        PhoneNumberFormat::National => formatted_number.to_string(),
+    debug_assert_eq!(RFC3966_PREFIX, "tel:");
+    out.push_str(before);
+    match country_code {
+        Some(cc) => push_decimal(out, cc),
+        // python formats a None country code as the literal string "None".
+        None => out.push_str("None"),
     }
+    out.push_str(after);
+}
+
+/// Appends `n` in decimal (as `n.to_string()` would).
+pub(crate) fn push_decimal(out: &mut String, n: u32) {
+    let mut buf = [0u8; 10];
+    let mut i = buf.len();
+    let mut n = n;
+    loop {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    out.push_str(std::str::from_utf8(&buf[i..]).expect("ASCII digits"));
+}
+
+/// The text [`maybe_append_formatted_extension`] appends after the number:
+/// the extension prefix and the extension, or `None`.
+fn formatted_extension_parts<'a>(
+    numobj: &'a PhoneNumber,
+    metadata: &RegionMetadata,
+    num_format: PhoneNumberFormat,
+) -> Option<(&'static str, &'a str)> {
+    let extension = numobj.extension.as_deref().filter(|e| !e.is_empty())?;
+    let prefix = if num_format == PhoneNumberFormat::Rfc3966 {
+        RFC3966_EXTN_PREFIX
+    } else {
+        metadata
+            .preferred_extn_prefix
+            .unwrap_or(DEFAULT_EXTN_PREFIX)
+    };
+    Some((prefix, extension))
 }
 
 /// python `_maybe_append_formatted_extension`.
@@ -215,18 +370,16 @@ pub fn maybe_append_formatted_extension(
     num_format: PhoneNumberFormat,
     number: &str,
 ) -> String {
-    if let Some(extension) = numobj.extension.as_deref() {
-        if !extension.is_empty() {
-            if num_format == PhoneNumberFormat::Rfc3966 {
-                return format!("{number}{RFC3966_EXTN_PREFIX}{extension}");
-            }
-            return match metadata.preferred_extn_prefix {
-                Some(prefix) => format!("{number}{prefix}{extension}"),
-                None => format!("{number}{DEFAULT_EXTN_PREFIX}{extension}"),
-            };
+    match formatted_extension_parts(numobj, metadata, num_format) {
+        Some((prefix, extension)) => {
+            let mut out = String::with_capacity(number.len() + prefix.len() + extension.len());
+            out.push_str(number);
+            out.push_str(prefix);
+            out.push_str(extension);
+            out
         }
+        None => number.to_string(),
     }
-    number.to_string()
 }
 
 fn formatting_metadata_for(cc: u32) -> Option<&'static RegionMetadata> {
@@ -255,22 +408,33 @@ pub fn format_number(numobj: &PhoneNumber, num_format: PhoneNumberFormat) -> Str
         }
     }
     let country_calling_code = numobj.country_code;
-    let nsn = national_significant_number(numobj);
+    let nsn = crate::validation::nsn(numobj);
     if num_format == PhoneNumberFormat::E164 {
         return prefix_number_with_country_calling_code(country_calling_code, num_format, &nsn);
     }
     if !has_valid_country_calling_code(country_calling_code) {
-        return nsn;
+        return nsn.to_string();
     }
     let cc = country_calling_code.unwrap();
     let metadata = match formatting_metadata_for(cc) {
         Some(m) => m,
-        None => return nsn,
+        None => return nsn.to_string(),
     };
-    let mut formatted_number = format_nsn(&nsn, metadata, num_format, None);
-    formatted_number =
-        maybe_append_formatted_extension(numobj, metadata, num_format, &formatted_number);
-    prefix_number_with_country_calling_code(Some(cc), num_format, &formatted_number)
+    let formatted_number = format_nsn(&nsn, metadata, num_format, None);
+    // The country code prefix, the formatted number and the extension, as
+    // python's `_maybe_append_formatted_extension` and
+    // `_prefix_number_with_country_calling_code` build them.
+    let extension = formatted_extension_parts(numobj, metadata, num_format);
+    let mut out = String::with_capacity(
+        formatted_number.len() + 16 + extension.map_or(0, |(p, e)| p.len() + e.len()),
+    );
+    push_country_code_prefix(&mut out, Some(cc), num_format);
+    out.push_str(&formatted_number);
+    if let Some((prefix, extension)) = extension {
+        out.push_str(prefix);
+        out.push_str(extension);
+    }
+    out
 }
 
 /// A `'static` copy of `s`, shared by every caller passing the same text.
@@ -534,7 +698,7 @@ pub fn format_out_of_country_calling_number(
     let preferred = metadata_for_region_calling_from.and_then(|m| m.preferred_international_prefix);
     if let Some(pref) = preferred {
         i18n_prefix_for_formatting = pref.to_string();
-    } else if engine::fullmatch(SINGLE_INTERNATIONAL_PREFIX, international_prefix, false) {
+    } else if engine::fullmatch_static(SINGLE_INTERNATIONAL_PREFIX, international_prefix) {
         i18n_prefix_for_formatting = international_prefix.to_string();
     }
 
@@ -590,7 +754,7 @@ fn choose_formatting_pattern_for_numobj(numobj: &PhoneNumber) -> Option<NumberFo
     let phone_number_region = region_code_for_country_code(cc);
     let metadata = metadata_for_region_or_calling_code(cc, phone_number_region)?;
     let national_number = national_significant_number(numobj);
-    choose_formatting_pattern_for_number(metadata.number_format, &national_number).copied()
+    choose_formatting_pattern_static(metadata.number_format, &national_number).copied()
 }
 
 /// python `format_in_original_format`.
@@ -746,7 +910,7 @@ pub fn format_out_of_country_keeping_alpha_chars(
     {
         let md = metadata_for_region_calling_from.unwrap();
         let formatting_pattern =
-            choose_formatting_pattern_for_number(md.number_format, &national_number);
+            choose_formatting_pattern_static(md.number_format, &national_number);
         let Some(pattern) = formatting_pattern else {
             return num_raw_input;
         };
@@ -764,7 +928,7 @@ pub fn format_out_of_country_keeping_alpha_chars(
     let mut i18n_prefix_for_formatting = String::new();
     if let Some(md_from) = metadata_for_region_calling_from {
         if let Some(international_prefix) = md_from.international_prefix {
-            if engine::fullmatch(SINGLE_INTERNATIONAL_PREFIX, international_prefix, false) {
+            if engine::fullmatch_static(SINGLE_INTERNATIONAL_PREFIX, international_prefix) {
                 i18n_prefix_for_formatting = international_prefix.to_string();
             } else {
                 i18n_prefix_for_formatting = md_from
@@ -816,6 +980,103 @@ pub fn formatting_rule_has_first_group_only(rule: Option<&str>) -> bool {
 mod tests {
     use super::*;
     use crate::parse::parse;
+
+    /// The format DFAs choose what the one-by-one check chooses, for every
+    /// format list in the metadata (national and international, main and
+    /// alternate formats), on each region's example numbers, all their
+    /// prefixes and extensions by a digit, one-digit substitutions, and
+    /// random digit strings; and they leave non-digit text to it.
+    #[test]
+    fn format_dfas_choose_like_the_loop() {
+        let mut lists: Vec<&'static [NumberFormat]> = Vec::new();
+        let mut examples: Vec<Vec<&'static str>> = Vec::new();
+        for md in phonenumbers_rs_metadata::regions() {
+            let descs = [
+                Some(md.general_desc),
+                md.fixed_line,
+                md.mobile,
+                md.toll_free,
+                md.premium_rate,
+                md.shared_cost,
+                md.personal_number,
+                md.voip,
+                md.pager,
+                md.uan,
+                md.voicemail,
+            ];
+            let ex: Vec<&'static str> = descs
+                .iter()
+                .flatten()
+                .filter_map(|d| d.example_number)
+                .collect();
+            for list in [md.number_format, md.intl_number_format] {
+                if !list.is_empty() {
+                    lists.push(list);
+                    examples.push(ex.clone());
+                }
+            }
+        }
+        for cc in phonenumbers_rs_metadata::alt_format_country_codes() {
+            lists.push(phonenumbers_rs_metadata::alt_formats(cc));
+            examples.push(Vec::new());
+        }
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut rand = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let (mut checked, mut chosen, mut with_dfas) = (0usize, 0usize, 0usize);
+        for (list, ex) in lists.iter().zip(&examples) {
+            let mut numbers: Vec<String> = Vec::new();
+            for e in ex {
+                for end in 0..=e.len() {
+                    numbers.push(e[..end].to_string());
+                }
+                for d in '0'..='9' {
+                    numbers.push(format!("{e}{d}"));
+                }
+                for i in 0..e.len() {
+                    for d in ['0', '1', '5', '9'] {
+                        let mut s = e.to_string();
+                        s.replace_range(i..=i, &d.to_string());
+                        numbers.push(s);
+                    }
+                }
+            }
+            for _ in 0..400 {
+                let len = 1 + (rand() % 17) as usize;
+                numbers.push(
+                    (0..len)
+                        .map(|_| char::from(b'0' + (rand() % 10) as u8))
+                        .collect(),
+                );
+            }
+            for n in &numbers {
+                let fast = choose_formatting_pattern_static(list, n).map(std::ptr::from_ref);
+                let slow = choose_formatting_pattern_for_number(list, n).map(std::ptr::from_ref);
+                assert_eq!(
+                    fast,
+                    slow,
+                    "{n:?} with formats {:?}",
+                    list.first().map(|f| f.pattern)
+                );
+                checked += 1;
+                chosen += usize::from(fast.is_some());
+            }
+            for text in ["12a3", "1\u{0661}2", "+1"] {
+                assert_eq!(choose_with_format_dfas(list, text), None, "{text:?}");
+            }
+            with_dfas += usize::from(choose_with_format_dfas(list, "").is_some());
+        }
+        // Every list gets DFAs (none falls back to the loop).
+        assert_eq!(with_dfas, lists.len());
+        assert!(
+            checked > 150_000 && chosen > 40_000,
+            "{checked} checked, {chosen} chosen"
+        );
+    }
 
     fn f(num: &str, region: Option<&str>, fmt: PhoneNumberFormat) -> String {
         let n = parse(num, region, true).unwrap();

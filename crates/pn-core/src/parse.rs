@@ -110,7 +110,7 @@ pub(crate) fn create_extn_pattern(for_parsing: bool) -> String {
     let chars_after_label = "[:\\.\u{FF0E}]?[ \u{00A0}\\t,-]*";
     let extn_suffix = "#?";
     let explicit_labels =
-        "(?:e?xt(?:ensi(?:o\u{0301}?|\u{00F3}))?n?|\u{FF45}?\u{FF58}\u{FF54}\u{FF4E}|\u{0434}\u{043E}\u{0431}|anexo)";
+        "(?:e?xt(?:ensi(?:o\u{0301}?|\u{00F3}))?n?|\u{FF45}?\u{FF58}\u{FF54}\u{FF4E}?|\u{0434}\u{043E}\u{0431}|anexo)";
     let ambiguous_labels = "(?:[x\u{FF58}#\u{FF03}~\u{FF5E}]|int|\u{FF49}\u{FF4E}\u{FF54})";
     let ambiguous_separator = "[- ]+";
 
@@ -180,12 +180,73 @@ fn regex_match(pattern: &str, text: &str, ci: bool) -> Option<engine::PyMatch> {
 /// python `re.fullmatch(_VALID_PHONE_NUMBER_PATTERN, number)` — pattern is
 /// compiled with IGNORECASE.
 fn valid_phone_number_fullmatch(text: &str) -> bool {
+    if let Some(viable) = valid_phone_number_simple(text) {
+        return viable;
+    }
     engine::fullmatch_static_ci(valid_phone_number_pattern_full(), text, true)
 }
 
-/// python `unicodedata.decimal`-aware `len(number)`.
+/// [`valid_phone_number_fullmatch`] in closed form for the common case: ASCII
+/// text that, after any leading `+`, is only digits, `*` and the ASCII
+/// punctuation `-` ` ` `(` `)` `.` `[` `]` `/` `~` (no letters, so case
+/// folding plays no part). On such text the pattern
+/// `\d{2}|[+＋]*(?:[punct*]*\d){3,}[punct*alpha\d]*(?:ext)?` matches
+/// exactly when the text is two digits, or has at least three digits: the
+/// first alternative is only two digits, and the second needs three digits
+/// before anything else, the extension included. `None` for other text.
+#[inline]
+fn valid_phone_number_simple(text: &str) -> Option<bool> {
+    let bytes = text.as_bytes();
+    let rest = &bytes[bytes.iter().take_while(|&&b| b == b'+').count()..];
+    let mut digits = 0usize;
+    for &b in rest {
+        match b {
+            b'0'..=b'9' => digits += 1,
+            b'*' | b'-' | b' ' | b'(' | b')' | b'.' | b'[' | b']' | b'/' | b'~' => {}
+            _ => return None,
+        }
+    }
+    let two_digits = bytes.len() == 2 && digits == 2 && rest.len() == 2;
+    Some(two_digits || digits >= 3)
+}
+
+/// python `len(number)`: the number of characters.
+#[inline]
 fn chlen(s: &str) -> usize {
-    s.chars().count()
+    // Numbers are short. A byte loop beats `chars().count()`, which only
+    // gets fast on long strings.
+    let bytes = s.as_bytes();
+    if bytes.len() <= 64 {
+        // Every byte that isn't a UTF-8 continuation byte starts a char.
+        bytes.iter().filter(|&&b| (b as i8) >= -0x40).count()
+    } else {
+        s.chars().count()
+    }
+}
+
+/// `chlen(s) < n`, counting only when the byte length leaves it open (a
+/// char is 1 to 4 bytes).
+#[inline]
+fn chlen_lt(s: &str, n: usize) -> bool {
+    if s.len() < n {
+        true
+    } else if s.len() >= 4 * n {
+        false
+    } else {
+        chlen(s) < n
+    }
+}
+
+/// `chlen(s) > n`; see [`chlen_lt`].
+#[inline]
+fn chlen_gt(s: &str, n: usize) -> bool {
+    if s.len() <= n {
+        false
+    } else if s.len() > 4 * n {
+        true
+    } else {
+        chlen(s) > n
+    }
 }
 
 // --- pipeline stages --------------------------------------------------------
@@ -240,7 +301,7 @@ fn extract_possible_number_ref(number: &str) -> &str {
 }
 
 pub(crate) fn is_viable_phone_number(number: &str) -> bool {
-    if chlen(number) < MIN_LENGTH_FOR_NSN {
+    if chlen_lt(number, MIN_LENGTH_FOR_NSN) {
         return false;
     }
     valid_phone_number_fullmatch(number)
@@ -565,7 +626,7 @@ fn maybe_extract_country_code(
         numobj.country_code_source = country_code_source;
     }
     if country_code_source != CountryCodeSource::FromDefaultCountry {
-        if chlen(&full_number) <= MIN_LENGTH_FOR_NSN {
+        if !chlen_gt(&full_number, MIN_LENGTH_FOR_NSN) {
             return Err(NumberParseException::new(
                 ErrorType::TooShortAfterIdd,
                 "Phone number had an IDD, but after this was not long enough to be a viable phone number.",
@@ -613,8 +674,8 @@ fn maybe_extract_country_code(
 }
 
 fn set_italian_leading_zeros_for_phone_number(national_number: &str, numobj: &mut PhoneNumber) {
-    let len = chlen(national_number);
-    if len > 1 && national_number.starts_with('0') {
+    if national_number.starts_with('0') && chlen_gt(national_number, 1) {
+        let len = chlen(national_number);
         numobj.italian_leading_zero = Some(true);
         // python: count zeros from index 1, stopping before the last digit.
         let number_of_leading_zeros = 1 + national_number
@@ -671,11 +732,23 @@ fn is_phone_context_valid(phone_context: Option<&str>) -> bool {
     }
 }
 
+/// `text.find(needle)` for a needle starting with `;`: most numbers have no
+/// `;` at all, which a byte scan finds out faster than a substring search.
+#[inline]
+fn find_semicolon_param(text: &str, needle: &str) -> Option<usize> {
+    debug_assert!(needle.starts_with(';'));
+    if text.as_bytes().contains(&b';') {
+        text.find(needle)
+    } else {
+        None
+    }
+}
+
 fn build_national_number_for_parsing(
     number: &str,
 ) -> Result<std::borrow::Cow<'_, str>, NumberParseException> {
     use std::borrow::Cow;
-    let index_of_phone_context = number.find(RFC3966_PHONE_CONTEXT);
+    let index_of_phone_context = find_semicolon_param(number, RFC3966_PHONE_CONTEXT);
     let phone_context = extract_phone_context(number, index_of_phone_context);
     if !is_phone_context_valid(phone_context.as_deref()) {
         return Err(NumberParseException::new(
@@ -701,7 +774,7 @@ fn build_national_number_for_parsing(
     } else {
         national_number = Cow::Borrowed(extract_possible_number_ref(number));
     }
-    if let Some(index_of_isdn) = national_number.find(RFC3966_ISDN_SUBADDRESS) {
+    if let Some(index_of_isdn) = find_semicolon_param(&national_number, RFC3966_ISDN_SUBADDRESS) {
         if index_of_isdn > 0 {
             national_number = match national_number {
                 Cow::Borrowed(s) => Cow::Borrowed(&s[..index_of_isdn]),
@@ -744,7 +817,7 @@ fn parse_inner(
     let mut numobj = PhoneNumber::new();
     // python raises "The phone number supplied was None." only for `None`
     // (see the Python binding); an empty string fails the viability check.
-    if chlen(number) > MAX_INPUT_STRING_LENGTH {
+    if chlen_gt(number, MAX_INPUT_STRING_LENGTH) {
         return Err(NumberParseException::new(
             ErrorType::TooLong,
             "The string supplied was too long to parse.",
@@ -841,7 +914,7 @@ fn parse_inner(
         }
     }
 
-    if chlen(&normalized_national_number) < MIN_LENGTH_FOR_NSN {
+    if chlen_lt(&normalized_national_number, MIN_LENGTH_FOR_NSN) {
         return Err(NumberParseException::new(
             ErrorType::TooShortNsn,
             "The string supplied is too short to be a phone number.",
@@ -958,6 +1031,46 @@ mod tests {
     }
 
     #[test]
+    fn simple_viability_agrees_with_regex() {
+        // Random strings mostly from the closed form's alphabet, with a few
+        // characters it must leave to the regex.
+        const ALPHABET: &[char] = &[
+            '+', '+', '0', '1', '5', '9', '9', '*', '-', ' ', '(', ')', '.', '[', ']', '/', '~',
+            'x', 'X', 'e', ';', '#', '\u{FF0B}', '\u{0661}', '\u{00A0}', ',', '\n',
+        ];
+        let mut state = 0x9E37_79B9_7F4A_7C15u64;
+        let mut next = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        let (mut simple, mut viable) = (0, 0);
+        for i in 0..200_000 {
+            // Short strings from the first 17 characters only, which the
+            // closed form always answers; then longer, mixed ones.
+            let (len, alphabet) = if i < 100_000 {
+                ((next() % 10) as usize, &ALPHABET[..17])
+            } else {
+                ((next() % 16) as usize, ALPHABET)
+            };
+            let s: String = (0..len)
+                .map(|_| alphabet[(next() % alphabet.len() as u64) as usize])
+                .collect();
+            let expected = engine::fullmatch_static_ci(valid_phone_number_pattern_full(), &s, true);
+            if let Some(got) = valid_phone_number_simple(&s) {
+                simple += 1;
+                viable += usize::from(got);
+                assert_eq!(got, expected, "{s:?}");
+            }
+        }
+        assert!(
+            simple > 70_000 && viable > 10_000,
+            "{simple} simple, {viable} viable"
+        );
+    }
+
+    #[test]
     fn prechecks_agree_with_regexes() {
         // Random strings over an alphabet with every character the
         // prechecks special-case, plus ones that only match via Unicode
@@ -1004,6 +1117,11 @@ mod tests {
             if engine::fullmatch("(?:.*?[A-Za-z]){3}.*", &s, true) {
                 assert!(crate::normalize::may_be_alpha_phone(&s), "alpha {s:?}");
             }
+            assert_eq!(
+                valid_phone_number_fullmatch(&s),
+                engine::fullmatch_static_ci(valid_phone_number_pattern_full(), &s, true),
+                "viable {s:?}"
+            );
         }
         assert!(checked_ext > 1000, "only {checked_ext} extension matches");
     }
@@ -1038,6 +1156,20 @@ mod tests {
         let n = pn("1-800-FOO-BAR-1234 ext. 5678", Some("US"));
         assert_eq!(n.extension.as_deref(), Some("5678"));
         assert_eq!(n.national_number, Some(8003662271234));
+    }
+
+    #[test]
+    fn full_width_extension_labels() {
+        // python's label is `ｅ?ｘｔｎ?`: the `ｎ` is optional too.
+        for text in [
+            "650-253-0000 \u{FF58}\u{FF54} 123",
+            "650-253-0000 \u{FF45}\u{FF58}\u{FF54}123",
+            "650-253-0000 \u{FF45}\u{FF58}\u{FF54}\u{FF4E}123",
+        ] {
+            let n = parse(text, Some("US"), false).unwrap();
+            assert_eq!(n.national_number, Some(6_502_530_000), "{text:?}");
+            assert_eq!(n.extension.as_deref(), Some("123"), "{text:?}");
+        }
     }
 
     #[test]

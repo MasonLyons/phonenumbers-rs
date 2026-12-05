@@ -882,11 +882,7 @@ fn convert_alpha_chars_in_number(number: &str) -> String {
 // AsYouTypeFormatter
 // ---------------------------------------------------------------------------
 
-#[pyclass(
-    module = "phonenumbers_rs._native",
-    name = "AsYouTypeFormatter",
-    unsendable
-)]
+#[pyclass(module = "phonenumbers_rs._native", name = "AsYouTypeFormatter")]
 struct PyAsYouTypeFormatter {
     formatter: CoreAsYouTypeFormatter,
 }
@@ -906,10 +902,10 @@ impl PyAsYouTypeFormatter {
     }
 
     #[pyo3(signature = (next_char, remember_position=false))]
-    fn input_digit(&mut self, next_char: &str, remember_position: bool) -> String {
+    fn input_digit(&mut self, next_char: &str, remember_position: bool) -> &str {
         match next_char.chars().next() {
-            Some(c) => self.formatter.input_digit(c, remember_position),
-            None => self.formatter.get_current_output().to_string(),
+            Some(c) => self.formatter.input_digit_str(c, remember_position),
+            None => self.formatter.get_current_output(),
         }
     }
 
@@ -925,7 +921,7 @@ impl PyAsYouTypeFormatter {
         next_char: &str,
         remember_position: bool,
     ) -> (String, String) {
-        let formatted = self.input_digit(next_char, remember_position);
+        let formatted = self.input_digit(next_char, remember_position).to_string();
         (next_char.to_string(), formatted)
     }
 
@@ -982,11 +978,7 @@ fn leniency_from_int(v: u8) -> PyResult<phonenumbers_rs::matcher::Leniency> {
     }
 }
 
-#[pyclass(
-    module = "phonenumbers_rs._native",
-    name = "PhoneNumberMatcher",
-    unsendable
-)]
+#[pyclass(module = "phonenumbers_rs._native", name = "PhoneNumberMatcher")]
 struct PyPhoneNumberMatcher {
     inner: phonenumbers_rs::matcher::PhoneNumberMatcher,
 }
