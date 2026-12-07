@@ -1,7 +1,7 @@
 # phonenumbers-rs
 
 A Rust port of Google's [libphonenumber](https://github.com/google/libphonenumber)
-(metadata **9.0.44**) that mirrors the behaviour of
+(metadata **9.0.45**) that mirrors the behaviour of
 [python-phonenumbers](https://github.com/daviddrysdale/python-phonenumbers):
 parsing, validation, number-type classification, formatting, as-you-type
 formatting, free-text matching, and geocoder / carrier / timezone lookups.

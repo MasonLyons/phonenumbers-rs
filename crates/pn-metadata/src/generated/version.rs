@@ -2,4 +2,4 @@
 // Source data: vendor/libphonenumber (see vendor/libphonenumber/VERSION).
 #![allow(dead_code, clippy::all)]
 /// libphonenumber version of the vendored metadata.
-pub const METADATA_VERSION: &str = "9.0.44";
+pub const METADATA_VERSION: &str = "9.0.45";

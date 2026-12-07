@@ -439,7 +439,14 @@
 1787993	en	CENTENNIAL
 1787998	en	CENTENNIAL
 1787999	en	CENTENNIAL
-180920	en	Tricom
+1809201	en	Claro
+1809203	en	Claro
+1809204	en	Altice
+1809205	en	Claro
+1809206	en	Claro
+1809207	en	Claro
+1809208	en	Claro
+1809209	en	Claro
 180922	en	Claro
 180923	en	Claro
 180924	en	Claro
@@ -864,6 +871,7 @@
 22247	en	Mauritel
 22248	en	Mauritel
 22249	en	Mauritel
+2227	en	Rimatel
 223200	en	Orange
 2232079	en	Sotelma
 223217	en	Sotelma
@@ -1923,23 +1931,23 @@
 3094	en	Vodafone
 3161	en	KPN
 31611	en	Vodafone Libertel B.V.
-31614	en	T-Mobile
+31614	en	Odido
 31615	en	Vodafone Libertel B.V.
-31618	en	T-Mobile Thuis
+31618	en	Odido
 31620	en	KPN
 31621	en	Vodafone Libertel B.V.
 31622	en	KPN
 31623	en	KPN
-31624	en	T-Mobile
+31624	en	Odido
 31625	en	Vodafone Libertel B.V.
 31626	en	KPN
 31627	en	Vodafone Libertel B.V.
-31628	en	T-Mobile Thuis
+31628	en	Odido
 31629	en	Vodafone Libertel B.V.
 31630	en	KPN
 31631	en	Vodafone Libertel B.V.
 31633	en	KPN
-31634	en	T-Mobile
+31634	en	Odido
 316351	en	Glotell B.V (V-Tell NL)
 316352	en	Lancelot
 316353	en	KPN
@@ -1947,19 +1955,19 @@
 316357	en	ASPIDER Solutions Nederland B.V.
 316358	en	ASPIDER Solutions Nederland B.V.
 316359	en	ASPIDER Solutions Nederland B.V.
-31636	en	Tele2
+31636	en	Odido
 31637	en	Teleena (MVNE)
-31638	en	T-Mobile Thuis
-31639	en	T-Mobile Thuis
-31640	en	Tele2
-31641	en	T-Mobile
-31642	en	T-Mobile
-31643	en	T-Mobile
+31638	en	Odido
+31639	en	Odido
+31640	en	Odido
+31641	en	Odido
+31642	en	Odido
+31643	en	Odido
 31644	en	KPN
 31645	en	Telfort
 31646	en	Vodafone Libertel B.V.
 31647	en	KPN
-31648	en	T-Mobile Thuis
+31648	en	Odido
 31649	en	KPN
 31650	en	Vodafone Libertel B.V.
 31651	en	KPN
@@ -1967,7 +1975,7 @@
 31653	en	KPN
 31654	en	Vodafone Libertel B.V.
 31655	en	Vodafone Libertel B.V.
-31656	en	T-Mobile
+31656	en	Odido
 31657	en	KPN
 31658	en	Lebara
 316580	en	Private Mobility Nederland
@@ -1977,7 +1985,7 @@
 31659	en	Vectone Mobile/Delight Mobile
 316599	en	Motto
 31680	en	Vodafone Libertel B.V.
-31681	en	T-Mobile
+31681	en	Odido
 31682	en	KPN
 31683	en	KPN
 31684	en	Lycamobile
@@ -20509,6 +20517,8 @@
 592750	en	Digicel Guyana
 59276	en	E-Networks
 592770	en	E-Networks
+592778	en	GTT
+592779	en	GTT
 592780	en	GTT
 592781	en	E-Networks
 592786	en	Digicel Guyana
@@ -31848,12 +31858,18 @@
 97255404	en	Merkaziya
 9725541	en	Merkaziya
 9725543	en	Maskyoo
-9725544	en	Cellran Cellular Communications
 97255440	en	Merkaziya
-97255442	en	Xphone
+97255441	en	Cellran Cellular Communications
+97255442	en	Hot Mobile
 97255443	en	Yossi
+97255444	en	Cellran Cellular Communications
+97255445	en	Hot Mobile
+97255446	en	Cellran Cellular Communications
+97255447	en	Cellran Cellular Communications
+97255448	en	Hot Mobile
+97255449	en	Hot Mobile
 9725545	en	Maskyoo
-97255460	en	Xphone
+97255460	en	Hot Mobile
 97255461	en	Merkaziya
 97255465	en	Pelephone
 97255466	en	Pelephone
@@ -32144,12 +32160,12 @@
 995500057	en	Cellfie
 995500058	en	Cellfie
 995500059	en	Cellfie
+99550007	en	Cellfie
 99550008	en	Cellfie
 99550009	en	Cellfie
-99550010	en	Cellfie
+9955001	en	Cellfie
 99550011	en	Silknet
 99550012	en	Silknet
-99550019	en	Cellfie
 99550020	en	MagtiCom
 99550022	en	Silknet
 9955003	en	Unicell Mobile
@@ -32160,7 +32176,8 @@
 99550055	en	Silknet
 99550070	en	Cellfie
 99550077	en	Silknet
-9955008	en	Silknet
+9955008	en	Cellfie
+99550088	en	Silknet
 99550090	en	Cellfie
 99550099	en	Silknet
 995501	en	Cellfie
@@ -32195,7 +32212,13 @@
 9955442	en	Cellfie
 9955443	en	Cellfie
 99554440	en	MagtiCom
+99554441	en	Cellfie
+99554442	en	Cellfie
+99554443	en	Cellfie
 99554444	en	MagtiCom
+99554445	en	Cellfie
+99554446	en	Cellfie
+99554447	en	Cellfie
 99554454	en	Silknet
 99554455	en	Cellfie
 9955447	en	Cellfie
