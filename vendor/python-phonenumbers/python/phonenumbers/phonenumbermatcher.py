@@ -250,7 +250,9 @@ def _all_number_groups_remain_grouped(numobj, normalized_candidate, formatted_nu
     if numobj.country_code_source != CountryCodeSource.FROM_DEFAULT_COUNTRY:
         # First skip the country code if the normalized candidate contained it.
         country_code = str(numobj.country_code)
-        from_index = normalized_candidate.find(country_code) + len(country_code)
+        country_code_index = normalized_candidate.find(country_code)
+        if country_code_index >= 0:
+            from_index = country_code_index + len(country_code)
     # Check each group of consecutive digits are not broken into separate
     # groupings in the candidate string.
     for ii, formatted_number_group in enumerate(formatted_number_groups):
@@ -307,6 +309,10 @@ def _all_number_groups_are_exactly_present(numobj, normalized_candidate, formatt
     Returns True if expectations matched.
     """
     candidate_groups = re.split(NON_DIGITS_PATTERN, normalized_candidate)
+    # Java's String.split() drops trailing empty strings, so do the same here
+    # (e.g. for a candidate that ends with '#' after the extension).
+    while len(candidate_groups) > 1 and not candidate_groups[-1]:
+        candidate_groups.pop()
     # Set this to the last group, skipping it if the number has an extension.
     if numobj.extension is not None:
         candidate_number_group_index = len(candidate_groups) - 2
@@ -579,8 +585,8 @@ class PhoneNumberMatcher(object):
 
         # Skip potential time-stamps.
         if _TIME_STAMPS.search(candidate):
-            following_text = self.text[offset + len(candidate):]
-            if _TIME_STAMPS_SUFFIX.match(following_text):
+            following_start = offset + len(candidate)
+            if _TIME_STAMPS_SUFFIX.match(self.text[following_start:]):
                 return None
 
         # Try to come up with a valid match given the entire candidate.
@@ -620,7 +626,8 @@ class PhoneNumberMatcher(object):
                 if match is not None:
                     return match
                 self._max_tries -= 1
-                group_match = possible_inner_match.search(candidate, group_match.start() + 1)
+                # Resume after the previous match, as Java's Matcher.find() does.
+                group_match = possible_inner_match.search(candidate, group_match.end())
         return None
 
     def _parse_and_verify(self, candidate, offset):

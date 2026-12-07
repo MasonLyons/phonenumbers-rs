@@ -252,11 +252,6 @@ _SECOND_NUMBER_START_PATTERN = re.compile(_SECOND_NUMBER_START)
 _UNWANTED_END_CHARS = u(r"(?u)(?:_|[^#\w])+$")
 _UNWANTED_END_CHAR_PATTERN = re.compile(_UNWANTED_END_CHARS)
 
-# We use this pattern to check if the phone number has at least three letters
-# in it - if so, then we treat it as a number where some phone-number digits
-# are represented by letters.
-_VALID_ALPHA_PHONE_PATTERN = re.compile(u("(?:.*?[A-Za-z]){3}.*"))
-
 # Regular expression of viable phone numbers. This is location
 # independent. Checks we have at least three leading digits, and only valid
 # punctuation, alpha characters and digits in the phone number. Does not
@@ -726,8 +721,7 @@ def _normalize(number):
 
     Returns the normalized string version of the phone number.
     """
-    m = fullmatch(_VALID_ALPHA_PHONE_PATTERN, number)
-    if m:
+    if _has_at_least_three_alpha_chars(number):
         return _normalize_helper(number, _ALPHA_PHONE_MAPPINGS, True)
     else:
         return normalize_digits_only(number)
@@ -1826,9 +1820,9 @@ def _format_nsn_using_pattern(national_number, formatting_pattern, number_format
         # Strip any leading punctuation.
         m = _SEPARATOR_PATTERN.match(formatted_national_number)
         if m:
-            formatted_national_number = re.sub(_SEPARATOR_PATTERN, U_EMPTY_STRING, formatted_national_number, count=1)
+            formatted_national_number = _SEPARATOR_PATTERN.sub(U_EMPTY_STRING, formatted_national_number, count=1)
         # Replace the rest with a dash between each number group
-        formatted_national_number = re.sub(_SEPARATOR_PATTERN, U_DASH, formatted_national_number)
+        formatted_national_number = _SEPARATOR_PATTERN.sub(U_DASH, formatted_national_number)
 
     return formatted_national_number
 

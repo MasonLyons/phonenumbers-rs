@@ -17,7 +17,7 @@ package, written in Rust.
   calls use every core.
 * **Current data.** Built from Google's
   [libphonenumber](https://github.com/google/libphonenumber) metadata
-  (version **9.0.44**), and kept up to date with upstream releases.
+  (version **9.0.45**), and kept up to date with upstream releases.
 * **Usable from Rust** too, as the
   [`phonenumbers-rs`](https://crates.io/crates/phonenumbers-rs) crate.
 

@@ -867,7 +867,7 @@ static DESC49: crate::structs::NumberDesc = crate::structs::NumberDesc {
 };
 static LUT48: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[78, 1022] };
 static DESC50: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("3(?:7(?:1[15]|81)|8(?:21|4[16]|69|9[12]))[46]\\d{5}|(?:2(?:2(?:2[59]|44|52)|3(?:26|44)|47[35]|9(?:[07]2|2[26]|34|46))|3327)[45]\\d{5}|(?:2(?:657|9(?:54|66))|3(?:48[27]|7(?:55|77)|8(?:65|78)))[2-8]\\d{5}|(?:2(?:284|3(?:02|23)|477|622|920)|3(?:4(?:46|89|92)|541))[2-7]\\d{5}|(?:(?:11[0-8]|670)\\d|2(?:2(?:0[45]|1[2-6]|3[3-6])|3(?:[06]4|7[45])|494|6(?:04|1[2-8]|[36][45]|4[3-6])|80[45]|9(?:[17][4-6]|[48][45]|9[3-6]))|3(?:364|4(?:1[2-8]|[25][4-6]|3[3-6]|84)|5(?:1[2-9]|[38][4-6])|6(?:2[45]|44)|7[069][45]|8(?:0[45]|1[2-7]|3[4-6]|5[3-6]|7[2-6]|8[3-68])))\\d{6}|(?:2(?:2(?:62|81)|320|9(?:42|83))|3(?:329|4(?:62|7[16])|5(?:43|64)|7(?:18|5[17])))[2-6]\\d{5}|2(?:2(?:21|4[23]|6[145]|7[1-4]|8[356]|9[267])|3(?:16|3[13-8]|43|5[346-8]|9[3-5])|6(?:2[46]|4[78]|5[1568])|9(?:03|2[1457-9]|3[1356]|4[08]|[56][23]|82))4\\d{5}|(?:2(?:257|3(?:24|46|92)|9(?:01|23|64))|3(?:4(?:42|64)|5(?:25|37|4[47]|71)|7(?:35|72)|825))[3-6]\\d{5}|(?:2(?:2(?:02|2[3467]|4[156]|5[45]|6[6-8]|91)|3(?:1[47]|25|[45][25]|96)|47[48]|625|932)|3(?:38[2578]|4(?:0[0-24-9]|3[78]|4[457]|58|6[035-9]|72|83|9[136-8])|5(?:2[124]|[368][23]|4[2689]|7[2-6])|7(?:16|2[15]|3[14]|4[13]|5[468]|7[3-5]|8[26])|8(?:2[67]|3[278]|4[3-5]|5[78]|6[1-378]|[78]7|94)))[4-6]\\d{5}"),
+    national_number_pattern: Some("(?:2972[245]|3(?:7(?:1[15]|81)|8(?:21|4[16]|69|9[12]))[46])\\d{5}|(?:2(?:2(?:2[59]|44|52)|3(?:26|44)|47[35]|9(?:02|2[26]|34|46))|3327)[45]\\d{5}|(?:2(?:657|9(?:54|66))|3(?:48[27]|7(?:55|77)|8(?:65|78)))[2-8]\\d{5}|(?:2(?:284|3(?:02|23)|477|622|920)|3(?:4(?:46|89|92)|541))[2-7]\\d{5}|(?:(?:11[0-8]|670)\\d|2(?:2(?:0[45]|1[2-6]|3[3-6])|3(?:[06]4|7[45])|494|6(?:04|1[2-8]|[36][45]|4[3-6])|80[45]|9(?:[17][4-6]|[48][45]|9[3-6]))|3(?:364|4(?:1[2-8]|[25][4-6]|3[3-6]|84)|5(?:1[2-9]|[38][4-6])|6(?:2[45]|44)|7[069][45]|8(?:0[45]|1[2-7]|3[4-6]|5[3-6]|7[2-6]|8[3-68])))\\d{6}|(?:2(?:2(?:62|81)|320|9(?:42|83))|3(?:329|4(?:62|7[16])|5(?:43|64)|7(?:18|5[17])))[2-6]\\d{5}|2(?:2(?:21|4[23]|6[145]|7[1-4]|8[356]|9[267])|3(?:16|3[13-8]|43|5[346-8]|9[3-5])|6(?:2[46]|4[78]|5[1568])|9(?:03|2[1457-9]|3[1356]|4[08]|[56][23]|82))4\\d{5}|(?:2(?:257|3(?:24|46|92)|9(?:01|23|64))|3(?:4(?:42|64)|5(?:25|37|4[47]|71)|7(?:35|72)|825))[3-6]\\d{5}|(?:2(?:2(?:02|2[3467]|4[156]|5[45]|6[6-8]|91)|3(?:1[47]|25|[45][25]|96)|47[48]|625|932)|3(?:38[2578]|4(?:0[0-24-9]|3[78]|4[457]|58|6[035-9]|72|83|9[136-8])|5(?:2[124]|[368][23]|4[2689]|7[2-6])|7(?:16|2[15]|3[14]|4[13]|5[468]|7[3-5]|8[26])|8(?:2[67]|3[278]|4[3-5]|5[78]|6[1-378]|[78]7|94)))[4-6]\\d{5}"),
     example_number: Some("1123456789"),
     possible_length: &[10],
     possible_length_local_only: &[6, 7, 8],
@@ -875,7 +875,7 @@ static DESC50: crate::structs::NumberDesc = crate::structs::NumberDesc {
 };
 static LUT49: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[576, 142, 1022] };
 static DESC51: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("93(?:7(?:1[15]|81)|8(?:21|4[16]|69|9[12]))[46]\\d{5}|9(?:2(?:2(?:2[59]|44|52)|3(?:26|44)|47[35]|9(?:[07]2|2[26]|34|46))|3327)[45]\\d{5}|9(?:2(?:657|9(?:54|66))|3(?:48[27]|7(?:55|77)|8(?:65|78)))[2-8]\\d{5}|9(?:2(?:284|3(?:02|23)|477|622|920)|3(?:4(?:46|89|92)|541))[2-7]\\d{5}|(?:675\\d|9(?:11[0-8]\\d|2(?:2(?:0[45]|1[2-6]|3[3-6])|3(?:[06]4|7[45])|494|6(?:04|1[2-8]|[36][45]|4[3-6])|80[45]|9(?:[17][4-6]|[48][45]|9[3-6]))|3(?:364|4(?:1[2-8]|[25][4-6]|3[3-6]|84)|5(?:1[2-9]|[38][4-6])|6(?:2[45]|44)|7[069][45]|8(?:0[45]|1[2-7]|3[4-6]|5[3-6]|7[2-6]|8[3-68]))))\\d{6}|9(?:2(?:2(?:62|81)|320|9(?:42|83))|3(?:329|4(?:62|7[16])|5(?:43|64)|7(?:18|5[17])))[2-6]\\d{5}|92(?:2(?:21|4[23]|6[145]|7[1-4]|8[356]|9[267])|3(?:16|3[13-8]|43|5[346-8]|9[3-5])|6(?:2[46]|4[78]|5[1568])|9(?:03|2[1457-9]|3[1356]|4[08]|[56][23]|82))4\\d{5}|9(?:2(?:257|3(?:24|46|92)|9(?:01|23|64))|3(?:4(?:42|64)|5(?:25|37|4[47]|71)|7(?:35|72)|825))[3-6]\\d{5}|9(?:2(?:2(?:02|2[3467]|4[156]|5[45]|6[6-8]|91)|3(?:1[47]|25|[45][25]|96)|47[48]|625|932)|3(?:38[2578]|4(?:0[0-24-9]|3[78]|4[457]|58|6[035-9]|72|83|9[136-8])|5(?:2[124]|[368][23]|4[2689]|7[2-6])|7(?:16|2[15]|3[14]|4[13]|5[468]|7[3-5]|8[26])|8(?:2[67]|3[278]|4[3-5]|5[78]|6[1-378]|[78]7|94)))[4-6]\\d{5}"),
+    national_number_pattern: Some("9(?:2972[245]|3(?:7(?:1[15]|81)|8(?:21|4[16]|69|9[12]))[46])\\d{5}|9(?:2(?:2(?:2[59]|44|52)|3(?:26|44)|47[35]|9(?:02|2[26]|34|46))|3327)[45]\\d{5}|9(?:2(?:657|9(?:54|66))|3(?:48[27]|7(?:55|77)|8(?:65|78)))[2-8]\\d{5}|9(?:2(?:284|3(?:02|23)|477|622|920)|3(?:4(?:46|89|92)|541))[2-7]\\d{5}|(?:675\\d|9(?:11[0-8]\\d|2(?:2(?:0[45]|1[2-6]|3[3-6])|3(?:[06]4|7[45])|494|6(?:04|1[2-8]|[36][45]|4[3-6])|80[45]|9(?:[17][4-6]|[48][45]|9[3-6]))|3(?:364|4(?:1[2-8]|[25][4-6]|3[3-6]|84)|5(?:1[2-9]|[38][4-6])|6(?:2[45]|44)|7[069][45]|8(?:0[45]|1[2-7]|3[4-6]|5[3-6]|7[2-6]|8[3-68]))))\\d{6}|9(?:2(?:2(?:62|81)|320|9(?:42|83))|3(?:329|4(?:62|7[16])|5(?:43|64)|7(?:18|5[17])))[2-6]\\d{5}|92(?:2(?:21|4[23]|6[145]|7[1-4]|8[356]|9[267])|3(?:16|3[13-8]|43|5[346-8]|9[3-5])|6(?:2[46]|4[78]|5[1568])|9(?:03|2[1457-9]|3[1356]|4[08]|[56][23]|82))4\\d{5}|9(?:2(?:257|3(?:24|46|92)|9(?:01|23|64))|3(?:4(?:42|64)|5(?:25|37|4[47]|71)|7(?:35|72)|825))[3-6]\\d{5}|9(?:2(?:2(?:02|2[3467]|4[156]|5[45]|6[6-8]|91)|3(?:1[47]|25|[45][25]|96)|47[48]|625|932)|3(?:38[2578]|4(?:0[0-24-9]|3[78]|4[457]|58|6[035-9]|72|83|9[136-8])|5(?:2[124]|[368][23]|4[2689]|7[2-6])|7(?:16|2[15]|3[14]|4[13]|5[468]|7[3-5]|8[26])|8(?:2[67]|3[278]|4[3-5]|5[78]|6[1-378]|[78]7|94)))[4-6]\\d{5}"),
     example_number: Some("91123456789"),
     possible_length: &[10, 11],
     possible_length_local_only: &[6, 7, 8],
@@ -5314,7 +5314,7 @@ static R_CR: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     preferred_international_prefix: None,
     national_prefix: None,
     preferred_extn_prefix: None,
-    national_prefix_for_parsing: Some("(19(?:0[0-2468]|1[09]|20|66|77|99))"),
+    national_prefix_for_parsing: Some("(19(?:0[01589]|1[129]|20|5[45]|6[56]|75|88|99))"),
     national_prefix_transform_rule: None,
     leading_digits: None,
     leading_digits_lut: None,
@@ -6488,14 +6488,14 @@ static DESC303: crate::structs::NumberDesc = crate::structs::NumberDesc {
 };
 static LUT262: crate::structs::DigitLut = crate::structs::DigitLut { depth: 4, masks: &[256, 21, 512, 1020] };
 static DESC304: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("8(?:[04]9[2-9]\\d\\d|29(?:2(?:[0-59]\\d|6[04-9]|7[0-27]|8[0237-9])|3(?:[0-35-9]\\d|4[7-9])|[45]\\d\\d|6(?:[0-27-9]\\d|[3-5][1-9]|6[0135-8])|7(?:0[013-9]|[1-37]\\d|4[1-35689]|5[1-4689]|6[1-57-9]|8[1-79]|9[1-8])|8(?:0[146-9]|1[0-48]|[248]\\d|3[1-79]|5[01589]|6[013-68]|7[124-8]|9[0-8])|9(?:[0-24]\\d|3[02-46-9]|5[0-79]|60|7[0169]|8[57-9]|9[02-9])))\\d{4}"),
+    national_number_pattern: Some("8(?:09(?:2(?:0[13-9]|[1-9]\\d)|[3-9]\\d\\d)|29(?:2(?:[0-59]\\d|6[04-9]|7[0-27]|8[0237-9])|3(?:[0-35-9]\\d|4[7-9])|[45]\\d\\d|6(?:[0-27-9]\\d|[3-5][1-9]|6[0135-8])|7(?:0[013-9]|[1-37]\\d|4[1-35689]|5[1-4689]|6[1-57-9]|8[1-79]|9[1-8])|8(?:0[146-9]|1[0-48]|[248]\\d|3[1-79]|5[01589]|6[013-68]|7[124-8]|9[0-8])|9(?:[0-24]\\d|3[02-46-9]|5[0-79]|60|7[0169]|8[57-9]|9[02-9]))|49[2-9]\\d\\d)\\d{4}"),
     example_number: Some("8092345678"),
     possible_length: &[10],
     possible_length_local_only: &[7],
     pattern_lut: Some(&LUT262),
 };
 static DESC305: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("8[024]9[2-9]\\d{6}"),
+    national_number_pattern: Some("8092(?:0[13-9]|[1-9]\\d)\\d{4}|8(?:09[3-9]|[24]9[2-9])\\d{6}"),
     example_number: Some("8092345678"),
     possible_length: &[10],
     possible_length_local_only: &[7],
@@ -6503,7 +6503,7 @@ static DESC305: crate::structs::NumberDesc = crate::structs::NumberDesc {
 };
 static LUT263: crate::structs::DigitLut = crate::structs::DigitLut { depth: 3, masks: &[256, 509, 1017] };
 static DESC306: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("800(?:14|[2-9]\\d)\\d{5}|8[024]9[01]\\d{6}|8(?:33|44|55|66|77|88)[2-9]\\d{6}"),
+    national_number_pattern: Some("80(?:014\\d|920[02])\\d{4}|8(?:0(?:0[2-9]|9[01])|[24]9[01])\\d{6}|8(?:33|44|55|66|77|88)[2-9]\\d{6}"),
     example_number: Some("8002123456"),
     possible_length: &[10],
     possible_length_local_only: &[],
@@ -6552,7 +6552,7 @@ static DESC307: crate::structs::NumberDesc = crate::structs::NumberDesc {
 };
 static LUT265: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[542] };
 static DESC308: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("9619\\d{5}|(?:[1-3]\\d|4[013-689])\\d{6}"),
+    national_number_pattern: Some("(?:[1-4]\\d\\d|9619)\\d{5}"),
     example_number: Some("12345678"),
     possible_length: &[8, 9],
     possible_length_local_only: &[],
@@ -8242,7 +8242,7 @@ static DESC392: crate::structs::NumberDesc = crate::structs::NumberDesc {
 };
 static LUT333: crate::structs::DigitLut = crate::structs::DigitLut { depth: 1, masks: &[160] };
 static DESC393: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("5(?:(?:(?:0555|1(?:[17]77|555))[5-9]|757(?:7[7-9]|8[01]))\\d|22252[0-4])\\d\\d|5(?:0(?:0(?:1[09]|70)|505)|1(?:0[01]0|1(?:07|33|51))|2(?:0[02]0|2[25]2)|3(?:0[03]0|3[35]3)|4(?:0[04]0|411)|5222|9000)[0-4]\\d{3}|(?:5(?:0(?:0(?:0\\d|1[12]|2[02]|3[0-6]|4[04]|5[05]|77|88|9[09])|(?:[14]\\d|77)\\d|22[02]|888)|1(?:1(?:[03][01]|[124]\\d|5[02-6]|7[0-6])|4\\d\\d)|2(?:228|555)|3555|4(?:4(?:[02-9]\\d|14)|555)|5(?:[0157-9]\\d\\d|200|333|4(?:44|55))|6[89]\\d\\d|7(?:(?:[0147-9]\\d|22)\\d|5(?:00|[57]5))|8(?:0(?:[018]\\d|2[0-4])|5(?:55|8[89])|8(?:55|88))|9(?:090|[1-35-9]\\d\\d))|790\\d\\d)\\d{4}"),
+    national_number_pattern: Some("5(?:(?:(?:0555|1(?:[17]77|555))[5-9]|757(?:7[7-9]|8[01]))\\d|22252[0-4])\\d\\d|5(?:0(?:0(?:1[09]|70)|505)|1(?:0[01]0|1(?:07|33|51))|2(?:0[02]0|2[25]2)|3(?:0[03]0|3[35]3)|4(?:0[04]0|411)|5222|9000)[0-4]\\d{3}|(?:5(?:0(?:0(?:0\\d|1[125-8]|2[02]|3[0-6]|4[04]|5[05]|77|8[0-58]|9[09])|(?:[14]\\d|77)\\d|22[02]|888)|1(?:1(?:[03][01]|[124]\\d|5[02-6]|7[0-6])|4\\d\\d)|2(?:228|555)|3555|4(?:4(?:[02-9]\\d|14)|555)|5(?:[0157-9]\\d\\d|200|333|4(?:44|55))|6[89]\\d\\d|7(?:(?:[0147-9]\\d|22)\\d|5(?:00|[57]5))|8(?:0(?:[018]\\d|2[0-4])|5(?:55|8[89])|8(?:55|88))|9(?:090|[1-35-9]\\d\\d))|790\\d\\d)\\d{4}"),
     example_number: Some("555123456"),
     possible_length: &[9],
     possible_length_local_only: &[],
@@ -9387,7 +9387,7 @@ static DESC450: crate::structs::NumberDesc = crate::structs::NumberDesc {
     pattern_lut: Some(&LUT373),
 };
 static DESC451: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:6\\d\\d|7(?:[0-6]\\d|70|8[016-9]))\\d{4}"),
+    national_number_pattern: Some("(?:6\\d\\d|7(?:[0-6]\\d|7[089]|8[016-9]))\\d{4}"),
     example_number: Some("6091234"),
     possible_length: &[7],
     possible_length_local_only: &[],
@@ -9580,7 +9580,7 @@ static DESC461: crate::structs::NumberDesc = crate::structs::NumberDesc {
 };
 static LUT381: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[4, 500] };
 static DESC462: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("2(?:2(?:0[0-59]|1[1-9]|[23]\\d|4[02-8]|5[57]|6[2458]|7[0135689]|8[01346-9]|9[0-2])|4(?:0[578]|2[3-59]|3[13-9]|4[0-68]|5[1-3589]|80)|5(?:0[2357-9]|1[1-6]|4[03-58]|5\\d|6[014-69]|7[04]|80)|6(?:[056]\\d|17|2[067]|3[047]|4[0-378]|[78][0-8]|9[01])|7(?:0[5-79]|2[01]|6[46-9]|7[02-9]|8[034]|91)|8(?:79|8[0-357-9]|9[1-57-9]))\\d{4}"),
+    national_number_pattern: Some("2(?:2(?:0[0-59]|1[1-9]|[23]\\d|4[02-8]|5[57]|6[2458]|7[0135689]|8[01346-9]|9[0-2])|4(?:0[578]|2[3-59]|3[13-9]|4[0-68]|5[1-3589]|80)|5(?:0[2357-9]|1[1-6]|4[03-58]|5\\d|6[014-69]|7[04]|80)|6(?:[056]\\d|17|2[067]|3[047]|4[0-378]|[78][0-8]|9[01])|7(?:0[5-79]|2[01]|58|6[46-9]|7[02-9]|8[034]|91)|8(?:79|8[0-357-9]|9[1-57-9]))\\d{4}"),
     example_number: Some("22123456"),
     possible_length: &[8],
     possible_length_local_only: &[],
@@ -10373,8 +10373,8 @@ static FMT385: crate::structs::NumberFormat = crate::structs::NumberFormat {
 static FMT386: crate::structs::NumberFormat = crate::structs::NumberFormat {
     pattern: "(\\d{3})(\\d{3})(\\d{3})",
     format: Some("\\1 \\2 \\3"),
-    leading_digits_pattern: &["81"],
-    national_prefix_formatting_rule: Some("(0\\1)"),
+    leading_digits_pattern: &["70|81"],
+    national_prefix_formatting_rule: Some("0\\1"),
     national_prefix_optional_when_formatting: false,
     domestic_carrier_code_formatting_rule: None,
 };
@@ -10410,7 +10410,7 @@ static FMT390: crate::structs::NumberFormat = crate::structs::NumberFormat {
     national_prefix_optional_when_formatting: false,
     domestic_carrier_code_formatting_rule: None,
 };
-static R_IE_FMTS: [crate::structs::NumberFormat; 10] = [FMT382, FMT383, FMT384, FMT385, FMT317, FMT386, FMT387, FMT388, FMT389, FMT390];
+static R_IE_FMTS: [crate::structs::NumberFormat; 9] = [FMT382, FMT383, FMT384, FMT385, FMT386, FMT387, FMT388, FMT389, FMT390];
 static R_IE: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     id: "IE",
     country_code: 353,
@@ -15299,11 +15299,11 @@ static R_MQ: crate::structs::RegionMetadata = crate::structs::RegionMetadata {
     intl_number_format: &[],
 };
 static DESC745: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("(?:[2-4]\\d\\d|800)\\d{5}"),
+    national_number_pattern: Some("800\\d{5}|(?:[2-4]\\d|77)\\d{6}"),
     example_number: None,
     possible_length: &[8],
     possible_length_local_only: &[],
-    pattern_lut: Some(&LUT307),
+    pattern_lut: Some(&LUT220),
 };
 static LUT582: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[28, 32] };
 static DESC746: crate::structs::NumberDesc = crate::structs::NumberDesc {
@@ -15313,9 +15313,9 @@ static DESC746: crate::structs::NumberDesc = crate::structs::NumberDesc {
     possible_length_local_only: &[],
     pattern_lut: Some(&LUT582),
 };
-static LUT583: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[28, 991] };
+static LUT583: crate::structs::DigitLut = crate::structs::DigitLut { depth: 2, masks: &[156, 991] };
 static DESC747: crate::structs::NumberDesc = crate::structs::NumberDesc {
-    national_number_pattern: Some("[2-4][0-46-9]\\d{6}"),
+    national_number_pattern: Some("(?:[2-4][0-46-9]|77)\\d{6}"),
     example_number: Some("22123456"),
     possible_length: &[8],
     possible_length_local_only: &[],
@@ -15324,7 +15324,7 @@ static DESC747: crate::structs::NumberDesc = crate::structs::NumberDesc {
 static FMT563: crate::structs::NumberFormat = crate::structs::NumberFormat {
     pattern: "(\\d{2})(\\d{2})(\\d{2})(\\d{2})",
     format: Some("\\1 \\2 \\3 \\4"),
-    leading_digits_pattern: &["[2-48]"],
+    leading_digits_pattern: &["[2-478]"],
     national_prefix_formatting_rule: None,
     national_prefix_optional_when_formatting: false,
     domestic_carrier_code_formatting_rule: None,
