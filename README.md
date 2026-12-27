@@ -12,8 +12,8 @@ package, written in Rust.
 
 * **Same API, same answers.** Function names, arguments and results match
   `phonenumbers`, and every release is tested against it.
-* **49–88× faster** at parsing, validating, formatting and finding numbers
-  in text, and 27× faster at as-you-type formatting, on one core. Batch
+* **46–87× faster** at parsing, validating, formatting and finding numbers
+  in text, and 26× faster at as-you-type formatting, on one core. Batch
   calls use every core.
 * **Current data.** Built from Google's
   [libphonenumber](https://github.com/google/libphonenumber) metadata
@@ -169,11 +169,11 @@ import shows the range:
 
 | operation | `phonenumbers` | `phonenumbers-rs` | speedup |
 | --- | ---: | ---: | ---: |
-| parse + validate + format one number | 54.7 µs | 1.12 µs | **48.8×** |
-| parse + validate 100,000 numbers (`validate_many`) | 4.15 s | 0.047 s | **87.5×** |
-| find all numbers in ~10 KB of text | 2.93 ms | 0.037 ms | **80.1×** |
-| as-you-type formatting, 10 digits | 121.5 µs | 4.53 µs | **26.8×** |
-| import | 26.2–27.1 ms | 3.8–3.9 ms | **6.7–7.1×** |
+| parse + validate + format one number | 53.4 µs | 1.17 µs | **45.6×** |
+| parse + validate 100,000 numbers (`validate_many`) | 4.29 s | 0.0496 s | **86.5×** |
+| find all numbers in ~10 KB of text | 2.96 ms | 0.0343 ms | **86.3×** |
+| as-you-type formatting, 10 digits | 124.3 µs | 4.70 µs | **26.4×** |
+| import | 28.3–30.5 ms | 3.8–4.3 ms | **6.6–8.0×** |
 
 To run the benchmarks yourself, see
 [CONTRIBUTING.md](https://github.com/MasonLyons/phonenumbers-rs/blob/main/CONTRIBUTING.md#benchmarks).
