@@ -410,25 +410,28 @@ fn region_code_for_number_from_list(
     let national_number = nsn(numobj);
     for entry in regions {
         let region_code = entry.region;
+        // CC_REGIONS copies RegionMetadata::leading_digits directly (the
+        // generator invariant is tested below), so this avoids a metadata
+        // lookup for every entry that has a leading-digit pattern.
+        if let Some(leading_digits) = entry.leading_digits {
+            if engine::is_match_here_static(leading_digits, &national_number) {
+                return Some((region_code, None));
+            }
+            continue;
+        }
         // Generated region codes are already uppercase (tested below).
         let metadata = metadata_for_region(region_code);
         let Some(metadata) = metadata else {
             continue;
         };
-        if let Some(leading_digits) = metadata.leading_digits {
-            if engine::is_match_here_static(leading_digits, &national_number) {
-                return Some((region_code, None));
-            }
-        } else {
-            let num_type = number_type_static(&national_number, metadata);
-            if num_type != PhoneNumberType::Unknown {
-                // Reusable only if `is_valid_number_for_region` would accept
-                // this region for the number's calling code; it always does
-                // for a region listed under that code, but check rather than
-                // assume.
-                let reusable = metadata.country_code == country_code;
-                return Some((region_code, reusable.then_some(num_type)));
-            }
+        let num_type = number_type_static(&national_number, metadata);
+        if num_type != PhoneNumberType::Unknown {
+            // Reusable only if `is_valid_number_for_region` would accept
+            // this region for the number's calling code; it always does
+            // for a region listed under that code, but check rather than
+            // assume.
+            let reusable = metadata.country_code == country_code;
+            return Some((region_code, reusable.then_some(num_type)));
         }
     }
     None
@@ -879,6 +882,23 @@ mod tests {
             }
         }
         assert!(checked > 100_000, "{checked}");
+    }
+
+    #[test]
+    fn calling_code_entries_match_region_metadata() {
+        for cc in 0..1000u32 {
+            for entry in region_codes_for_country_code(cc) {
+                let Some(metadata) = metadata_for_region(entry.region) else {
+                    assert_eq!(entry.leading_digits, None, "region {}", entry.region);
+                    continue;
+                };
+                assert_eq!(
+                    entry.leading_digits, metadata.leading_digits,
+                    "calling code {cc}, region {}",
+                    entry.region
+                );
+            }
+        }
     }
 
     #[test]
