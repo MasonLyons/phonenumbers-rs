@@ -890,6 +890,121 @@ fn fullmatch_in(c: &Compiled, cell: CapsCell<'_>, pattern: &str, text: &str) -> 
     is_match_cached(&c.re, cell, &Input::new(text))
 }
 
+#[derive(Clone, Copy)]
+enum ReplacementPart {
+    Literal(&'static [u8]),
+    Byte(u8),
+    Group { first: u8, second: Option<u8> },
+}
+
+/// A parsed replacement template owned by a cached digit-format plan.
+struct ReplacementPlan {
+    parts: Vec<ReplacementPart>,
+}
+
+impl ReplacementPlan {
+    fn build(replacement: &'static str) -> Self {
+        let bytes = replacement.as_bytes();
+        let mut parts = Vec::new();
+        let mut literal_start = 0;
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i] != b'\\' {
+                i += 1;
+                continue;
+            }
+            if literal_start < i {
+                parts.push(ReplacementPart::Literal(&bytes[literal_start..i]));
+            }
+            if i + 1 == bytes.len() {
+                parts.push(ReplacementPart::Byte(b'\\'));
+                i += 1;
+                literal_start = i;
+                continue;
+            }
+            let escaped = bytes[i + 1];
+            if escaped.is_ascii_digit() {
+                let second =
+                    if escaped != b'0' && i + 2 < bytes.len() && bytes[i + 2].is_ascii_digit() {
+                        Some(bytes[i + 2] - b'0')
+                    } else {
+                        None
+                    };
+                parts.push(ReplacementPart::Group {
+                    first: escaped - b'0',
+                    second,
+                });
+                // Keep a possible second digit in the token. Execution
+                // emits it when the two-digit reference is invalid here.
+                i += 2 + usize::from(second.is_some());
+            } else {
+                match escaped {
+                    b'n' => {
+                        parts.push(ReplacementPart::Byte(b'\n'));
+                        i += 2;
+                    }
+                    b'r' => {
+                        parts.push(ReplacementPart::Byte(b'\r'));
+                        i += 2;
+                    }
+                    b't' => {
+                        parts.push(ReplacementPart::Byte(b'\t'));
+                        i += 2;
+                    }
+                    b'\\' => {
+                        parts.push(ReplacementPart::Byte(b'\\'));
+                        i += 2;
+                    }
+                    _ => {
+                        parts.push(ReplacementPart::Byte(b'\\'));
+                        i += 1;
+                    }
+                }
+            }
+            literal_start = i;
+        }
+        if literal_start < bytes.len() {
+            parts.push(ReplacementPart::Literal(&bytes[literal_start..]));
+        }
+        Self { parts }
+    }
+}
+
+fn expand_replacement_plan(
+    plan: &ReplacementPlan,
+    text: &str,
+    spans: &[Option<(usize, usize)>],
+    out: &mut Vec<u8>,
+) {
+    let group_len = spans.len();
+    let text = text.as_bytes();
+    for part in &plan.parts {
+        match *part {
+            ReplacementPart::Literal(literal) => out.extend_from_slice(literal),
+            ReplacementPart::Byte(byte) => out.push(byte),
+            ReplacementPart::Group { first, second } => {
+                let two = second.map(|digit| usize::from(first) * 10 + usize::from(digit));
+                let use_two = first != 0 && two.is_some_and(|group| group < group_len);
+                let group = if use_two {
+                    two.expect("checked above")
+                } else {
+                    usize::from(first)
+                };
+                if group < group_len {
+                    if let Some((start, end)) = spans[group] {
+                        out.extend_from_slice(&text[start..end]);
+                    }
+                }
+                if !use_two {
+                    if let Some(digit) = second {
+                        out.push(b'0' + digit);
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Expand a python-style replacement template (`\1`..`\99`, `\\`, `\n`,
 /// `\t`, `\r`) against a match's capture groups, appending UTF-8 to `out`.
 ///
@@ -1024,6 +1139,43 @@ fn sub_digits_into(
         remaining -= 1;
     }
     out.extend_from_slice(&text.as_bytes()[pos..]);
+}
+
+fn sub_digits_into_plan(d: &DigitGroups, plan: &ReplacementPlan, text: &str, out: &mut Vec<u8>) {
+    let mut stack = [None; 16];
+    let mut heap = Vec::new();
+    let spans: &mut [Option<(usize, usize)>] = if d.groups.len() < stack.len() {
+        &mut stack[..d.groups.len() + 1]
+    } else {
+        heap.resize(d.groups.len() + 1, None);
+        &mut heap
+    };
+    let mut pos = 0usize;
+    while d.match_into(text.len(), pos, spans) {
+        expand_replacement_plan(plan, text, spans, out);
+        pos = spans[0].expect("whole match").1;
+    }
+    out.extend_from_slice(&text.as_bytes()[pos..]);
+}
+
+/// A digit-group pattern and its parsed replacement, cached with a format
+/// list. The caller must confirm that `text` contains only ASCII digits.
+pub(crate) struct DigitFormat {
+    groups: DigitGroups,
+    replacement: ReplacementPlan,
+}
+
+impl DigitFormat {
+    pub(crate) fn new(pattern: &'static str, replacement: &'static str) -> Option<Self> {
+        Some(Self {
+            groups: DigitGroups::parse(pattern)?,
+            replacement: ReplacementPlan::build(replacement),
+        })
+    }
+
+    pub(crate) fn substitute_into_confirmed(&self, text: &str, out: &mut Vec<u8>) {
+        sub_digits_into_plan(&self.groups, &self.replacement, text, out);
+    }
 }
 
 fn sub_with(
@@ -1201,6 +1353,44 @@ mod tests {
                     sub_with(&re, &mut re.create_cache(), &mut caps, &rule, t, usize::MAX),
                     "sub {p} {t}"
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn replacement_plan_matches_expand_replacement() {
+        let text = "123456";
+        let rules: &[&'static str] = &[
+            r"\1 \2",
+            r"(\1)-\2",
+            r"\12",
+            r"\01",
+            r"\99",
+            r"\q",
+            r"\\1",
+            "a\\nb\\tc\\rd",
+            "trailing\\",
+            "é\\1",
+        ];
+        for &rule in rules {
+            let plan = ReplacementPlan::build(rule);
+            for group_len in 1..=4 {
+                let spans: Vec<_> = (0..group_len)
+                    .map(|g| {
+                        if g == 0 {
+                            Some((0, text.len()))
+                        } else if g % 2 == 0 {
+                            None
+                        } else {
+                            Some((g - 1, g))
+                        }
+                    })
+                    .collect();
+                let mut expected = Vec::new();
+                expand_replacement(rule, text, group_len, |g| spans[g], &mut expected);
+                let mut actual = Vec::new();
+                expand_replacement_plan(&plan, text, &spans, &mut actual);
+                assert_eq!(actual, expected, "rule {rule:?} group_len {group_len}");
             }
         }
     }

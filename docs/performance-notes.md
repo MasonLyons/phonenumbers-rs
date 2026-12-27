@@ -537,3 +537,37 @@ What changed in this pass:
 
 Verification: `cargo test --workspace` passed 99 tests, and
 `pytest tests/python_difftest` passed 1,400 tests.
+
+## Autoresearch parsing and formatting pass
+
+After warm-up, five alternating rounds of `main` and this branch, pinned to
+core 0, used the deterministic 24-number `parse_validate_format` workload.
+The first three calibration rounds were noisier (one was tied); they are not
+used for the performance claim.
+
+| benchmark | `main` | branch | change |
+| --- | ---: | ---: | ---: |
+| `parse_validate_format` | 772.572–847.863 ns | 671.074–716.665 ns | **1.08–1.19×** |
+
+Three alternating Criterion rounds on core 0 gave these consistent stage
+results; `validate/is_valid_number` and the single US `parse_validate_format`
+case had no consistent difference and are not claimed here.
+
+| benchmark | `main` | branch | change |
+| --- | ---: | ---: | ---: |
+| `parse/national` | 5.98–7.08 µs | 5.16–5.80 µs | **1.16–1.23×** |
+| `parse/international` | 3.96–4.07 µs | 3.74–4.01 µs | **1.01–1.06×** |
+| `format/international` | 5.28–5.70 µs | 4.88–5.00 µs | **1.05–1.16×** |
+
+What changed in this pass:
+
+* Reuse the normalized default-region string returned by country-code
+  extraction instead of normalizing the same input again.
+* Cache complete digit formatting plans with each format-list DFA, parsing
+  digit groups and replacement rules once instead of repeating regex-cache
+  lookup and ASCII scanning. A test checks the plan against regex expansion.
+
+Verification: `cargo test --locked --workspace` passed 100 tests, and the
+rebuilt extension passed `PHONES_FUZZ_EXAMPLES=5000 .venv/bin/pytest
+tests/python_difftest` with 1,400 tests. Three pinned Python benchmark runs
+are recorded in `README.md`.

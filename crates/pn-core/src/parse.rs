@@ -709,7 +709,7 @@ fn maybe_extract_country_code(
         }
     }
     numobj.country_code = Some(0);
-    Ok((0, String::new()))
+    Ok((0, full_number))
 }
 
 fn set_italian_leading_zeros_for_phone_number(national_number: &str, numobj: &mut PhoneNumber) {
@@ -939,11 +939,10 @@ fn parse_inner(
             metadata = metadata_for_region_or_calling_code(country_code, number_region);
         }
     } else {
-        // Always empty here (a calling code of 0 comes with no digits).
+        // The default-country path returns the normalized number it already
+        // computed. Only an empty extraction result needs the fallback.
         if normalized_national_number.is_empty() {
             normalized_national_number = normalize(national_number);
-        } else {
-            normalized_national_number.push_str(&normalize(national_number));
         }
         if let Some(md) = metadata {
             let cc = md.country_code;
