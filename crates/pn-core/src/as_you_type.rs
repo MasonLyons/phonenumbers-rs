@@ -8,6 +8,7 @@ use crate::parse::{extract_country_code, VALID_PUNCTUATION};
 use crate::region_meta::{
     metadata_for_nongeo_region, region_code_for_country_code, REGION_CODE_FOR_NON_GEO_ENTITY,
 };
+use crate::static_cache::{self, StaticCache};
 use crate::unicode::{py_isdigit, unicode_digit};
 
 const MIN_LEADING_DIGITS_LENGTH: usize = 3;
@@ -112,6 +113,9 @@ pub struct AsYouTypeFormatter {
     is_complete_number: bool,
     is_expecting_country_calling_code: bool,
     possible_formats: Vec<NumberFormat>,
+    /// Reused buffers for intermediate results (no state).
+    scratch: String,
+    scratch_bytes: Vec<u8>,
 }
 
 impl Clone for AsYouTypeFormatter {
@@ -137,6 +141,8 @@ impl Clone for AsYouTypeFormatter {
             is_complete_number: self.is_complete_number,
             is_expecting_country_calling_code: self.is_expecting_country_calling_code,
             possible_formats: self.possible_formats.clone(),
+            scratch: String::new(),
+            scratch_bytes: Vec::new(),
         }
     }
 }
@@ -164,6 +170,8 @@ impl AsYouTypeFormatter {
             is_complete_number: false,
             is_expecting_country_calling_code: false,
             possible_formats: Vec::new(),
+            scratch: String::new(),
+            scratch_bytes: Vec::new(),
         };
         f.clear_internals();
         f.default_country = region_code.to_uppercase();
@@ -233,12 +241,10 @@ impl AsYouTypeFormatter {
             } else {
                 self.current_metadata.number_format
             };
-        let eligible = eligible_format_pattern();
+        let flags = format_list_flags(format_list);
         let had_national_prefix = !self.extracted_national_prefix.is_empty();
-        for this_format in format_list {
-            let first_group_only = crate::format::formatting_rule_has_first_group_only(
-                this_format.national_prefix_formatting_rule,
-            );
+        for (this_format, &flags) in format_list.iter().zip(flags) {
+            let first_group_only = flags & FIRST_GROUP_ONLY != 0;
             let skip_with_prefix = had_national_prefix
                 && first_group_only
                 && !this_format.national_prefix_optional_when_formatting
@@ -250,8 +256,7 @@ impl AsYouTypeFormatter {
             if skip_with_prefix || skip_without_prefix {
                 continue;
             }
-            let fmt = this_format.format.unwrap_or("");
-            if engine::fullmatch_static(eligible, fmt) {
+            if flags & ELIGIBLE != 0 {
                 self.possible_formats.push(*this_format);
             }
         }
@@ -284,24 +289,14 @@ impl AsYouTypeFormatter {
         let number_pattern = num_format.pattern;
         let number_format_str = num_format.format.unwrap_or("");
         self.formatting_template.clear();
-        let temp_template = self.get_formatting_template(number_pattern, number_format_str);
-        if !temp_template.is_empty() {
-            self.formatting_template = temp_template;
-            return true;
-        }
-        false
-    }
-
-    fn get_formatting_template(
-        &self,
-        number_pattern: &'static str,
-        number_format: &'static str,
-    ) -> String {
-        match formatting_template_for(number_pattern, number_format) {
+        // python `_get_formatting_template`, written into the template's
+        // own buffer.
+        match formatting_template_for(number_pattern, number_format_str) {
             Some((len, template)) if len >= chlen(&self.national_number) => {
-                template.to_string()
+                self.formatting_template.push_str(template);
+                !template.is_empty()
             }
-            _ => String::new(),
+            _ => false,
         }
     }
 
@@ -375,24 +370,33 @@ impl AsYouTypeFormatter {
         }
 
         if !self.possible_formats.is_empty() {
-            let temp_national_number = self.input_digit_helper(next_char);
-            let formatted_number = self.attempt_to_format_accrued_digits();
-            if !formatted_number.is_empty() {
-                self.current_output = formatted_number;
-                return;
+            // python `_input_digit_helper`, into a reused buffer.
+            let mut temp_national_number = std::mem::take(&mut self.scratch);
+            temp_national_number.clear();
+            match self.fill_next_placeholder(next_char) {
+                Some(end_byte) => {
+                    temp_national_number.push_str(&self.formatting_template[..end_byte])
+                }
+                None => temp_national_number.push_str(&self.accrued_input),
             }
-            let national = std::mem::take(&mut self.national_number);
-            self.narrow_down_possible_formats(&national);
-            self.national_number = national;
-            if self.maybe_create_new_template() {
-                self.current_output = self.input_accrued_national_number();
-                return;
-            }
-            if self.able_to_format {
-                self.current_output = self.append_national_number(&temp_national_number);
+            if self.attempt_to_format_accrued_digits() {
+                // Done: the formatted number is in `current_output`.
             } else {
-                self.current_output.clone_from(&self.accrued_input);
+                let national = std::mem::take(&mut self.national_number);
+                self.narrow_down_possible_formats(&national);
+                self.national_number = national;
+                if self.maybe_create_new_template() {
+                    self.current_output = self.input_accrued_national_number();
+                } else if self.able_to_format {
+                    let mut out = std::mem::take(&mut self.current_output);
+                    out.clear();
+                    self.append_national_number_into(&mut out, &temp_national_number);
+                    self.current_output = out;
+                } else {
+                    self.current_output.clone_from(&self.accrued_input);
+                }
             }
+            self.scratch = temp_national_number;
         } else {
             self.current_output = self.attempt_to_choose_formatting_pattern();
         }
@@ -432,7 +436,13 @@ impl AsYouTypeFormatter {
             || (chlen(&self.accrued_input) == 1 && matches!(next_char, '+' | '\u{FF0B}'))
     }
 
-    fn attempt_to_format_accrued_digits(&mut self) -> String {
+    /// python `_attempt_to_format_accrued_digits`, leaving a non-empty
+    /// result in `current_output` and returning `true`; `false` (with
+    /// `current_output` overwritten) when python would return "".
+    fn attempt_to_format_accrued_digits(&mut self) -> bool {
+        let mut out = std::mem::take(&mut self.current_output);
+        let mut formatted = std::mem::take(&mut self.scratch_bytes);
+        let mut found = false;
         for i in 0..self.possible_formats.len() {
             let number_format = self.possible_formats[i];
             let pattern = number_format.pattern;
@@ -444,25 +454,34 @@ impl AsYouTypeFormatter {
                     None => false,
                     Some(rule) => national_prefix_separators_found(rule),
                 };
-            let formatted_number = engine::sub_static(
+            // python `re.sub(pattern, format, national_number)`; a pattern
+            // that doesn't compile gives "" here, as `unwrap_or_default` did.
+            formatted.clear();
+            engine::sub_static_into(
                 pattern,
                 number_format.format.unwrap_or(""),
                 &self.national_number,
-                false,
-                None,
-            )
-            .unwrap_or_default();
-            let full_output = self.append_national_number(&formatted_number);
+                &mut formatted,
+            );
+            out.clear();
+            // `formatted` holds what `sub_static_into` wrote: UTF-8.
+            self.append_national_number_into(
+                &mut out,
+                std::str::from_utf8(&formatted).expect("UTF-8"),
+            );
             // `normalize_diallable_chars_only(full_output) == accrued`: the
             // diallable characters are all ASCII.
-            let diallable = full_output
+            let diallable = out
                 .bytes()
                 .filter(|b| matches!(b, b'0'..=b'9' | b'+' | b'*' | b'#'));
             if diallable.eq(self.accrued_input_without_formatting.bytes()) {
-                return full_output;
+                found = true;
+                break;
             }
         }
-        String::new()
+        self.current_output = out;
+        self.scratch_bytes = formatted;
+        found
     }
 
     pub fn get_current_output(&self) -> &str {
@@ -487,26 +506,34 @@ impl AsYouTypeFormatter {
     }
 
     fn append_national_number(&self, national_number: &str) -> String {
+        let mut out = String::with_capacity(
+            self.prefix_before_national_number.len() + 1 + national_number.len(),
+        );
+        self.append_national_number_into(&mut out, national_number);
+        out
+    }
+
+    /// [`append_national_number`](Self::append_national_number),
+    /// appended to `out`.
+    fn append_national_number_into(&self, out: &mut String, national_number: &str) {
         let prefix = &self.prefix_before_national_number;
         let separator = self.should_add_space_after_national_prefix
             && !prefix.is_empty()
             && !prefix.ends_with(SEPARATOR_BEFORE_NATIONAL_NUMBER);
-        let mut out = String::with_capacity(prefix.len() + 1 + national_number.len());
         out.push_str(prefix);
         if separator {
             out.push(SEPARATOR_BEFORE_NATIONAL_NUMBER);
         }
         out.push_str(national_number);
-        out
     }
 
     fn attempt_to_choose_formatting_pattern(&mut self) -> String {
         if chlen(&self.national_number) >= MIN_LEADING_DIGITS_LENGTH {
-            let leading = self.national_number.clone();
+            let leading = std::mem::take(&mut self.national_number);
             self.get_available_formats(&leading);
-            let formatted_number = self.attempt_to_format_accrued_digits();
-            if !formatted_number.is_empty() {
-                return formatted_number;
+            self.national_number = leading;
+            if self.attempt_to_format_accrued_digits() {
+                return std::mem::take(&mut self.current_output);
             }
             if self.maybe_create_new_template() {
                 self.input_accrued_national_number()
@@ -644,13 +671,6 @@ impl AsYouTypeFormatter {
         normalized_char
     }
 
-    fn input_digit_helper(&mut self, next_char: char) -> String {
-        match self.fill_next_placeholder(next_char) {
-            Some(end_byte) => self.formatting_template[..end_byte].to_string(),
-            None => self.accrued_input.clone(),
-        }
-    }
-
     /// python `_input_digit_helper`, without building its result: `Some(n)`
     /// when the result is the first `n` bytes of the formatting template,
     /// `None` when it is the accrued input.
@@ -692,33 +712,22 @@ impl AsYouTypeFormatter {
     }
 }
 
-/// What [`formatting_template_for`] returns.
-type Template = Option<(usize, std::rc::Rc<str>)>;
-
 /// The formatting template for a format, before the length check against
 /// the national number: python applies `pattern` to the longest number
 /// (fifteen 9s), formats what it matched with `format`, and turns each 9
 /// into a placeholder. Returns the length of what the pattern matched and
 /// the template, or `None` if the pattern doesn't match. Metadata patterns
-/// and formats are `'static`, so each pair is computed once per thread and
-/// keyed by address.
-fn formatting_template_for(number_pattern: &'static str, number_format: &'static str) -> Template {
-    use std::cell::RefCell;
-    use std::collections::HashMap;
-    type Key = (usize, usize, usize, usize);
-    thread_local! {
-        static CACHE: RefCell<HashMap<Key, Template>> = RefCell::default();
-    }
-    let key = (
-        number_pattern.as_ptr() as usize,
-        number_pattern.len(),
-        number_format.as_ptr() as usize,
-        number_format.len(),
-    );
-    if let Some(hit) = CACHE.with(|c| c.borrow().get(&key).cloned()) {
-        return hit;
-    }
-    let computed = (|| {
+/// and formats are `'static`, so each pair is computed once per process.
+fn formatting_template_for(
+    number_pattern: &'static str,
+    number_format: &'static str,
+) -> Option<(usize, &'static str)> {
+    /// `(pattern length, format length, result)`, keyed by the pattern's
+    /// and the format's addresses. Distinct strings can share an address
+    /// only if one is a prefix of the other, so the lengths are checked.
+    type Entry = (usize, usize, Option<(usize, String)>);
+    static TEMPLATES: StaticCache<Entry, 4096> = StaticCache::new();
+    let compute = || {
         let longest_phone_number = "999999999999999";
         let m = engine::search_static(number_pattern, longest_phone_number, false)?;
         let a_phone_number = &longest_phone_number[m.start..m.end];
@@ -727,11 +736,45 @@ fn formatting_template_for(number_pattern: &'static str, number_format: &'static
                 .unwrap_or_default();
         // Replace each digit with the placeholder character.
         let template = template.replace('9', &DIGIT_PLACEHOLDER.to_string());
-        Some((a_phone_number.chars().count(), std::rc::Rc::from(template)))
-    })();
-    CACHE.with(|c| c.borrow_mut().insert(key, computed.clone()));
-    computed
+        Some((chlen(a_phone_number), template))
+    };
+    let key = (number_pattern.as_ptr() as usize as u128)
+        | ((number_format.as_ptr() as usize as u128) << 64);
+    let (pattern_len, format_len, template) = TEMPLATES.get_or_insert_with(key, || {
+        (number_pattern.len(), number_format.len(), compute())
+    });
+    if *pattern_len == number_pattern.len() && *format_len == number_format.len() {
+        template.as_ref().map(|(len, t)| (*len, t.as_str()))
+    } else {
+        // Leaked rather than cached: never happens with metadata.
+        compute().map(|(len, t)| (len, &*Box::leak(t.into_boxed_str())))
+    }
 }
+
+/// Per format in a format list, what `_get_available_formats` checks
+/// about it that doesn't depend on the input: [`FIRST_GROUP_ONLY`] if its
+/// national prefix formatting rule has only the first group, and
+/// [`ELIGIBLE`] if its format matches `_ELIGIBLE_FORMAT_PATTERN`.
+fn format_list_flags(formats: &'static [NumberFormat]) -> &'static [u8] {
+    static FLAGS: StaticCache<Vec<u8>, 4096> = StaticCache::new();
+    let key = static_cache::key_of(formats.as_ptr().cast(), formats.len(), 0);
+    FLAGS.get_or_insert_with(key, || {
+        formats
+            .iter()
+            .map(|f| {
+                let first_group_only = crate::format::formatting_rule_has_first_group_only(
+                    f.national_prefix_formatting_rule,
+                );
+                let eligible =
+                    engine::fullmatch_static(eligible_format_pattern(), f.format.unwrap_or(""));
+                u8::from(first_group_only) * FIRST_GROUP_ONLY + u8::from(eligible) * ELIGIBLE
+            })
+            .collect()
+    })
+}
+
+const FIRST_GROUP_ONLY: u8 = 1;
+const ELIGIBLE: u8 = 2;
 
 /// Byte offset of the first [`DIGIT_PLACEHOLDER`] in `s` at or after byte
 /// `from` (a char boundary).

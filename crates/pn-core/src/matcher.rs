@@ -214,6 +214,126 @@ fn inner_match_prefilter(candidate: &str) -> u8 {
     present
 }
 
+/// `re.search(INNER_MATCHES_PATTERNS[i], candidate, pos)`: the start of
+/// the match and its group 1 (every pattern has one, which always takes
+/// part in a match).
+///
+/// ASCII candidates, the usual case, are searched in closed form: each
+/// pattern is a short run of character classes whose leftmost-first match
+/// follows from where the next `/`, `(`, `.` or whitespace is. `\s` on
+/// ASCII is `\t`..`\r` and space (Unicode White_Space, as the regex
+/// engine has it), and `.` is anything but `\n`. The
+/// `inner_matches_closed_form` test compares this with the regex from
+/// every position of random strings.
+fn search_inner_match(i: usize, candidate: &str, pos: usize) -> Option<(usize, (usize, usize))> {
+    if candidate.is_ascii() {
+        if let Some(found) = search_inner_match_ascii(i, candidate.as_bytes(), pos) {
+            return found;
+        }
+    }
+    let gm = if pos == 0 {
+        engine::search_static(INNER_MATCHES_PATTERNS[i], candidate, false)
+    } else {
+        engine::search_at_static(INNER_MATCHES_PATTERNS[i], candidate, false, pos)
+    }?;
+    Some((gm.start, gm.groups.get(1).copied().flatten()?))
+}
+
+/// [`search_inner_match`] on ASCII text; `None` for a pattern without a
+/// closed form (the non-ASCII dashes, which ASCII text can't match anyway).
+#[allow(clippy::type_complexity)]
+fn search_inner_match_ascii(
+    i: usize,
+    t: &[u8],
+    pos: usize,
+) -> Option<Option<(usize, (usize, usize))>> {
+    let ws = |b: u8| matches!(b, b'\t'..=b'\r' | b' ');
+    let len = t.len();
+    // First index at or after `from` whose byte satisfies `f`, else `len`.
+    let find = |from: usize, f: &dyn Fn(u8) -> bool| -> usize {
+        from + t[from.min(len)..]
+            .iter()
+            .position(|&b| f(b))
+            .unwrap_or(len.saturating_sub(from))
+    };
+    if pos > len {
+        return Some(None);
+    }
+    Some(match i {
+        // `/+(.*)`: the first run of slashes, then the rest of the line.
+        0 => {
+            let p = find(pos, &|b| b == b'/');
+            if p == len {
+                None
+            } else {
+                let q = find(p, &|b| b != b'/');
+                Some((p, (q, find(q, &|b| b == b'\n'))))
+            }
+        }
+        // `(\([^(]*)`: from the first `(` up to the next one.
+        1 => {
+            let p = find(pos, &|b| b == b'(');
+            (p < len).then(|| (p, (p, find(p + 1, &|b| b == b'('))))
+        }
+        // `(?:\s-|-\s)\s*(.+)`: whitespace next to a dash, more whitespace,
+        // then at least one character of the rest of the line. When the
+        // whitespace runs into a newline or the end, `\s*` gives back the
+        // last whitespace that isn't a newline for `.+`.
+        2 => {
+            let mut p = pos;
+            loop {
+                if p + 1 >= len {
+                    break None;
+                }
+                let pair = (ws(t[p]) && t[p + 1] == b'-') || (t[p] == b'-' && ws(t[p + 1]));
+                if pair {
+                    let r = find(p + 2, &|b| !ws(b));
+                    let start = if r < len && t[r] != b'\n' {
+                        Some(r)
+                    } else {
+                        (p + 2..r).rev().find(|&k| t[k] != b'\n')
+                    };
+                    if let Some(s) = start {
+                        break Some((p, (s, find(s, &|b| b == b'\n'))));
+                    }
+                }
+                p += 1;
+            }
+        }
+        // Non-ASCII dashes only.
+        3 => None,
+        // `\.+\s*([^.]+)`: a run of dots, whitespace, then text up to the
+        // next dot. When that text would be empty, `\s*` gives back its last
+        // whitespace character.
+        4 => {
+            let p = find(pos, &|b| b == b'.');
+            if p == len {
+                None
+            } else {
+                let q = find(p, &|b| b != b'.');
+                let r = find(q, &|b| !ws(b));
+                if r < len && t[r] != b'.' {
+                    Some((p, (r, find(r, &|b| b == b'.'))))
+                } else if r > q {
+                    // `t[r - 1]` is whitespace: `[^.]+` takes it alone, up
+                    // to the dot or the end at `r`.
+                    Some((p, (r - 1, r)))
+                } else {
+                    // The dots reach the end of the text.
+                    None
+                }
+            }
+        }
+        // `\s+(\S+)`: the first run of whitespace that something follows.
+        5 => {
+            let p = find(pos, &|b| ws(b));
+            let q = find(p, &|b| !ws(b));
+            (q < len).then(|| (p, (q, find(q, &|b| ws(b)))))
+        }
+        _ => return None,
+    })
+}
+
 // --- verification helpers ---------------------------------------------------
 
 fn verify(
@@ -269,11 +389,65 @@ fn verify_exact_grouping(
     )
 }
 
+fn all_number_groups_remain_grouped_ascii(
+    numobj: &PhoneNumber,
+    normalized_candidate: &str,
+    formatted_number_groups: &[&str],
+) -> bool {
+    let nc = normalized_candidate.as_bytes();
+    let mut from_index: i64 = 0;
+    if numobj.country_code_source != CountryCodeSource::FromDefaultCountry {
+        let country_code = numobj.country_code.unwrap_or(0).to_string();
+        let cc = country_code.as_bytes();
+        from_index = find_bytes(nc, cc, 0).map(|i| i as i64).unwrap_or(-1) + cc.len() as i64;
+    }
+    for (ii, group) in formatted_number_groups.iter().enumerate() {
+        let gi = group.as_bytes();
+        let start = if from_index < 0 {
+            find_bytes(nc, gi, 0)
+        } else {
+            let fi = (from_index as usize).min(nc.len());
+            find_bytes(nc, gi, fi)
+        };
+        let Some(idx) = start else {
+            return false;
+        };
+        from_index = idx as i64 + gi.len() as i64;
+        if ii == 0 && (from_index as usize) < nc.len() {
+            let region = region_code_for_country_code(numobj.country_code.unwrap_or(0));
+            if ndd_prefix_for_region(region, true).is_some()
+                && unicode::py_isdigit(nc[from_index as usize] as char)
+            {
+                let nsn = national_significant_number(numobj);
+                let tail_start = ((from_index - gi.len() as i64).max(0)) as usize;
+                return normalized_candidate[tail_start..].starts_with(&nsn);
+            }
+        }
+    }
+    let tail = if from_index < 0 {
+        normalized_candidate
+    } else if (from_index as usize) < nc.len() {
+        &normalized_candidate[from_index as usize..]
+    } else {
+        ""
+    };
+    tail.contains(numobj.extension.as_deref().unwrap_or(""))
+}
+
 fn all_number_groups_remain_grouped(
     numobj: &PhoneNumber,
     normalized_candidate: &str,
     formatted_number_groups: &[&str],
 ) -> bool {
+    if normalized_candidate.is_ascii()
+        && formatted_number_groups.iter().all(|group| group.is_ascii())
+    {
+        return all_number_groups_remain_grouped_ascii(
+            numobj,
+            normalized_candidate,
+            formatted_number_groups,
+        );
+    }
     let nc: Vec<char> = normalized_candidate.chars().collect();
     let mut from_index: i64 = 0;
     if numobj.country_code_source != CountryCodeSource::FromDefaultCountry {
@@ -322,8 +496,17 @@ fn all_number_groups_remain_grouped(
     } else {
         String::new()
     };
-    let ext = numobj.extension.clone().unwrap_or_default();
-    tail.contains(&ext)
+    tail.contains(numobj.extension.as_deref().unwrap_or(""))
+}
+
+fn find_bytes(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
+    if needle.is_empty() {
+        return Some(from.min(hay.len()));
+    }
+    if from > hay.len() || hay.len() - from < needle.len() {
+        return None;
+    }
+    (from..=hay.len() - needle.len()).find(|&i| &hay[i..i + needle.len()] == needle)
 }
 
 fn find_chars(hay: &[char], needle: &[char], from: usize) -> Option<usize> {
@@ -467,24 +650,36 @@ fn contains_more_than_one_slash_in_national_number(numobj: &PhoneNumber, candida
 }
 
 fn contains_only_valid_x_chars(numobj: &PhoneNumber, candidate: &str) -> bool {
-    let chars: Vec<char> = candidate.chars().collect();
-    let mut ii = 0usize;
-    while ii + 1 < chars.len() {
-        if chars[ii] == 'x' || chars[ii] == 'X' {
-            let next_char = chars[ii + 1];
+    // Only an `x` or `X` before the last character is checked.
+    let last = candidate.char_indices().next_back().map_or(0, |(i, _)| i);
+    if !candidate.as_bytes()[..last]
+        .iter()
+        .any(|&b| b == b'x' || b == b'X')
+    {
+        return true;
+    }
+    let mut chars = candidate.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        let Some(&(j, next_char)) = chars.peek() else {
+            break;
+        };
+        if c == 'x' || c == 'X' {
             if next_char == 'x' || next_char == 'X' {
-                ii += 1;
-                let tail: String = chars[ii..].iter().collect();
-                if is_number_match(numobj, &tail) != MatchType::NsnMatch {
+                // An "xx": the rest, from the second x, must be the same
+                // number (a carrier code form like "1 xx 650 253 0000").
+                chars.next();
+                if is_number_match(numobj, &candidate[j..]) != MatchType::NsnMatch {
                     return false;
                 }
-            } else if normalize_digits_only(&chars[ii..].iter().collect::<String>(), false)
-                != numobj.extension.clone().unwrap_or_default()
+            } else if numobj.extension.as_deref()
+                != Some(normalize_digits_only(&candidate[i..], false).as_str())
             {
+                // Upstream compares the digits after the x with the
+                // extension, and `None` never equals a string: an x in a
+                // number without an extension always fails.
                 return false;
             }
         }
-        ii += 1;
     }
     true
 }
@@ -636,30 +831,33 @@ impl PhoneNumberMatcher {
     fn find(&mut self, index: usize) -> Option<PhoneNumberMatch> {
         let mut byte_index = self.cp_to_byte(index);
         let mut matches = self.next_candidate(byte_index);
-        while self.max_tries > 0 {
+        let mut max_tries = self.max_tries;
+        while max_tries > 0 {
             let Some((m_start, m_end)) = matches else {
                 break;
             };
             let start_cp = self.byte_to_cp(m_start);
-            let candidate_full = self.text_utf8[m_start..m_end].to_string();
+            let candidate_full = &self.text_utf8[m_start..m_end];
 
             // Check for extra numbers at the end.
-            let candidate = match crate::parse::second_number_start(&candidate_full) {
-                Some(end) => candidate_full[..end].to_string(),
+            let candidate = match crate::parse::second_number_start(candidate_full) {
+                Some(end) => &candidate_full[..end],
                 None => candidate_full,
             };
             let candidate_len = candidate.chars().count();
 
             if candidate_len >= self.min_candidate_length {
-                let extracted = self.extract_match(&candidate, start_cp);
+                let extracted = self.extract_match(candidate, start_cp, &mut max_tries);
                 if extracted.is_some() {
+                    self.max_tries = max_tries;
                     return extracted;
                 }
-                self.max_tries -= 1;
+                max_tries -= 1;
             }
-            byte_index = m_start + candidate.chars().map(char::len_utf8).sum::<usize>();
+            byte_index = m_start + candidate.len();
             matches = self.next_candidate(byte_index);
         }
+        self.max_tries = max_tries;
         None
     }
 
@@ -687,7 +885,12 @@ impl PhoneNumberMatcher {
         }
     }
 
-    fn extract_match(&mut self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
+    fn extract_match(
+        &self,
+        candidate: &str,
+        offset: usize,
+        max_tries: &mut i64,
+    ) -> Option<PhoneNumberMatch> {
         // Each pattern needs a character the scan looks for: a `/`, and a
         // space.
         let chars = CandidateChars::scan(candidate);
@@ -705,41 +908,43 @@ impl PhoneNumberMatcher {
         if let Some(m) = self.parse_and_verify(candidate, offset) {
             return Some(m);
         }
-        self.extract_inner_match(candidate, offset)
+        self.extract_inner_match(candidate, offset, max_tries)
     }
 
-    fn extract_inner_match(&mut self, candidate: &str, offset: usize) -> Option<PhoneNumberMatch> {
+    fn extract_inner_match(
+        &self,
+        candidate: &str,
+        offset: usize,
+        max_tries: &mut i64,
+    ) -> Option<PhoneNumberMatch> {
         let present = inner_match_prefilter(candidate);
-        for (i, pattern) in INNER_MATCHES_PATTERNS.into_iter().enumerate() {
+        for i in 0..INNER_MATCHES_PATTERNS.len() {
             if present & (1 << i) == 0 {
                 // The pattern can't match anywhere in the candidate.
                 continue;
             }
-            let mut group_match = engine::search_static(pattern, candidate, false);
+            let mut group_match = search_inner_match(i, candidate, 0);
             let mut is_first_match = true;
-            while let Some(gm) = group_match {
-                if self.max_tries <= 0 {
+            while let Some((gm_start, (g1s, g1e))) = group_match {
+                if *max_tries <= 0 {
                     break;
                 }
                 if is_first_match {
-                    let group = trim_unwanted_end(&candidate[..gm.start]);
-                    if let Some(m) = self.parse_and_verify(&group, offset) {
+                    let group = trim_unwanted_end(&candidate[..gm_start]);
+                    if let Some(m) = self.parse_and_verify(group, offset) {
                         return Some(m);
                     }
-                    self.max_tries -= 1;
+                    *max_tries -= 1;
                     is_first_match = false;
                 }
-                let Some((g1s, g1e)) = gm.groups.get(1).copied().flatten() else {
-                    break;
-                };
                 let group = trim_unwanted_end(&candidate[g1s..g1e]);
                 let inner_offset = byte_to_cp(candidate, g1s);
-                if let Some(m) = self.parse_and_verify(&group, offset + inner_offset) {
+                if let Some(m) = self.parse_and_verify(group, offset + inner_offset) {
                     return Some(m);
                 }
-                self.max_tries -= 1;
-                let next = gm.start + next_cp(candidate, gm.start);
-                group_match = engine::search_at_static(pattern, candidate, false, next);
+                *max_tries -= 1;
+                let next = gm_start + next_cp(candidate, gm_start);
+                group_match = search_inner_match(i, candidate, next);
             }
         }
         None
@@ -934,6 +1139,40 @@ mod tests {
             }
         }
         assert!(matched.iter().all(|&n| n > 500), "{matched:?}");
+    }
+
+    /// `search_inner_match`'s closed forms against the regexes, from every
+    /// start position of random ASCII strings over the characters the
+    /// patterns care about.
+    #[test]
+    fn inner_matches_closed_form() {
+        let alphabet: Vec<u8> = b"0123456789 /(-.\t\n\r\x0b\x0c\x1c\x1fa)x".to_vec();
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut matched = [0usize; 6];
+        for i in 0..40_000 {
+            let len = i % 14;
+            let mut t = String::new();
+            for _ in 0..len {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                t.push(alphabet[(seed % alphabet.len() as u64) as usize] as char);
+            }
+            for (k, pattern) in super::INNER_MATCHES_PATTERNS.into_iter().enumerate() {
+                for pos in 0..=t.len() + 1 {
+                    let expect = super::engine::search_at_static(pattern, &t, false, pos)
+                        .map(|m| (m.start, m.groups[1].expect("group 1")));
+                    let got = super::search_inner_match(k, &t, pos);
+                    assert_eq!(got, expect, "pattern {k} on {t:?} from {pos}");
+                    matched[k] += usize::from(got.is_some());
+                }
+            }
+        }
+        // Every pattern with an ASCII closed form matched often.
+        assert!(
+            matched.iter().enumerate().all(|(k, &n)| k == 3 || n > 2000),
+            "{matched:?}"
+        );
     }
 
     #[test]
@@ -1159,6 +1398,26 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn x_without_an_extension_is_rejected() {
+        // "3101 ext" parses as a valid US number (the letters spell 398), but
+        // its x is not followed by the (absent) extension, so upstream finds
+        // nothing from Valid up. An x followed by the extension is fine.
+        for leniency in [super::Leniency::Valid, super::Leniency::StrictGrouping] {
+            let ms = super::find_numbers("3101 ext. 1541", Some("US"), leniency, 65535, 1);
+            assert!(ms.is_empty(), "{:?}", ms[0].raw_string);
+        }
+        let ms = super::find_numbers(
+            "650 253 0000 x 123",
+            Some("US"),
+            super::Leniency::Valid,
+            65535,
+            1,
+        );
+        assert_eq!(ms.len(), 1);
+        assert_eq!(ms[0].raw_string, "650 253 0000 x 123");
     }
 
     use super::*;

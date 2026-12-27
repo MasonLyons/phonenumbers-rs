@@ -3,7 +3,36 @@
 /// True iff every byte of `src` is an ASCII digit.
 #[inline]
 pub fn all_ascii_digits(src: &[u8]) -> bool {
+    if src.len() <= 32 {
+        // Phone numbers: eight bytes at a time beats calling the vector
+        // kernel, which can't be inlined and only helps from 32 bytes.
+        return all_ascii_digits_short(src);
+    }
     count_digits(src) == src.len()
+}
+
+/// [`all_ascii_digits`] eight bytes at a time (SWAR), stopping at the
+/// first word with a non-digit.
+#[inline]
+fn all_ascii_digits_short(src: &[u8]) -> bool {
+    const HIGH: u64 = 0xF0F0_F0F0_F0F0_F0F0;
+    const ZEROS: u64 = 0x3030_3030_3030_3030;
+    const SIXES: u64 = 0x0606_0606_0606_0606;
+    // A byte is a digit iff its high nibble is 3 and adding 6 leaves it 3
+    // (0x3A..=0x3F carry into 0x4_). The first test passing bounds every
+    // byte by 0x3F, so the addition can't carry between bytes.
+    let is_digits = |w: u64| w & HIGH == ZEROS && w.wrapping_add(SIXES) & HIGH == ZEROS;
+    let mut chunks = src.chunks_exact(8);
+    for chunk in &mut chunks {
+        if !is_digits(u64::from_le_bytes(chunk.try_into().expect("8 bytes"))) {
+            return false;
+        }
+    }
+    let rest = chunks.remainder();
+    // Pad the tail with '0' bytes, which pass.
+    let mut word = [b'0'; 8];
+    word[..rest.len()].copy_from_slice(rest);
+    is_digits(u64::from_le_bytes(word))
 }
 
 /// Number of ASCII digit bytes in `src`.

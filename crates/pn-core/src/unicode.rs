@@ -26,6 +26,9 @@ fn in_ranges(ranges: &[(u32, u32)], c: char) -> bool {
 /// All Nd blocks are aligned runs of ten, so the value is the offset into
 /// the range modulo 10.
 pub fn unicode_digit(c: char) -> Option<u8> {
+    if c.is_ascii() {
+        return c.is_ascii_digit().then(|| c as u8 - b'0');
+    }
     let cp = c as u32;
     let idx = ND_RANGES.binary_search_by(|&(lo, hi)| {
         if cp < lo {
@@ -42,6 +45,9 @@ pub fn unicode_digit(c: char) -> Option<u8> {
 /// General_Category starts with L (python `str.isalpha`, regex `\p{L}`).
 #[inline]
 pub fn is_letter(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_alphabetic();
+    }
     in_ranges(LETTER_RANGES, c)
 }
 
@@ -82,13 +88,19 @@ pub fn in_latin_blocks(c: char) -> bool {
 /// python `str.isnumeric()`-style: Nd, Nl or No.
 #[inline]
 pub fn is_numeric(c: char) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_digit();
+    }
     unicode_digit(c).is_some() || in_ranges(NUM_RANGES, c)
 }
 
 /// python `re` Unicode `\w` under `re.UNICODE`: alphanumerics plus `_`.
 #[inline]
 pub fn is_word_char(c: char) -> bool {
-    c == '_' || is_letter(c) || is_numeric(c)
+    if c.is_ascii() {
+        return c.is_ascii_alphanumeric() || c == '_';
+    }
+    is_letter(c) || is_numeric(c)
 }
 
 #[cfg(test)]
@@ -103,6 +115,26 @@ mod tests {
         assert_eq!(unicode_digit('\u{FF15}'), Some(5)); // FULLWIDTH DIGIT FIVE
         assert_eq!(unicode_digit('a'), None);
         assert_eq!(unicode_digit('\u{00B2}'), None); // SUPERSCRIPT TWO is No
+    }
+
+    /// The ASCII fast paths give what the tables give.
+    #[test]
+    fn ascii_fast_paths_match_tables() {
+        for c in (0u8..=127).map(char::from) {
+            let digit = ND_RANGES
+                .iter()
+                .find(|&&(lo, hi)| (lo..=hi).contains(&(c as u32)))
+                .map(|&(lo, _)| ((c as u32 - lo) % 10) as u8);
+            assert_eq!(unicode_digit(c), digit, "{c:?}");
+            assert_eq!(is_letter(c), in_ranges(LETTER_RANGES, c), "{c:?}");
+            let numeric = digit.is_some() || in_ranges(NUM_RANGES, c);
+            assert_eq!(is_numeric(c), numeric, "{c:?}");
+            assert_eq!(
+                is_word_char(c),
+                c == '_' || in_ranges(LETTER_RANGES, c) || numeric,
+                "{c:?}"
+            );
+        }
     }
 
     #[test]

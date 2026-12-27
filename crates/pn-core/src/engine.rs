@@ -14,6 +14,8 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
+
+use crate::static_cache::{self, StaticCache};
 use std::sync::{Arc, LazyLock, OnceLock, RwLock};
 
 use regex_automata::meta::{Cache, Regex};
@@ -131,7 +133,7 @@ type SharedMap = HashMap<Box<str>, Slot, BuildHasherDefault<FxHasher>>;
 /// reusable search state for it.
 struct LocalEntry {
     compiled: Slot,
-    caps: CapsCell,
+    caps: RefCell<Scratch>,
 }
 
 /// One thread's search state for one pattern: a capture buffer and a
@@ -145,60 +147,47 @@ struct Scratch {
     caps: Option<Box<Captures>>,
     cache: Option<Box<Cache>>,
 }
-type CapsCell = RefCell<Scratch>;
 type LocalMap = HashMap<Box<str>, LocalEntry, BuildHasherDefault<FxHasher>>;
 
 /// Indexed by `form as usize * 2 + case_insensitive as usize`.
 static SHARED: LazyLock<RwLock<[SharedMap; 4]>> = LazyLock::new(Default::default);
 
-/// Patterns with `'static` lifetime, keyed by `(address, length, slot)`
-/// (slot as in [`slot_index`]): a `'static` string is never freed or moved,
-/// so its address identifies its contents for the life of the process.
-type StaticMap = HashMap<StaticKey, LocalEntry, BuildHasherDefault<StaticKeyHasher>>;
-
-/// `(address, length, slot)` of a `'static` pattern, packed into one word
-/// pair so that hashing it is a single multiply.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct StaticKey(u128);
-
-impl StaticKey {
-    #[inline]
-    fn new(pattern: &'static str, slot: usize) -> Self {
-        let addr = pattern.as_ptr() as usize as u128;
-        let len = pattern.len() as u128;
-        // Lengths and addresses fit in 64 bits each; the slot (< 4) goes in
-        // the top bits, above any length a `str` can have.
-        Self(addr | (len << 64) | ((slot as u128) << 126))
-    }
-}
-
-/// Hasher for [`StaticKey`]: folds the two halves and multiplies once.
-#[derive(Default)]
-struct StaticKeyHasher(u64);
-
-impl Hasher for StaticKeyHasher {
-    fn write(&mut self, bytes: &[u8]) {
-        // Not used by `StaticKey`; kept correct for completeness.
-        for &b in bytes {
-            self.0 = (self.0.rotate_left(5) ^ u64::from(b)).wrapping_mul(0x517c_c1b7_2722_0a95);
-        }
-    }
-
-    #[inline]
-    fn write_u128(&mut self, n: u128) {
-        let folded = (n as u64) ^ ((n >> 64) as u64).rotate_left(29);
-        self.0 = folded.wrapping_mul(0x9e37_79b9_7f4a_7c15);
-    }
-
-    #[inline]
-    fn finish(&self) -> u64 {
-        self.0 ^ (self.0 >> 29)
-    }
-}
-
 thread_local! {
     static LOCAL: RefCell<[LocalMap; 4]> = RefCell::default();
-    static STATIC: RefCell<StaticMap> = RefCell::default();
+    /// This thread's search state for `'static` patterns, keyed by the
+    /// address of their shared [`Compiled`]. Only patterns that reach the
+    /// regex get an entry: the digit fast paths need no search state.
+    static STATIC_SCRATCH: RefCell<HashMap<usize, Scratch, BuildHasherDefault<FxHasher>>> =
+        RefCell::default();
+}
+
+/// Compiled forms of `'static` patterns, keyed by address (see
+/// [`crate::static_cache`]). Large enough for every metadata pattern in
+/// each form.
+static STATIC_COMPILED: StaticCache<Slot, { 1 << 15 }> = StaticCache::new();
+
+/// Where a search gets its per-thread [`Scratch`]: a dynamic pattern's
+/// entry in [`LOCAL`], or, for a `'static` pattern, [`STATIC_SCRATCH`],
+/// looked up only when the regex runs.
+#[derive(Clone, Copy)]
+enum CapsCell<'a> {
+    Local(&'a RefCell<Scratch>),
+    Static(&'static Compiled),
+}
+
+impl CapsCell<'_> {
+    /// Runs `f` with this thread's scratch for the pattern. `f` must not
+    /// call back into this module.
+    #[inline]
+    fn with<R>(self, f: impl FnOnce(&mut Scratch) -> R) -> R {
+        match self {
+            CapsCell::Local(cell) => f(&mut cell.borrow_mut()),
+            CapsCell::Static(c) => STATIC_SCRATCH.with(|map| {
+                let mut map = map.borrow_mut();
+                f(map.entry(std::ptr::from_ref(c) as usize).or_default())
+            }),
+        }
+    }
 }
 
 fn slot_index(form: Form, case_insensitive: bool) -> usize {
@@ -248,64 +237,71 @@ fn with_regex<R>(
     pattern: &str,
     form: Form,
     case_insensitive: bool,
-    f: impl FnOnce(&Compiled, &CapsCell) -> R,
+    f: impl FnOnce(&Compiled, CapsCell<'_>) -> R,
 ) -> Option<R> {
     let idx = slot_index(form, case_insensitive);
     LOCAL.with(|local| {
         if let Some(entry) = local.borrow()[idx].get(pattern) {
-            return entry.compiled.as_deref().map(|c| f(c, &entry.caps));
+            return entry
+                .compiled
+                .as_deref()
+                .map(|c| f(c, CapsCell::Local(&entry.caps)));
         }
         let entry = LocalEntry {
             compiled: shared_slot(pattern, form, case_insensitive),
             caps: RefCell::default(),
         };
-        let out = entry.compiled.as_deref().map(|c| f(c, &entry.caps));
+        let out = entry
+            .compiled
+            .as_deref()
+            .map(|c| f(c, CapsCell::Local(&entry.caps)));
         local.borrow_mut()[idx].insert(pattern.into(), entry);
         out
     })
 }
 
-/// [`with_regex`] for `'static` patterns, keyed by address
-/// (see [`StaticMap`]). `f` must not call back into this module.
+/// [`with_regex`] for `'static` patterns, keyed by address (see
+/// [`STATIC_COMPILED`]). `f` must not call back into this module.
+#[inline]
 fn with_static<R>(
     pattern: &'static str,
     form: Form,
     case_insensitive: bool,
-    f: impl FnOnce(&Compiled, &CapsCell) -> R,
+    f: impl FnOnce(&'static Compiled, CapsCell<'_>) -> R,
 ) -> Option<R> {
-    let key = StaticKey::new(pattern, slot_index(form, case_insensitive));
-    STATIC.with(|map| {
-        if let Some(entry) = map.borrow().get(&key) {
-            return entry.compiled.as_deref().map(|c| f(c, &entry.caps));
-        }
-        let entry = LocalEntry {
-            compiled: shared_slot(pattern, form, case_insensitive),
-            caps: RefCell::default(),
-        };
-        let out = entry.compiled.as_deref().map(|c| f(c, &entry.caps));
-        map.borrow_mut().insert(key, entry);
-        out
-    })
+    let idx = slot_index(form, case_insensitive);
+    let slot = STATIC_COMPILED.get_or_insert_with(
+        static_cache::key_of(pattern.as_ptr(), pattern.len(), idx),
+        || shared_slot(pattern, form, case_insensitive),
+    );
+    let c: &'static Compiled = slot.as_deref()?;
+    Some(f(c, CapsCell::Static(c)))
 }
 
 /// Runs `f` with this thread's search cache and capture buffer for `re`.
-fn with_caps<R>(re: &Regex, cell: &CapsCell, f: impl FnOnce(&mut Cache, &mut Captures) -> R) -> R {
-    let mut scratch = cell.borrow_mut();
-    let Scratch { caps, cache } = &mut *scratch;
-    let cache = cache.get_or_insert_with(|| Box::new(re.create_cache()));
-    f(
-        cache,
-        caps.get_or_insert_with(|| Box::new(re.create_captures())),
-    )
+fn with_caps<R>(
+    re: &Regex,
+    cell: CapsCell<'_>,
+    f: impl FnOnce(&mut Cache, &mut Captures) -> R,
+) -> R {
+    cell.with(|scratch| {
+        let Scratch { caps, cache } = scratch;
+        let cache = cache.get_or_insert_with(|| Box::new(re.create_cache()));
+        f(
+            cache,
+            caps.get_or_insert_with(|| Box::new(re.create_captures())),
+        )
+    })
 }
 
 /// `re.is_match(input)` using this thread's search cache.
-fn is_match_cached(re: &Regex, cell: &CapsCell, input: &Input<'_>) -> bool {
-    let mut scratch = cell.borrow_mut();
-    let cache = scratch
-        .cache
-        .get_or_insert_with(|| Box::new(re.create_cache()));
-    re.is_match_with(cache, input)
+fn is_match_cached(re: &Regex, cell: CapsCell<'_>, input: &Input<'_>) -> bool {
+    cell.with(|scratch| {
+        let cache = scratch
+            .cache
+            .get_or_insert_with(|| Box::new(re.create_cache()));
+        re.is_match_with(cache, input)
+    })
 }
 
 /// Compiled (memoised) engine; `None` when the pattern does not compile.
@@ -627,7 +623,7 @@ fn extract(re: &Regex, caps: &Captures) -> Option<PyMatch> {
     })
 }
 
-fn captures_in(c: &Compiled, cell: &CapsCell, input: Input<'_>) -> Option<PyMatch> {
+fn captures_in(c: &Compiled, cell: CapsCell<'_>, input: Input<'_>) -> Option<PyMatch> {
     with_caps(&c.re, cell, |cache, caps| {
         c.re.search_captures_with(cache, &input, caps);
         extract(&c.re, caps)
@@ -664,16 +660,27 @@ pub fn search_at(pattern: &str, text: &str, case_insensitive: bool, pos: usize) 
 /// `re.match`: anchored at the start of the subject.
 pub fn match_here(pattern: &str, text: &str, case_insensitive: bool) -> Option<PyMatch> {
     with_regex(pattern, Form::Plain, case_insensitive, |c, cell| {
-        match_here_in(c, cell, text)
+        match_here_in(c, cell, pattern, text)
     })?
 }
 
-/// `c` is the pattern in [`Form::Plain`].
-fn match_here_in(c: &Compiled, cell: &CapsCell, text: &str) -> Option<PyMatch> {
-    match &c.digits {
-        Some(d) if d.applies(text) => d.py_match(text.len()),
-        _ => captures_in(c, cell, Input::new(text).anchored(Anchored::Yes)),
+/// `c` is `pattern` in [`Form::Plain`].
+fn match_here_in(c: &Compiled, cell: CapsCell<'_>, pattern: &str, text: &str) -> Option<PyMatch> {
+    if let Some(d) = &c.digits {
+        if d.applies(text) {
+            return d.py_match(text.len());
+        }
+    } else if c
+        .digit_dfa(pattern, text)
+        .and_then(|dfa| dfa.prefix_match(text.as_bytes()))
+        == Some(false)
+    {
+        // No match on an all-digit subject: the usual answer for national
+        // prefixes, which most numbers don't start with. Only a match
+        // needs the capturing search.
+        return None;
     }
+    captures_in(c, cell, Input::new(text).anchored(Anchored::Yes))
 }
 
 /// `re.match(...) is not None` without computing capture groups.
@@ -748,6 +755,29 @@ pub(crate) fn search_at_static(
     })?
 }
 
+/// Where python `re.match(pattern, text)` ends, for a short metadata
+/// pattern such as an international prefix. On an all-digit `text` the
+/// pattern's digit DFA rules out a match without the regex, the usual
+/// case: few numbers start with an international prefix.
+pub(crate) fn match_end_static(pattern: &'static str, text: &str) -> Option<usize> {
+    with_static(pattern, Form::Plain, false, |c, cell| {
+        if c.digits.is_none()
+            && c.digit_dfa(pattern, text)
+                .and_then(|dfa| dfa.prefix_match(text.as_bytes()))
+                == Some(false)
+        {
+            return None;
+        }
+        let input = Input::new(text).anchored(Anchored::Yes);
+        cell.with(|scratch| {
+            let cache = scratch
+                .cache
+                .get_or_insert_with(|| Box::new(c.re.create_cache()));
+            c.re.search_with(cache, &input).map(|m| m.end())
+        })
+    })?
+}
+
 /// The bounds of python `pattern.match(text, pos)` for a `'static`
 /// pattern: a match starting exactly at byte `pos`, with the rest of `text`
 /// as context. Without capture groups, which lets the regex use its fastest
@@ -765,12 +795,13 @@ pub(crate) fn match_bounds_at_static(
         let input = Input::new(text)
             .span(pos..text.len())
             .anchored(Anchored::Yes);
-        let mut scratch = cell.borrow_mut();
-        let cache = scratch
-            .cache
-            .get_or_insert_with(|| Box::new(c.re.create_cache()));
-        c.re.search_with(cache, &input)
-            .map(|m| (m.start(), m.end()))
+        cell.with(|scratch| {
+            let cache = scratch
+                .cache
+                .get_or_insert_with(|| Box::new(c.re.create_cache()));
+            c.re.search_with(cache, &input)
+                .map(|m| (m.start(), m.end()))
+        })
     })?
 }
 
@@ -781,7 +812,7 @@ pub(crate) fn match_here_static(
     case_insensitive: bool,
 ) -> Option<PyMatch> {
     with_static(pattern, Form::Plain, case_insensitive, |c, cell| {
-        match_here_in(c, cell, text)
+        match_here_in(c, cell, pattern, text)
     })?
 }
 
@@ -799,6 +830,27 @@ pub(crate) fn sub_static(
     })
 }
 
+/// `re.sub(pattern, replacement, text)` for a `'static` pattern (all
+/// matches, case-sensitive), appended to `out`, which must hold UTF-8.
+/// `false`, with `out` unchanged, if the pattern does not compile.
+pub(crate) fn sub_static_into(
+    pattern: &'static str,
+    replacement: &str,
+    text: &str,
+    out: &mut Vec<u8>,
+) -> bool {
+    with_static(pattern, Form::Plain, false, |c, cell| match &c.digits {
+        Some(d) if d.applies(text) => sub_digits_into(d, replacement, text, usize::MAX, out),
+        _ => {
+            let s = with_caps(&c.re, cell, |cache, caps| {
+                sub_with(&c.re, cache, caps, replacement, text, usize::MAX)
+            });
+            out.extend_from_slice(s.as_bytes());
+        }
+    })
+    .is_some()
+}
+
 /// [`is_match_here`] (case-sensitive) for a pattern that lives for the
 /// whole program; see [`fullmatch_static`].
 pub fn is_match_here_static(pattern: &'static str, text: &str) -> bool {
@@ -809,7 +861,7 @@ pub fn is_match_here_static(pattern: &'static str, text: &str) -> bool {
 }
 
 /// `c` is `pattern` in [`Form::Plain`].
-fn is_match_here_in(c: &Compiled, cell: &CapsCell, pattern: &str, text: &str) -> bool {
+fn is_match_here_in(c: &Compiled, cell: CapsCell<'_>, pattern: &str, text: &str) -> bool {
     if let Some(d) = &c.digits {
         if d.applies(text) {
             return text.len() >= d.sum_lo;
@@ -824,7 +876,7 @@ fn is_match_here_in(c: &Compiled, cell: &CapsCell, pattern: &str, text: &str) ->
 }
 
 /// `c` is `pattern` in [`Form::Full`].
-fn fullmatch_in(c: &Compiled, cell: &CapsCell, pattern: &str, text: &str) -> bool {
+fn fullmatch_in(c: &Compiled, cell: CapsCell<'_>, pattern: &str, text: &str) -> bool {
     if let Some(d) = &c.digits {
         if d.applies(text) {
             return d.fullmatch(text.len());
@@ -839,63 +891,78 @@ fn fullmatch_in(c: &Compiled, cell: &CapsCell, pattern: &str, text: &str) -> boo
 }
 
 /// Expand a python-style replacement template (`\1`..`\99`, `\\`, `\n`,
-/// `\t`, `\r`) against a match's capture groups.
+/// `\t`, `\r`) against a match's capture groups, appending UTF-8 to `out`.
+///
+/// Bytes of the template other than these escapes are copied as they are,
+/// so non-ASCII text in a template (a user's `format_by_pattern` format)
+/// comes through unchanged. Escapes are a backslash and one ASCII
+/// character, so they never split a multi-byte character, and group spans
+/// fall on character boundaries of `text`: `out` stays valid UTF-8.
+#[inline]
 fn expand_replacement(
     replacement: &str,
     text: &str,
     group_len: usize,
     group: impl Fn(usize) -> Option<(usize, usize)>,
-    out: &mut String,
+    out: &mut Vec<u8>,
 ) {
     let bytes = replacement.as_bytes();
+    let text = text.as_bytes();
     let mut i = 0usize;
     while i < bytes.len() {
-        if bytes[i] == b'\\' && i + 1 < bytes.len() {
-            let c = bytes[i + 1];
-            if c.is_ascii_digit() {
-                let mut n: usize = (c - b'0') as usize;
-                let mut j = i + 2;
-                // Two-digit group numbers only make sense for groups >= 10;
-                // python's `\0` is a NUL char, and `\01` style octal is not
-                // used by this codebase.
-                if n != 0 && j < bytes.len() && bytes[j].is_ascii_digit() {
-                    let two = n * 10 + (bytes[j] - b'0') as usize;
-                    if two < group_len {
-                        n = two;
-                        j += 1;
-                    }
-                }
-                if n < group_len {
-                    if let Some((start, end)) = group(n) {
-                        out.push_str(&text[start..end]);
-                    }
-                }
-                i = j;
-                continue;
-            }
-            let esc = match c {
-                b'n' => '\n',
-                b'r' => '\r',
-                b't' => '\t',
-                b'\\' => '\\',
-                other => {
-                    // Unknown escape: python re raises; be lenient and keep
-                    // the two characters literally.
-                    out.push('\\');
-                    out.push(other as char);
-                    i += 2;
-                    continue;
-                }
-            };
-            out.push(esc);
-            i += 2;
+        let b = bytes[i];
+        if b != b'\\' || i + 1 == bytes.len() {
+            out.push(b);
+            i += 1;
             continue;
         }
-        // Copy the literal replacement byte (replacement strings used by
-        // this crate are ASCII).
-        out.push(bytes[i] as char);
-        i += 1;
+        let c = bytes[i + 1];
+        if c.is_ascii_digit() {
+            let mut n: usize = (c - b'0') as usize;
+            let mut j = i + 2;
+            // Two-digit group numbers only make sense for groups >= 10;
+            // python's `\0` is a NUL char, and `\01` style octal is not
+            // used by this codebase.
+            if n != 0 && j < bytes.len() && bytes[j].is_ascii_digit() {
+                let two = n * 10 + (bytes[j] - b'0') as usize;
+                if two < group_len {
+                    n = two;
+                    j += 1;
+                }
+            }
+            if n < group_len {
+                if let Some((start, end)) = group(n) {
+                    out.extend_from_slice(&text[start..end]);
+                }
+            }
+            i = j;
+            continue;
+        }
+        match c {
+            b'n' => out.push(b'\n'),
+            b'r' => out.push(b'\r'),
+            b't' => out.push(b'\t'),
+            b'\\' => out.push(b'\\'),
+            _ => {
+                // Unknown escape: python re raises; be lenient and keep the
+                // backslash. What follows it is copied as ordinary text.
+                out.push(b'\\');
+                i += 1;
+                continue;
+            }
+        }
+        i += 2;
     }
+}
+
+/// `out`, which [`expand_replacement`] and copies of whole-character
+/// slices of `str`s built, as a `String`.
+#[inline]
+pub(crate) fn into_string(out: Vec<u8>) -> String {
+    debug_assert!(std::str::from_utf8(&out).is_ok());
+    // SAFETY: see `expand_replacement`; every other byte comes from a
+    // `str`, sliced on character boundaries.
+    unsafe { String::from_utf8_unchecked(out) }
 }
 
 /// `re.sub` with `count` semantics (`Some(1)` = replace first only).
@@ -913,7 +980,7 @@ pub fn sub(
 }
 
 /// `c` is the pattern in [`Form::Plain`].
-fn sub_in(c: &Compiled, cell: &CapsCell, replacement: &str, text: &str, limit: usize) -> String {
+fn sub_in(c: &Compiled, cell: CapsCell<'_>, replacement: &str, text: &str, limit: usize) -> String {
     match &c.digits {
         Some(d) if d.applies(text) => sub_digits(d, replacement, text, limit),
         _ => with_caps(&c.re, cell, |cache, caps| {
@@ -923,7 +990,20 @@ fn sub_in(c: &Compiled, cell: &CapsCell, replacement: &str, text: &str, limit: u
 }
 
 fn sub_digits(d: &DigitGroups, replacement: &str, text: &str, limit: usize) -> String {
-    let mut out = String::with_capacity(text.len() + replacement.len());
+    let mut out = Vec::with_capacity(text.len() + replacement.len());
+    sub_digits_into(d, replacement, text, limit, &mut out);
+    into_string(out)
+}
+
+/// [`sub_digits`], appended to `out`.
+#[inline]
+fn sub_digits_into(
+    d: &DigitGroups,
+    replacement: &str,
+    text: &str,
+    limit: usize,
+    out: &mut Vec<u8>,
+) {
     // Metadata formats have at most a handful of groups: keep their spans
     // on the stack.
     let mut stack = [None; 16];
@@ -939,12 +1019,11 @@ fn sub_digits(d: &DigitGroups, replacement: &str, text: &str, limit: usize) -> S
     // Matches are back to back from 0 (see DigitGroups), so there is no
     // unmatched text between them to copy.
     while remaining > 0 && d.match_into(text.len(), pos, spans) {
-        expand_replacement(replacement, text, spans.len(), |g| spans[g], &mut out);
+        expand_replacement(replacement, text, spans.len(), |g| spans[g], out);
         pos = spans[0].expect("whole match").1;
         remaining -= 1;
     }
-    out.push_str(&text[pos..]);
-    out
+    out.extend_from_slice(&text.as_bytes()[pos..]);
 }
 
 fn sub_with(
@@ -955,13 +1034,13 @@ fn sub_with(
     text: &str,
     limit: usize,
 ) -> String {
-    let mut out = String::with_capacity(text.len());
+    let mut out = Vec::with_capacity(text.len());
     let mut pos = 0usize;
     let mut remaining = limit;
     while remaining > 0 && pos <= text.len() {
         re.search_captures_with(cache, &Input::new(text).span(pos..text.len()), caps);
         let Some(m) = caps.get_match() else { break };
-        out.push_str(&text[pos..m.start()]);
+        out.extend_from_slice(&text.as_bytes()[pos..m.start()]);
         expand_replacement(
             replacement,
             text,
@@ -979,12 +1058,12 @@ fn sub_with(
             let Some(ch) = text[pos..].chars().next() else {
                 break;
             };
-            out.push(ch);
+            out.extend_from_slice(&text.as_bytes()[pos..pos + ch.len_utf8()]);
             pos += ch.len_utf8();
         }
     }
-    out.push_str(&text[pos.min(text.len())..]);
-    out
+    out.extend_from_slice(&text.as_bytes()[pos.min(text.len())..]);
+    into_string(out)
 }
 
 #[cfg(test)]
@@ -1272,6 +1351,33 @@ mod tests {
         // python re: 'a|ab' on "ab" matches just 'a'.
         let m = search("a|ab", "ab", false).unwrap();
         assert_eq!(m.end, 1);
+    }
+
+    #[test]
+    fn sub_keeps_non_ascii_replacement_text() {
+        // Digit-group fast path and regex path alike: python copies the
+        // template's characters as they are.
+        assert_eq!(
+            sub(
+                r"(\d{3})(\d{4})",
+                "\\1\u{2013}\\2 \u{260E}",
+                "8005551",
+                false,
+                None
+            )
+            .as_deref(),
+            Some("800\u{2013}5551 \u{260E}")
+        );
+        assert_eq!(
+            sub(r"(\w+)-(\w+)", "\\2\u{b7}\\1", "ab-cd", false, None).as_deref(),
+            Some("cd\u{b7}ab")
+        );
+        // A backslash before a non-ASCII character is kept, and the
+        // character with it.
+        assert_eq!(
+            sub(r"(\d{3})", "\\\u{e9}\\1", "123", false, None).as_deref(),
+            Some("\\\u{e9}123")
+        );
     }
 
     #[test]

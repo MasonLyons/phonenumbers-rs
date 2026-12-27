@@ -12,6 +12,7 @@ use crate::region_meta::{
     region_code_for_country_code,
 };
 use crate::region_meta::{PhoneNumberType, ValidationResult};
+use crate::static_cache::{self, StaticCache};
 use crate::validation::{
     can_be_internationally_dialled, country_code_for_region, country_code_for_valid_region,
     has_valid_country_calling_code, is_nanpa_country, is_valid_number, national_significant_number,
@@ -148,37 +149,18 @@ fn choose_with_format_dfas(
     formats: &'static [NumberFormat],
     national_number: &str,
 ) -> Option<Option<usize>> {
-    use std::cell::RefCell;
-    use std::collections::HashMap;
-    use std::sync::{Arc, LazyLock, RwLock};
-    type Map = HashMap<(usize, usize), Option<Arc<FormatDfas>>>;
-    static SHARED: LazyLock<RwLock<Map>> = LazyLock::new(Default::default);
-    thread_local! {
-        static LOCAL: RefCell<Map> = RefCell::default();
-    }
+    /// Keyed by the format list's address and length. Sized for every
+    /// format list in the metadata (national, international and
+    /// alternate formats).
+    static FORMAT_DFAS: StaticCache<Option<FormatDfas>, 4096> = StaticCache::new();
     if formats.is_empty() {
         return Some(None);
     }
-    let key = (formats.as_ptr() as usize, formats.len());
-    let number = national_number.as_bytes();
-    LOCAL.with(|local| {
-        if let Some(slot) = local.borrow().get(&key) {
-            return slot.as_deref()?.choose(number);
-        }
-        let found = SHARED.read().expect("format DFA lock").get(&key).cloned();
-        let slot = match found {
-            Some(slot) => slot,
-            None => SHARED
-                .write()
-                .expect("format DFA lock")
-                .entry(key)
-                .or_insert_with(|| FormatDfas::build(formats).map(Arc::new))
-                .clone(),
-        };
-        let chosen = slot.as_deref().and_then(|dfas| dfas.choose(number));
-        local.borrow_mut().insert(key, slot);
-        chosen
-    })
+    let key = static_cache::key_of(formats.as_ptr().cast(), formats.len(), 0);
+    FORMAT_DFAS
+        .get_or_insert_with(key, || FormatDfas::build(formats))
+        .as_ref()?
+        .choose(national_number.as_bytes())
 }
 
 /// python `_format_nsn_using_pattern`.
@@ -188,69 +170,41 @@ pub fn format_nsn_using_pattern(
     number_format: PhoneNumberFormat,
     carrier_code: Option<&str>,
 ) -> String {
+    let mut out = Vec::with_capacity(national_number.len() + 8);
+    format_nsn_using_pattern_into(
+        national_number,
+        formatting_pattern,
+        number_format,
+        carrier_code,
+        &mut out,
+    );
+    engine::into_string(out)
+}
+
+/// [`format_nsn_using_pattern`], appending the result to `out` (which
+/// holds UTF-8).
+fn format_nsn_using_pattern_into(
+    national_number: &str,
+    formatting_pattern: &NumberFormat,
+    number_format: PhoneNumberFormat,
+    carrier_code: Option<&str>,
+    out: &mut Vec<u8>,
+) {
     let number_format_rule = formatting_pattern.format.unwrap_or("");
-    let mut formatted_national_number;
-
-    let carrier = carrier_code.unwrap_or("");
-    let carrier_rule = formatting_pattern
-        .domestic_carrier_code_formatting_rule
-        // python tests these for truthiness: an empty rule counts as none.
-        .filter(|r| !r.is_empty())
-        .filter(|_| number_format == PhoneNumberFormat::National && !carrier.is_empty());
-    if let Some(carrier_rule) = carrier_rule {
-        // Replace the $CC in the formatting rule with the desired carrier
-        // code, then splice that into the first group reference.
-        let cc_format_rule = carrier_rule.replace("$CC", carrier);
-        let rule = engine::sub_static(
-            FIRST_GROUP_PATTERN,
-            &cc_format_rule,
-            number_format_rule,
-            false,
-            Some(1),
-        )
-        .unwrap_or_else(|| number_format_rule.to_string());
-        formatted_national_number = engine::sub_static(
-            formatting_pattern.pattern,
-            &rule,
-            national_number,
-            false,
-            None,
-        )
-        .unwrap_or_else(|| national_number.to_string());
-    } else if let Some(npfr) = formatting_pattern
-        .national_prefix_formatting_rule
-        .filter(|r| !r.is_empty())
-        .filter(|_| number_format == PhoneNumberFormat::National)
-    {
-        // Use the national prefix formatting rule instead.
-        let first_group_rule = engine::sub_static(
-            FIRST_GROUP_PATTERN,
-            npfr,
-            number_format_rule,
-            false,
-            Some(1),
-        )
-        .unwrap_or_else(|| number_format_rule.to_string());
-        formatted_national_number = engine::sub_static(
-            formatting_pattern.pattern,
-            &first_group_rule,
-            national_number,
-            false,
-            None,
-        )
-        .unwrap_or_else(|| national_number.to_string());
-    } else {
-        formatted_national_number = engine::sub_static(
-            formatting_pattern.pattern,
-            number_format_rule,
-            national_number,
-            false,
-            None,
-        )
-        .unwrap_or_else(|| national_number.to_string());
-    }
-
     if number_format == PhoneNumberFormat::Rfc3966 {
+        // Rare enough to keep simple: format, then rewrite the separators.
+        let mut formatted = Vec::with_capacity(national_number.len() + 8);
+        substitute_into(
+            formatting_pattern.pattern,
+            number_format_rule,
+            national_number,
+            &mut formatted,
+        );
+        if formatted.is_ascii() {
+            rfc3966_separators_ascii(&formatted, out);
+            return;
+        }
+        let mut formatted_national_number = engine::into_string(formatted);
         // Strip any leading punctuation, then replace the rest with dashes.
         if engine::is_match_here_static(separator_pattern(), &formatted_national_number) {
             formatted_national_number = engine::sub_static(
@@ -270,9 +224,128 @@ pub fn format_nsn_using_pattern(
             None,
         )
         .unwrap_or(formatted_national_number);
+        out.extend_from_slice(formatted_national_number.as_bytes());
+        return;
     }
 
-    formatted_national_number
+    let carrier = carrier_code.unwrap_or("");
+    let carrier_rule = formatting_pattern
+        .domestic_carrier_code_formatting_rule
+        // python tests these for truthiness: an empty rule counts as none.
+        .filter(|r| !r.is_empty())
+        .filter(|_| number_format == PhoneNumberFormat::National && !carrier.is_empty());
+    if let Some(carrier_rule) = carrier_rule {
+        // Replace the $CC in the formatting rule with the desired carrier
+        // code, then splice that into the first group reference.
+        let cc_format_rule = carrier_rule.replace("$CC", carrier);
+        let rule = engine::sub_static(
+            FIRST_GROUP_PATTERN,
+            &cc_format_rule,
+            number_format_rule,
+            false,
+            Some(1),
+        )
+        .unwrap_or_else(|| number_format_rule.to_string());
+        substitute_into(formatting_pattern.pattern, &rule, national_number, out);
+    } else if let Some(npfr) = formatting_pattern
+        .national_prefix_formatting_rule
+        .filter(|r| !r.is_empty())
+        .filter(|_| number_format == PhoneNumberFormat::National)
+    {
+        // Use the national prefix formatting rule instead.
+        let first_group_rule = first_group_rule(npfr, number_format_rule);
+        substitute_into(
+            formatting_pattern.pattern,
+            &first_group_rule,
+            national_number,
+            out,
+        );
+    } else {
+        substitute_into(
+            formatting_pattern.pattern,
+            number_format_rule,
+            national_number,
+            out,
+        );
+    }
+}
+
+/// The RFC3966 rewrite of a formatted number, for ASCII text, appended to
+/// `out`: python strips a leading run of `_SEPARATOR_PATTERN` and then
+/// replaces each remaining run with a dash. The pattern is a run of
+/// `_VALID_PUNCTUATION`, whose ASCII members are `-x ().[]/~`.
+fn rfc3966_separators_ascii(formatted: &[u8], out: &mut Vec<u8>) {
+    let is_separator = |b: u8| {
+        matches!(
+            b,
+            b'-' | b'x' | b' ' | b'(' | b')' | b'.' | b'[' | b']' | b'/' | b'~'
+        )
+    };
+    let mut in_run = true; // A leading run is dropped, not replaced.
+    let mut leading = true;
+    for &b in formatted {
+        if is_separator(b) {
+            in_run = true;
+        } else {
+            if in_run && !leading {
+                out.push(b'-');
+            }
+            in_run = false;
+            leading = false;
+            out.push(b);
+        }
+    }
+    if in_run && !leading {
+        out.push(b'-');
+    }
+}
+
+/// `re.sub(pattern, rule, national_number)` appended to `out`, or
+/// `national_number` itself if the pattern doesn't compile.
+#[inline]
+fn substitute_into(pattern: &'static str, rule: &str, national_number: &str, out: &mut Vec<u8>) {
+    if !engine::sub_static_into(pattern, rule, national_number, out) {
+        out.extend_from_slice(national_number.as_bytes());
+    }
+}
+
+/// `re.sub(_FIRST_GROUP_PATTERN, national_prefix_formatting_rule,
+/// number_format_rule, count=1)`: the format with the national prefix
+/// rule spliced into its first group. Both are `'static` metadata (or
+/// interned) strings, so the result is cached per pair.
+fn first_group_rule(
+    national_prefix_formatting_rule: &'static str,
+    number_format_rule: &'static str,
+) -> std::borrow::Cow<'static, str> {
+    /// `(rule's length, format's length, result)`, keyed by their
+    /// addresses. Distinct strings can share an address only if one is a
+    /// prefix of the other, so the lengths are checked on every hit.
+    static RULES: StaticCache<(usize, usize, String), 4096> = StaticCache::new();
+    let compute = || {
+        engine::sub_static(
+            FIRST_GROUP_PATTERN,
+            national_prefix_formatting_rule,
+            number_format_rule,
+            false,
+            Some(1),
+        )
+        .unwrap_or_else(|| number_format_rule.to_string())
+    };
+    let key = (national_prefix_formatting_rule.as_ptr() as usize as u128)
+        | ((number_format_rule.as_ptr() as usize as u128) << 64);
+    let (rule_len, format_len, rule) = RULES.get_or_insert_with(key, || {
+        (
+            national_prefix_formatting_rule.len(),
+            number_format_rule.len(),
+            compute(),
+        )
+    });
+    if *rule_len == national_prefix_formatting_rule.len() && *format_len == number_format_rule.len()
+    {
+        std::borrow::Cow::Borrowed(rule.as_str())
+    } else {
+        std::borrow::Cow::Owned(compute())
+    }
 }
 
 /// python `_format_nsn`.
@@ -282,6 +355,19 @@ pub fn format_nsn(
     num_format: PhoneNumberFormat,
     carrier_code: Option<&str>,
 ) -> String {
+    let mut out = Vec::with_capacity(number.len() + 8);
+    format_nsn_into(number, metadata, num_format, carrier_code, &mut out);
+    engine::into_string(out)
+}
+
+/// [`format_nsn`], appending the result to `out` (which holds UTF-8).
+fn format_nsn_into(
+    number: &str,
+    metadata: &RegionMetadata,
+    num_format: PhoneNumberFormat,
+    carrier_code: Option<&str>,
+    out: &mut Vec<u8>,
+) {
     let available_formats: &'static [NumberFormat] =
         if metadata.intl_number_format.is_empty() || num_format == PhoneNumberFormat::National {
             metadata.number_format
@@ -289,8 +375,10 @@ pub fn format_nsn(
             metadata.intl_number_format
         };
     match choose_formatting_pattern_static(available_formats, number) {
-        None => number.to_string(),
-        Some(pattern) => format_nsn_using_pattern(number, pattern, num_format, carrier_code),
+        None => out.extend_from_slice(number.as_bytes()),
+        Some(pattern) => {
+            format_nsn_using_pattern_into(number, pattern, num_format, carrier_code, out)
+        }
     }
 }
 
@@ -300,40 +388,42 @@ pub fn prefix_number_with_country_calling_code(
     num_format: PhoneNumberFormat,
     formatted_number: &str,
 ) -> String {
-    let mut out = String::with_capacity(formatted_number.len() + 16);
-    push_country_code_prefix(&mut out, country_code, num_format);
-    out.push_str(formatted_number);
-    out
+    let mut out = Vec::with_capacity(formatted_number.len() + 16);
+    push_country_code_prefix_bytes(&mut out, country_code, num_format);
+    out.extend_from_slice(formatted_number.as_bytes());
+    engine::into_string(out)
 }
 
 /// Writes what [`prefix_number_with_country_calling_code`] puts before the
-/// formatted number.
-fn push_country_code_prefix(
-    out: &mut String,
+/// formatted number (ASCII).
+fn push_country_code_prefix_bytes(
+    out: &mut Vec<u8>,
     country_code: Option<u32>,
     num_format: PhoneNumberFormat,
 ) {
-    let (before, after) = match num_format {
-        PhoneNumberFormat::E164 => ("+", ""),
-        PhoneNumberFormat::International => ("+", " "),
-        PhoneNumberFormat::Rfc3966 => ("tel:+", "-"),
+    let (before, after): (&[u8], &[u8]) = match num_format {
+        PhoneNumberFormat::E164 => (b"+", b""),
+        PhoneNumberFormat::International => (b"+", b" "),
+        PhoneNumberFormat::Rfc3966 => (b"tel:+", b"-"),
         PhoneNumberFormat::National => return,
     };
     debug_assert_eq!(RFC3966_PREFIX, "tel:");
-    out.push_str(before);
+    out.extend_from_slice(before);
     match country_code {
-        Some(cc) => push_decimal(out, cc),
+        Some(cc) => {
+            let mut buf = [0u8; 10];
+            out.extend_from_slice(decimal(cc, &mut buf));
+        }
         // python formats a None country code as the literal string "None".
-        None => out.push_str("None"),
+        None => out.extend_from_slice(b"None"),
     }
-    out.push_str(after);
+    out.extend_from_slice(after);
 }
 
-/// Appends `n` in decimal (as `n.to_string()` would).
-pub(crate) fn push_decimal(out: &mut String, n: u32) {
-    let mut buf = [0u8; 10];
+/// `n` in decimal, written into the end of `buf`.
+#[inline]
+fn decimal(mut n: u32, buf: &mut [u8; 10]) -> &[u8] {
     let mut i = buf.len();
-    let mut n = n;
     loop {
         i -= 1;
         buf[i] = b'0' + (n % 10) as u8;
@@ -342,7 +432,7 @@ pub(crate) fn push_decimal(out: &mut String, n: u32) {
             break;
         }
     }
-    out.push_str(std::str::from_utf8(&buf[i..]).expect("ASCII digits"));
+    &buf[i..]
 }
 
 /// The text [`maybe_append_formatted_extension`] appends after the number:
@@ -420,21 +510,19 @@ pub fn format_number(numobj: &PhoneNumber, num_format: PhoneNumberFormat) -> Str
         Some(m) => m,
         None => return nsn.to_string(),
     };
-    let formatted_number = format_nsn(&nsn, metadata, num_format, None);
     // The country code prefix, the formatted number and the extension, as
     // python's `_maybe_append_formatted_extension` and
-    // `_prefix_number_with_country_calling_code` build them.
+    // `_prefix_number_with_country_calling_code` build them, in one buffer.
     let extension = formatted_extension_parts(numobj, metadata, num_format);
-    let mut out = String::with_capacity(
-        formatted_number.len() + 16 + extension.map_or(0, |(p, e)| p.len() + e.len()),
-    );
-    push_country_code_prefix(&mut out, Some(cc), num_format);
-    out.push_str(&formatted_number);
+    let mut out =
+        Vec::with_capacity(2 * nsn.len() + 16 + extension.map_or(0, |(p, e)| p.len() + e.len()));
+    push_country_code_prefix_bytes(&mut out, Some(cc), num_format);
+    format_nsn_into(&nsn, metadata, num_format, None, &mut out);
     if let Some((prefix, extension)) = extension {
-        out.push_str(prefix);
-        out.push_str(extension);
+        out.extend_from_slice(prefix.as_bytes());
+        out.extend_from_slice(extension.as_bytes());
     }
-    out
+    engine::into_string(out)
 }
 
 /// A `'static` copy of `s`, shared by every caller passing the same text.
@@ -979,6 +1067,33 @@ pub fn formatting_rule_has_first_group_only(rule: Option<&str>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `rfc3966_separators_ascii` against python's two substitutions, on
+    /// random ASCII strings.
+    #[test]
+    fn rfc3966_separators_closed_form() {
+        let alphabet = b"0123456789-x ().[]/~X#*ab\t";
+        let mut seed = 0x853c_49e6_748f_ea9bu64;
+        for i in 0..50_000 {
+            let len = i % 12;
+            let mut t = String::new();
+            for _ in 0..len {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                t.push(alphabet[(seed % alphabet.len() as u64) as usize] as char);
+            }
+            let mut expect = t.clone();
+            if engine::is_match_here_static(separator_pattern(), &expect) {
+                expect =
+                    engine::sub_static(separator_pattern(), "", &expect, false, Some(1)).unwrap();
+            }
+            expect = engine::sub_static(separator_pattern(), "-", &expect, false, None).unwrap();
+            let mut got = Vec::new();
+            rfc3966_separators_ascii(t.as_bytes(), &mut got);
+            assert_eq!(String::from_utf8(got).unwrap(), expect, "{t:?}");
+        }
+    }
     use crate::parse::parse;
 
     /// The format DFAs choose what the one-by-one check chooses, for every

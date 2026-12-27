@@ -174,3 +174,24 @@ fn lut_deep_deterministic() {
     d_bad[3] = 5; // 0x5555 has bit 5 clear
     assert!(!lut_accepts(&masks2, &d_bad));
 }
+
+/// `all_ascii_digits` on every length up to past the short path, with each
+/// byte value at each position of an otherwise all-digit string.
+#[test]
+fn all_ascii_digits_every_byte_at_every_position() {
+    for len in 0..=40usize {
+        let base: Vec<u8> = (0..len).map(|i| b'0' + (i % 10) as u8).collect();
+        assert!(all_ascii_digits(&base), "{len}");
+        for pos in 0..len {
+            for b in 0..=255u8 {
+                let mut s = base.clone();
+                s[pos] = b;
+                assert_eq!(
+                    all_ascii_digits(&s),
+                    b.is_ascii_digit(),
+                    "len {len} pos {pos} byte {b:#x}"
+                );
+            }
+        }
+    }
+}

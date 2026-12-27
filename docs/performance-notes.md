@@ -408,3 +408,132 @@ allows it.
 Checked against python-phonenumbers on 125,000 parse and format results,
 84,000 as-you-type digit sequences and 12,000 matcher texts at every
 leniency (every region's example numbers plus mutations): no differences.
+
+## Fourth pass
+
+Effect on `cargo bench -p phonenumbers-rs --bench engine` (three
+alternating rounds of `main` and the branch on cores 8–15; ranges are
+across rounds):
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `matcher/find_numbers_10k_blob` | 54.5–56.6 µs | 32.8–33.6 µs | **1.66–1.72×** |
+| `parse_validate_format` | 0.85–0.90 µs | 0.53–0.58 µs | **1.56–1.70×** |
+| `matcher/find_numbers_10k_blob_strict_grouping` | 81–86 µs | 52–54 µs | **1.50–1.66×** |
+| `parse/international` | 5.5–6.0 µs | 3.7–3.8 µs | **1.48–1.59×** |
+| `parse/national` | 7.9–8.4 µs | 6.2–6.5 µs | **1.21–1.35×** |
+| `format/international` | 6.5–6.7 µs | 5.0–5.4 µs | **1.21–1.31×** |
+| `validate/is_valid_number` | 3.3–3.6 µs | 2.7–2.9 µs | **1.14–1.32×** |
+| `as_you_type_10_digits` | 3.1–3.4 µs | 2.8–2.9 µs | **1.08–1.17×** |
+| `validate/number_type` | 3.2–3.7 µs | 2.8–3.1 µs | 1.05–1.33× |
+| everything else | | | within noise |
+
+`validate/number_type` was faster in every round, but by less than the
+noise in one. `validate_threads` (8 threads on 8 cores) went both ways
+(0.83–1.64×).
+
+What changed:
+
+* **Engine caches** keyed by `'static` metadata (compiled patterns, format
+  DFAs, number-type DFAs, first-group rules, as-you-type templates) moved
+  from thread-local hash maps to a lock-free, insert-only table
+  (`static_cache.rs`): a lookup is a multiply, an atomic load and a
+  compare, shared by every thread.
+* **Patterns that start with digit classes** are first checked with the
+  digit DFA, so most failing matches are rejected without running the
+  capture engine. Matching the international prefix in `parse` uses the
+  same check.
+* **Formatting** substitutes the number into the format's template straight
+  into the output buffer, caches each format's first-group rule, and
+  formats RFC 3966 output with a byte loop when the text is ASCII.
+* **Parsing** classifies bytes with one lookup table (valid start,
+  extension markers, second-number markers, slashes), trims unwanted end
+  characters without a regex, and normalises short ASCII input without
+  reallocating.
+* **Possible-length checks** compare against the metadata's slices on the
+  stack instead of building vectors.
+* **The matcher** finds inner matches (the `/`, `(`, `-`, `.` and space
+  splits of a candidate) with closed forms for ASCII candidates instead of
+  regexes, and skips the `x` check when the candidate has no `x`. ASCII
+  fast paths in the Unicode digit, letter and word-character tables help
+  throughout.
+* **As-you-type** reuses its scratch buffers, caches which formats are
+  eligible for each format list, and writes the formatted output in place.
+* **The Python package** no longer defines a module-level `__getattr__` for
+  its lazy attributes. With one in the module's dictionary CPython doesn't
+  specialise attribute loads on the module, so every
+  `phonenumbers_rs.parse` took about twice as long (45 ns against 20–24
+  ns on Python 3.14). The lazy attributes are now descriptors on a module
+  subclass.
+
+The comparison against python-phonenumbers found two existing differences,
+now fixed:
+
+* `format_by_pattern` with a format containing non-ASCII text (`\1–\2·\3`)
+  produced mojibake: the template was copied a byte at a time as Latin-1
+  characters. It now copies the bytes verbatim.
+* The matcher accepted candidates like `3101 ext` in `3101 ext. 1541` (the
+  letters spell digits, giving a valid US number). Python rejects them:
+  an `x` must be followed by the number's extension, and a number with no
+  extension never matches. The port compared against an empty extension
+  instead.
+
+Checked against python-phonenumbers on 263,000 parse and format results,
+66,000 `format_by_pattern` calls, 44,000 as-you-type digit sequences and
+15,000 matcher texts at every leniency (every region's example numbers plus
+mutations, two seeds): no differences.
+
+## Continuation pass
+
+Three alternating rounds of the pre-continuation working tree and this
+branch, pinned to cores 8–15. The baseline contains only the earlier
+uncommitted fourth-pass work; ranges are across rounds:
+
+| benchmark | before | after | change |
+| --- | ---: | ---: | ---: |
+| `matcher/find_numbers_10k_blob_strict_grouping` | 50.9–53.7 µs | 47.1–47.8 µs | **1.07–1.14×** |
+| `parse/national` | 5.91–6.12 µs | 5.63–5.72 µs | **1.05–1.07×** |
+| `parse_validate_format` | 537–543 ns | 521–530 ns | **1.03×** |
+| everything else | | | no consistent difference |
+
+`parse_validate_format` improved in every round, but by about 3%, below the
+host's ±6% noise; it is not a headline claim. The as-you-type iterator and
+ASCII byte-slice experiments did not produce a consistent improvement and
+were reverted.
+
+What changed:
+
+* **Matcher candidates** are borrowed from the original text through
+  verification instead of copied into temporary strings. The try counter is
+  kept locally and written back on every return, preserving `max_tries`.
+* **Strict grouping** uses byte slices for ASCII candidates and groups, with
+  the original character-vector path for Unicode. It also avoids cloning the
+  extension before the final containment check.
+* **Normalization** uses ASCII uppercase directly and iterates Unicode
+  uppercase without collecting a string; multi-character expansions such as
+  `ß` retain their previous behavior.
+* **Geodata** uses a stack digit buffer and one binary search per equal-range
+  lookup. Timezone lookup remains capped at the nine-digit longest prefix.
+
+## Final borrowed-group and character-count pass
+
+Three alternating rounds of `main` and this branch, pinned to core 8. Each
+cell is the range of the Criterion median across rounds; the branch includes
+the earlier performance passes.
+
+| benchmark | `main` | branch | change |
+| --- | ---: | ---: | ---: |
+| `as_you_type_10_digits` | 3.04–3.22 µs | 2.68–2.92 µs | **1.10–1.14×** |
+| `matcher/find_numbers_10k_blob_strict_grouping` | 78.2–84.0 µs | 44.6–50.3 µs | **1.67–1.76×** |
+
+What changed in this pass:
+
+* **Matcher grouping** formats the number once and borrows `&str` groups from
+  that buffer instead of allocating a `String` for every group. This applies
+  to the default and alternate formats in strict and exact grouping.
+* **As-you-type** uses the shared short-string `chlen` helper instead of
+  repeatedly scanning accumulated strings with `.chars().count()`. The helper
+  still counts Unicode code points, preserving remembered positions.
+
+Verification: `cargo test --workspace` passed 99 tests, and
+`pytest tests/python_difftest` passed 1,400 tests.
