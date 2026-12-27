@@ -4,7 +4,7 @@
 use phonenumbers_rs_metadata::structs::{NumberDesc, NumberFormat, RegionMetadata};
 
 use crate::engine;
-use crate::parse::{chlen, extract_country_code, VALID_PUNCTUATION};
+use crate::parse::{extract_country_code, VALID_PUNCTUATION};
 use crate::region_meta::{
     metadata_for_nongeo_region, region_code_for_country_code, REGION_CODE_FOR_NON_GEO_ENTITY,
 };
@@ -15,6 +15,16 @@ const DIGIT_PLACEHOLDER: char = '\u{2008}';
 const SEPARATOR_BEFORE_NATIONAL_NUMBER: char = ' ';
 const PLUS_SIGN: char = '+';
 const NANPA_COUNTRY_CODE: u32 = 1;
+
+#[inline]
+fn chlen(s: &str) -> usize {
+    let bytes = s.as_bytes();
+    if bytes.len() <= 64 {
+        bytes.iter().filter(|&&b| (b as i8) >= -0x40).count()
+    } else {
+        s.chars().count()
+    }
+}
 
 static EMPTY_DESC: NumberDesc = NumberDesc {
     national_number_pattern: None,
