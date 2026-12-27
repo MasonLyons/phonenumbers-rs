@@ -1,15 +1,12 @@
 //! Validation, typing and region helpers — port of the corresponding
 //! `phonenumberutil` functions.
 
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::hash::BuildHasherDefault;
-use std::sync::{Arc, LazyLock, RwLock};
+use std::sync::LazyLock;
 
 use phonenumbers_rs_metadata::structs::{NumberDesc, RegionMetadata};
 
 use crate::engine;
-use crate::engine::{DigitDfa, FxHasher};
+use crate::engine::DigitDfa;
 use crate::matching::{match_national_number, match_number_against_pattern};
 use crate::normalize::normalize_digits_only;
 use crate::number::PhoneNumber;
@@ -19,6 +16,7 @@ use crate::region_meta::{
     number_desc_by_type, region_code_for_country_code, region_codes_for_country_code,
     test_number_length_opt, PhoneNumberType, ValidationResult,
 };
+use crate::static_cache::{self, StaticCache};
 
 pub fn has_valid_country_calling_code(country_calling_code: Option<u32>) -> bool {
     match country_calling_code {
@@ -41,8 +39,11 @@ pub(crate) struct Nsn {
 
 impl std::ops::Deref for Nsn {
     type Target = str;
+    #[inline]
     fn deref(&self) -> &str {
-        std::str::from_utf8(&self.buf[..self.len]).expect("ASCII digits")
+        debug_assert!(self.buf[..self.len].iter().all(u8::is_ascii_digit));
+        // SAFETY: `nsn` only writes ASCII digits.
+        unsafe { std::str::from_utf8_unchecked(&self.buf[..self.len]) }
     }
 }
 
@@ -113,7 +114,7 @@ fn length_matches_desc(national_number: &str, number_desc: Option<&NumberDesc>) 
     let Some(desc) = number_desc else {
         return false;
     };
-    let actual_length = national_number.chars().count();
+    let actual_length = crate::parse::chlen(national_number);
     let possible_lengths = desc.possible_length;
     possible_lengths.is_empty() || possible_lengths.contains(&(actual_length as u8))
 }
@@ -150,27 +151,38 @@ fn type_descs(md: &RegionMetadata) -> [Option<&'static NumberDesc>; 11] {
 /// python `_number_type_helper`.
 pub fn number_type_helper(national_number: &str, metadata: &RegionMetadata) -> PhoneNumberType {
     let descs = type_descs(metadata);
-    number_type_by(metadata, |slot| {
+    number_type_by(metadata.same_mobile_and_fixed_line_pattern(), |slot| {
         is_number_matching_desc(national_number, descs[slot])
     })
 }
 
 /// [`number_type_helper`] for built-in metadata: one walk of the region's
-/// combined type DFA (see [`type_mask`]) answers every pattern check, and
+/// combined type DFA (see [`TypeInfo`]) answers every pattern check, and
 /// only the possible-length checks remain per desc.
 fn number_type_static(national_number: &str, metadata: &'static RegionMetadata) -> PhoneNumberType {
-    let Some(mask) = type_mask(national_number, metadata) else {
+    let info = type_info(metadata);
+    let Some(mask) = info
+        .dfa
+        .as_ref()
+        .and_then(|dfa| dfa.fullmatches(national_number.as_bytes()))
+    else {
         return number_type_helper(national_number, metadata);
     };
     let descs = type_descs(metadata);
-    number_type_by(metadata, |slot| {
+    number_type_by(info.same_mobile_and_fixed_line_pattern, |slot| {
         mask & (1 << slot) != 0 && length_matches_desc(national_number, descs[slot])
     })
 }
 
 /// python `_number_type_helper`'s decision procedure, with `matches(slot)`
 /// answering `_is_number_matching_desc` for the desc in that slot.
-fn number_type_by(metadata: &RegionMetadata, matches: impl Fn(usize) -> bool) -> PhoneNumberType {
+///
+/// `same_mobile_and_fixed_line` is the region's
+/// `same_mobile_and_fixed_line_pattern()`.
+fn number_type_by(
+    same_mobile_and_fixed_line: bool,
+    matches: impl Fn(usize) -> bool,
+) -> PhoneNumberType {
     if !matches(GENERAL) {
         return PhoneNumberType::Unknown;
     }
@@ -189,54 +201,54 @@ fn number_type_by(metadata: &RegionMetadata, matches: impl Fn(usize) -> bool) ->
         }
     }
     if matches(FIXED_LINE) {
-        if metadata.same_mobile_and_fixed_line_pattern() || matches(MOBILE) {
+        if same_mobile_and_fixed_line || matches(MOBILE) {
             return PhoneNumberType::FixedLineOrMobile;
         }
         return PhoneNumberType::FixedLine;
     }
-    if !metadata.same_mobile_and_fixed_line_pattern() && matches(MOBILE) {
+    if !same_mobile_and_fixed_line && matches(MOBILE) {
         return PhoneNumberType::Mobile;
     }
     PhoneNumberType::Unknown
 }
 
-/// Per-region combined DFAs over the type patterns, keyed by the address of
-/// the region's `'static` metadata; `None` caches regions with no DFA.
-type TypeDfas = HashMap<usize, Option<Arc<DigitDfa>>, BuildHasherDefault<FxHasher>>;
-static SHARED_TYPE_DFAS: LazyLock<RwLock<TypeDfas>> = LazyLock::new(Default::default);
-thread_local! {
-    static TYPE_DFAS: RefCell<TypeDfas> = RefCell::default();
+/// What [`number_type_static`] needs of a region beyond its descs: the
+/// combined DFA over its type patterns (`None` if it has none), and its
+/// `same_mobile_and_fixed_line_pattern()`, which compares two long
+/// patterns.
+struct TypeInfo {
+    dfa: Option<DigitDfa>,
+    same_mobile_and_fixed_line_pattern: bool,
+}
+
+/// [`TypeInfo`] per region, keyed by the address of its `'static`
+/// metadata and built on first use. Sized for every region, non-geographic
+/// entity, short-number and test metadata.
+static TYPE_INFO: StaticCache<TypeInfo, 2048> = StaticCache::new();
+
+#[inline]
+fn type_info(metadata: &'static RegionMetadata) -> &'static TypeInfo {
+    let key = static_cache::key_of(
+        std::ptr::from_ref(metadata).cast(),
+        std::mem::size_of::<RegionMetadata>(),
+        0,
+    );
+    TYPE_INFO.get_or_insert_with(key, || TypeInfo {
+        dfa: build_type_dfa(metadata),
+        same_mobile_and_fixed_line_pattern: metadata.same_mobile_and_fixed_line_pattern(),
+    })
 }
 
 /// Bitmask over the type slots (bit `GENERAL`, `PREMIUM_RATE`, ...) of the
 /// region's type patterns that fullmatch `national_number`, from a single
 /// DFA walk. `None` when the number is not all ASCII digits or the region
 /// has no combined DFA; callers then match the patterns one by one.
+#[cfg(test)]
 fn type_mask(national_number: &str, metadata: &'static RegionMetadata) -> Option<u16> {
-    let key = std::ptr::from_ref(metadata) as usize;
-    TYPE_DFAS.with(|local| {
-        if let Some(slot) = local.borrow().get(&key) {
-            return slot.as_deref()?.fullmatches(national_number.as_bytes());
-        }
-        let slot = shared_type_dfa(key, metadata);
-        let mask = slot
-            .as_deref()
-            .and_then(|dfa| dfa.fullmatches(national_number.as_bytes()));
-        local.borrow_mut().insert(key, slot);
-        mask
-    })
-}
-
-fn shared_type_dfa(key: usize, metadata: &RegionMetadata) -> Option<Arc<DigitDfa>> {
-    if let Some(slot) = SHARED_TYPE_DFAS.read().expect("type DFA lock").get(&key) {
-        return slot.clone();
-    }
-    SHARED_TYPE_DFAS
-        .write()
-        .expect("type DFA lock")
-        .entry(key)
-        .or_insert_with(|| build_type_dfa(metadata).map(Arc::new))
-        .clone()
+    type_info(metadata)
+        .dfa
+        .as_ref()?
+        .fullmatches(national_number.as_bytes())
 }
 
 fn build_type_dfa(metadata: &RegionMetadata) -> Option<DigitDfa> {

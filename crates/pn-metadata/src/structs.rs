@@ -168,6 +168,16 @@ pub struct LangGeoIndex {
     pub languages: &'static [&'static str],
 }
 
+#[inline]
+fn equal_range(keys: &[(u64, u8)], key: (u64, u8)) -> (usize, usize) {
+    let lo = keys.partition_point(|&(k, l)| (k, l) < key);
+    let mut hi = lo;
+    while hi < keys.len() && keys[hi] == key {
+        hi += 1;
+    }
+    (lo, hi)
+}
+
 impl LangGeoIndex {
     /// Longest-prefix lookup preferring `lang` (a language id in
     /// [`Self::languages`]); falls back to any language for the same prefix,
@@ -177,8 +187,7 @@ impl LangGeoIndex {
         for len in (1..=max_len).rev() {
             let key = pack_prefix(&digits[..len]);
             // restrict to the equal range of (packed, len)
-            let lo = self.keys.partition_point(|&(k, l)| (k, l) < key);
-            let hi = self.keys.partition_point(|&(k, l)| (k, l) <= key);
+            let (lo, hi) = equal_range(self.keys, key);
             if lo < hi {
                 let mut fallback: Option<(u8, &'static str)> = None;
                 for i in lo..hi {
@@ -213,8 +222,7 @@ impl LangGeoIndex {
             return None;
         }
         let key = crate::structs::pack_prefix(&digits[..len]);
-        let lo = self.keys.partition_point(|&(k, l)| (k, l) < key);
-        let hi = self.keys.partition_point(|&(k, l)| (k, l) <= key);
+        let (lo, hi) = equal_range(self.keys, key);
         if lo < hi {
             Some((lo, hi))
         } else {

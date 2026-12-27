@@ -27,14 +27,17 @@ fn alpha_phone_lookup(c: char) -> Option<char> {
     if c.is_ascii_digit() {
         return Some(c);
     }
+    if c.is_ascii() {
+        return alpha_digit_upper(c.to_ascii_uppercase());
+    }
     // python looks up `char.upper()`: single-char Unicode upper results do
     // map (e.g. 'ı'.upper() == 'I'), multi-char expansions (ß → SS) miss.
-    let up: String = c.to_uppercase().collect();
-    let mut chars = up.chars();
-    match (chars.next(), chars.next()) {
-        (Some(upper), None) => alpha_digit_upper(upper),
-        _ => None,
+    let mut upper = c.to_uppercase();
+    let first = upper.next()?;
+    if upper.next().is_some() {
+        return None;
     }
+    alpha_digit_upper(first)
 }
 
 fn diallable_lookup(c: char) -> Option<char> {
@@ -74,6 +77,13 @@ pub fn normalize_digits_only(number: &str, keep_non_digits: bool) -> String {
         // dropping them is a plain digit compaction.
         if keep_non_digits {
             return number.to_owned();
+        }
+        if number.len() <= 32 {
+            // Below the vector kernel's width (phone numbers): a plain loop.
+            let mut digits = Vec::with_capacity(number.len());
+            digits.extend(number.bytes().filter(u8::is_ascii_digit));
+            // SAFETY: ASCII digits.
+            return unsafe { String::from_utf8_unchecked(digits) };
         }
         let mut buf = vec![0u8; number.len()];
         let n = phonenumbers_rs_simd::extract_digits(number.as_bytes(), &mut buf);
@@ -157,5 +167,7 @@ mod tests {
             convert_alpha_characters_in_number("1-800-GOOG"),
             "1-800-4664"
         );
+        assert_eq!(convert_alpha_characters_in_number("ı"), "4");
+        assert_eq!(convert_alpha_characters_in_number("ß"), "ß");
     }
 }

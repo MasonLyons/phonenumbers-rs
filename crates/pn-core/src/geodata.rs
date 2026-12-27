@@ -120,7 +120,7 @@ impl std::fmt::Display for NotE164 {
 impl std::error::Error for NotE164 {}
 
 /// The digits after the `+` of the number's E.164 form, as digit values.
-fn e164_lookup_digits(numobj: &PhoneNumber) -> Result<Vec<u8>, NotE164> {
+fn e164_lookup_digits(numobj: &PhoneNumber) -> Result<LookupDigits, NotE164> {
     let e164 = format_number(numobj, PhoneNumberFormat::E164);
     let rest = e164.strip_prefix('+').ok_or(NotE164)?;
     Ok(lookup_digits(rest))
@@ -334,25 +334,41 @@ pub fn try_carrier_safe_display_name(
 /// string prefixes against digit-only keys, so a prefix that runs past the
 /// first non-digit never matches: looking up only the leading digits gives
 /// the same result.
-fn lookup_digits(s: &str) -> Vec<u8> {
-    s.bytes()
-        .take_while(u8::is_ascii_digit)
-        .map(|b| b - b'0')
-        .collect()
+struct LookupDigits {
+    buf: [u8; 16],
+    len: usize,
+}
+
+impl std::ops::Deref for LookupDigits {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        &self.buf[..self.len]
+    }
+}
+
+fn lookup_digits(s: &str) -> LookupDigits {
+    let mut digits = LookupDigits {
+        buf: [0; 16],
+        len: 0,
+    };
+    // Every prefix lookup uses at most 16 digits.
+    for b in s.bytes().take_while(u8::is_ascii_digit).take(16) {
+        digits.buf[digits.len] = b - b'0';
+        digits.len += 1;
+    }
+    digits
 }
 
 /// `digits` are digit values (0–9), as from [`lookup_digits`].
 fn timezone_lookup(bytes: &[u8]) -> Option<Vec<&'static str>> {
-    for len in (1..=LONGEST_PREFIX.min(bytes.len())).rev() {
-        if let Some(ids) = TIMEZONES.lookup(&bytes[..len]) {
-            return Some(
-                ids.iter()
-                    .map(|&id| TIMEZONES.zone_names[id as usize])
-                    .collect(),
-            );
-        }
-    }
-    None
+    let digits = &bytes[..bytes.len().min(LONGEST_PREFIX)];
+    let ids = TIMEZONES.lookup(digits)?;
+    Some(
+        ids.iter()
+            .map(|&id| TIMEZONES.zone_names[id as usize])
+            .collect(),
+    )
 }
 
 /// python `timezone.time_zones_for_geographical_number`.

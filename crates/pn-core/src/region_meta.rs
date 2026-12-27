@@ -173,24 +173,19 @@ pub fn test_number_length_opt(
     let Some(metadata) = metadata else {
         return ValidationResult::InvalidCountryCode;
     };
+    let general = metadata.general_desc.possible_length;
     let desc_for_type = number_desc_by_type(metadata, num_type);
-    let mut possible_lengths: Vec<u8>;
-    let mut local_lengths: Vec<u8>;
-    match desc_for_type {
-        None => {
-            possible_lengths = metadata.general_desc.possible_length.to_vec();
-            local_lengths = Vec::new();
-        }
-        Some(desc) => {
-            possible_lengths = if desc.possible_length.is_empty() {
-                metadata.general_desc.possible_length.to_vec()
-            } else {
-                desc.possible_length.to_vec()
-            };
-            local_lengths = desc.possible_length_local_only.to_vec();
-        }
-    }
+    let (mut possible_lengths, mut local_lengths): (&[u8], &[u8]) = match desc_for_type {
+        None => (general, &[]),
+        Some(desc) if desc.possible_length.is_empty() => (general, desc.possible_length_local_only),
+        Some(desc) => (desc.possible_length, desc.possible_length_local_only),
+    };
 
+    // python concatenates the fixed-line and mobile lengths for
+    // FIXED_LINE_OR_MOBILE. Lengths are at most a few dozen: build the
+    // merged lists on the stack.
+    let mut possible_buf = LengthBuf::new();
+    let mut local_buf = LengthBuf::new();
     if num_type == PhoneNumberType::FixedLineOrMobile {
         if !desc_has_possible_number_data(number_desc_by_type(metadata, PhoneNumberType::FixedLine))
         {
@@ -199,24 +194,26 @@ pub fn test_number_length_opt(
                 Some(metadata),
                 PhoneNumberType::Mobile,
             );
-        } else {
-            let mobile_desc = number_desc_by_type(metadata, PhoneNumberType::Mobile);
-            if desc_has_possible_number_data(mobile_desc) {
-                possible_lengths.extend_from_slice(match mobile_desc {
-                    Some(m) if !m.possible_length.is_empty() => m.possible_length,
-                    _ => metadata.general_desc.possible_length,
-                });
-                possible_lengths.sort();
-                if local_lengths.is_empty() {
-                    local_lengths = mobile_desc
-                        .map(|m| m.possible_length_local_only.to_vec())
-                        .unwrap_or_default();
-                } else {
-                    if let Some(m) = mobile_desc {
-                        local_lengths.extend_from_slice(m.possible_length_local_only);
-                    }
-                    local_lengths.sort();
-                }
+        }
+        let mobile_desc = number_desc_by_type(metadata, PhoneNumberType::Mobile);
+        if desc_has_possible_number_data(mobile_desc) {
+            let mobile_lengths = match mobile_desc {
+                Some(m) if !m.possible_length.is_empty() => m.possible_length,
+                _ => general,
+            };
+            let Some(merged) = possible_buf.sorted_concat(possible_lengths, mobile_lengths) else {
+                return test_number_length_slow(national_number, metadata);
+            };
+            possible_lengths = merged;
+            let mobile_local = mobile_desc.map_or(&[][..], |m| m.possible_length_local_only);
+            if local_lengths.is_empty() {
+                local_lengths = mobile_local;
+            } else {
+                // Only membership is tested, so order doesn't matter.
+                let Some(merged) = local_buf.sorted_concat(local_lengths, mobile_local) else {
+                    return test_number_length_slow(national_number, metadata);
+                };
+                local_lengths = merged;
             }
         }
     }
@@ -225,6 +222,69 @@ pub fn test_number_length_opt(
         return ValidationResult::InvalidLength;
     }
 
+    let actual_length = national_number.len();
+    if local_lengths.contains(&(actual_length as u8)) {
+        return ValidationResult::IsPossibleLocalOnly;
+    }
+    let minimum_length = *possible_lengths.first().unwrap() as usize;
+    let maximum_length = *possible_lengths.last().unwrap() as usize;
+    if minimum_length == actual_length {
+        ValidationResult::IsPossible
+    } else if minimum_length > actual_length {
+        ValidationResult::TooShort
+    } else if maximum_length < actual_length {
+        ValidationResult::TooLong
+    } else if possible_lengths[1..].contains(&(actual_length as u8)) {
+        ValidationResult::IsPossible
+    } else {
+        ValidationResult::InvalidLength
+    }
+}
+
+/// A short list of lengths on the stack.
+struct LengthBuf {
+    buf: [u8; 64],
+}
+
+impl LengthBuf {
+    fn new() -> Self {
+        Self { buf: [0; 64] }
+    }
+
+    /// `sorted(a + b)`, or `None` if it doesn't fit.
+    fn sorted_concat(&mut self, a: &[u8], b: &[u8]) -> Option<&[u8]> {
+        let n = a.len() + b.len();
+        if n > self.buf.len() {
+            return None;
+        }
+        self.buf[..a.len()].copy_from_slice(a);
+        self.buf[a.len()..n].copy_from_slice(b);
+        self.buf[..n].sort_unstable();
+        Some(&self.buf[..n])
+    }
+}
+
+/// The FIXED_LINE_OR_MOBILE case of [`test_number_length_opt`] with lists
+/// too long for [`LengthBuf`] (no metadata has them).
+#[cold]
+fn test_number_length_slow(national_number: &str, metadata: &RegionMetadata) -> ValidationResult {
+    let general = metadata.general_desc.possible_length;
+    let desc = metadata.fixed_line.expect("has possible-length data");
+    let mut possible_lengths: Vec<u8> = if desc.possible_length.is_empty() {
+        general.to_vec()
+    } else {
+        desc.possible_length.to_vec()
+    };
+    let mut local_lengths = desc.possible_length_local_only.to_vec();
+    let mobile_desc = metadata.mobile;
+    possible_lengths.extend_from_slice(match mobile_desc {
+        Some(m) if !m.possible_length.is_empty() => m.possible_length,
+        _ => general,
+    });
+    possible_lengths.sort_unstable();
+    if let Some(m) = mobile_desc {
+        local_lengths.extend_from_slice(m.possible_length_local_only);
+    }
     let actual_length = national_number.len();
     if local_lengths.contains(&(actual_length as u8)) {
         return ValidationResult::IsPossibleLocalOnly;

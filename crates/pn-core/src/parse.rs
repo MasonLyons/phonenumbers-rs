@@ -39,25 +39,88 @@ const PLUS_CHARS_PATTERN: &str = "[+\u{FF0B}]+";
 /// `re.match(PLUS_CHARS_PATTERN, s)`: byte length of the leading run of
 /// plus signs, if there is one.
 pub(crate) fn leading_plus_len(s: &str) -> Option<usize> {
-    let n = s.len() - s.trim_start_matches(['+', '\u{FF0B}']).len();
+    const FULLWIDTH_PLUS: &[u8] = "\u{FF0B}".as_bytes();
+    let bytes = s.as_bytes();
+    let mut n = 0;
+    loop {
+        if bytes.get(n) == Some(&b'+') {
+            n += 1;
+        } else if bytes[n..].starts_with(FULLWIDTH_PLUS) {
+            n += FULLWIDTH_PLUS.len();
+        } else {
+            break;
+        }
+    }
     (n > 0).then_some(n)
+}
+
+/// Byte classes for the scans below, one table lookup per byte.
+const EXT: u8 = 1 << 0;
+const SIMPLE: u8 = 1 << 1;
+const DIGIT: u8 = 1 << 2;
+const SLASH: u8 = 1 << 3;
+
+static BYTE_CLASS: [u8; 256] = {
+    let mut t = [0u8; 256];
+    let mut b = 0usize;
+    while b < 256 {
+        let c = b as u8;
+        let mut class = 0;
+        // See `may_contain_extension`.
+        if c >= 0x80
+            || matches!(
+                c.to_ascii_lowercase(),
+                b';' | b',' | b'#' | b'~' | b'x' | b'e' | b'a' | b'i'
+            )
+        {
+            class |= EXT;
+        }
+        // See `valid_phone_number_simple`.
+        if c.is_ascii_digit()
+            || matches!(
+                c,
+                b'*' | b'-' | b' ' | b'(' | b')' | b'.' | b'[' | b']' | b'/' | b'~'
+            )
+        {
+            class |= SIMPLE;
+        }
+        if c.is_ascii_digit() {
+            class |= DIGIT;
+        }
+        if c == b'/' || c == b'\\' {
+            class |= SLASH;
+        }
+        t[b] = class;
+        b += 1;
+    }
+    t
+};
+
+#[inline]
+fn any_byte_in(s: &str, class: u8) -> bool {
+    s.bytes().any(|b| BYTE_CLASS[usize::from(b)] & class != 0)
 }
 
 /// `re.search(VALID_START_CHAR_PATTERN, s)`: start of the first plus sign
 /// or digit. `\d` includes non-ASCII digits, so non-ASCII text uses the
 /// regex.
 fn valid_start_char(s: &str) -> Option<usize> {
-    if s.is_ascii() {
-        s.bytes().position(|b| b == b'+' || b.is_ascii_digit())
-    } else {
-        regex_search(VALID_START_CHAR_PATTERN, s, false).map(|m| m.start)
+    // ASCII up to the first plus sign or digit: that is the first match.
+    // A non-ASCII character before it could be a plus sign or digit too.
+    match s
+        .bytes()
+        .position(|b| b == b'+' || b.is_ascii_digit() || !b.is_ascii())
+    {
+        Some(i) if s.as_bytes()[i].is_ascii() => Some(i),
+        None => None,
+        Some(_) => regex_search(VALID_START_CHAR_PATTERN, s, false).map(|m| m.start),
     }
 }
 
 /// `re.search(SECOND_NUMBER_START_PATTERN, s)`: start of a `/ x` or `\ x`
 /// marking a second number. Needs a slash or backslash to match.
 pub(crate) fn second_number_start(s: &str) -> Option<usize> {
-    if !s.contains(['/', '\\']) {
+    if !any_byte_in(s, SLASH) {
         return None;
     }
     regex_search(SECOND_NUMBER_START_PATTERN, s, false).map(|m| m.start)
@@ -67,13 +130,7 @@ pub(crate) fn second_number_start(s: &str) -> Option<usize> {
 /// `s`: each of its alternatives needs `;`, `,`, `#`, `~`, an `x`, `e`, `a`
 /// or `i` (any case), or a non-ASCII character.
 fn may_contain_extension(s: &str) -> bool {
-    s.bytes().any(|b| {
-        !b.is_ascii()
-            || matches!(
-                b.to_ascii_lowercase(),
-                b';' | b',' | b'#' | b'~' | b'x' | b'e' | b'a' | b'i'
-            )
-    })
+    any_byte_in(s, EXT)
 }
 
 pub(crate) const VALID_PUNCTUATION: &str = "-x\u{2010}-\u{2015}\u{2212}\u{30FC}\u{FF0D}-\u{FF0F} \u{00A0}\u{00AD}\u{200B}\u{2060}\u{3000}()\u{FF08}\u{FF09}\u{FF3B}\u{FF3D}.\\[\\]/~\u{2053}\u{223C}\u{FF5E}";
@@ -200,11 +257,11 @@ fn valid_phone_number_simple(text: &str) -> Option<bool> {
     let rest = &bytes[bytes.iter().take_while(|&&b| b == b'+').count()..];
     let mut digits = 0usize;
     for &b in rest {
-        match b {
-            b'0'..=b'9' => digits += 1,
-            b'*' | b'-' | b' ' | b'(' | b')' | b'.' | b'[' | b']' | b'/' | b'~' => {}
-            _ => return None,
+        let class = BYTE_CLASS[usize::from(b)];
+        if class & SIMPLE == 0 {
+            return None;
         }
+        digits += usize::from(class & DIGIT != 0);
     }
     let two_digits = bytes.len() == 2 && digits == 2 && rest.len() == 2;
     Some(two_digits || digits >= 3)
@@ -212,7 +269,7 @@ fn valid_phone_number_simple(text: &str) -> Option<bool> {
 
 /// python `len(number)`: the number of characters.
 #[inline]
-fn chlen(s: &str) -> usize {
+pub(crate) fn chlen(s: &str) -> usize {
     // Numbers are short. A byte loop beats `chars().count()`, which only
     // gets fast on long strings.
     let bytes = s.as_bytes();
@@ -254,26 +311,9 @@ fn chlen_gt(s: &str, n: usize) -> bool {
 /// python `_UNWANTED_END_CHAR_PATTERN` search + trim: removes the maximal
 /// trailing run of `_` or non-word (non-`#`) characters (`$` additionally
 /// permitting a single trailing newline).
-pub(crate) fn trim_unwanted_end(number: &str) -> String {
-    let chars: Vec<char> = number.chars().collect();
-    if chars.is_empty() {
-        return String::new();
-    }
-    let mut i = chars.len();
-    while i > 0 {
-        let c = chars[i - 1];
-        // python `(?:_|[^#\w])+$` — `\n` is just another non-word char.
-        if c != '#' && (c == '_' || !crate::unicode::is_word_char(c)) {
-            i -= 1;
-        } else {
-            break;
-        }
-    }
-    if i < chars.len() {
-        let byte_i = chars[..i].iter().map(|c| c.len_utf8()).sum::<usize>();
-        return number[..byte_i].to_string();
-    }
-    number.to_string()
+pub(crate) fn trim_unwanted_end(number: &str) -> &str {
+    // python `(?:_|[^#\w])+$` — `\n` is just another non-word char.
+    number.trim_end_matches(|c: char| c != '#' && (c == '_' || !crate::unicode::is_word_char(c)))
 }
 
 pub(crate) fn extract_possible_number(number: &str) -> String {
@@ -291,8 +331,7 @@ fn extract_possible_number_ref(number: &str) -> &str {
     // maximal run of non-word, non-# characters ending the string (python
     // `$` also permits a single trailing newline).
     // python pattern `(?:_|[^#\w])+$`
-    number = number
-        .trim_end_matches(|c: char| c != '#' && (c == '_' || !crate::unicode::is_word_char(c)));
+    number = trim_unwanted_end(number);
     // Check for extra numbers at the end.
     if let Some(second) = second_number_start(number) {
         number = &number[..second];
@@ -439,7 +478,7 @@ pub(crate) fn extract_country_code(number: &str) -> (u32, String) {
 /// international prefix and returns whether it did.
 fn parse_prefix_as_idd(idd_pattern: &'static str, number: &mut String) -> bool {
     // Only where the match ends is needed, so no capture groups.
-    if let Some((_, match_end)) = engine::match_bounds_at_static(idd_pattern, number, false, 0) {
+    if let Some(match_end) = engine::match_end_static(idd_pattern, number) {
         // Only strip this if the first digit after the match is not a 0,
         // since country calling codes cannot begin with 0.
         if first_digit_is_zero(&number[match_end..]) {
