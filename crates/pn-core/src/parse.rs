@@ -600,14 +600,31 @@ fn strip_national_prefix_carrier_code_ref<'a>(
         return unchanged;
     }
     let npfp = possible_national_prefix.unwrap();
+    let general_desc = Some(metadata.general_desc);
+    let transform_rule = metadata.national_prefix_transform_rule.unwrap_or("");
+    if transform_rule.is_empty() && npfp.bytes().all(|b| b.is_ascii_digit()) {
+        // A literal digit prefix has no capture groups or transform rule, so
+        // it can be stripped directly without compiling or running a regex.
+        let Some(rest) = number.strip_prefix(npfp) else {
+            return unchanged;
+        };
+        let is_viable_original_number = match_national_number(number, general_desc);
+        let national_number_match = match_national_number(rest, general_desc);
+        if is_viable_original_number && !national_number_match {
+            return unchanged;
+        }
+        return NationalPrefixStrip {
+            carrier: "",
+            national: rest.into(),
+            stripped: true,
+        };
+    }
     let Some(prefix_match) = engine::match_here_static(npfp, number, false) else {
         return unchanged;
     };
-    let general_desc = Some(metadata.general_desc);
     let is_viable_original_number = match_national_number(number, general_desc);
     let num_groups = prefix_match.groups.len() - 1;
     let last_group_idx = prefix_match.groups.len() - 1;
-    let transform_rule = metadata.national_prefix_transform_rule.unwrap_or("");
     if transform_rule.is_empty() || prefix_match.groups[last_group_idx].is_none() {
         let rest = &number[prefix_match.end..];
         let national_number_match = match_national_number(rest, general_desc);
