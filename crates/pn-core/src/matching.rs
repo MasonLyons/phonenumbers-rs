@@ -3,6 +3,21 @@
 use phonenumbers_rs_metadata::structs::{DigitLut, NumberDesc};
 
 use crate::engine;
+use crate::engine::DigitDfa;
+use crate::static_cache::{self, StaticCache};
+
+/// Full-match DFAs for `'static` national-number patterns. Patterns that
+/// cannot be represented within the DFA state limit are cached as `None` and
+/// continue through the regex engine.
+static NATIONAL_PATTERN_DFAS: StaticCache<Option<DigitDfa>, 4096> = StaticCache::new();
+
+#[inline]
+fn national_pattern_dfa(pattern: &'static str) -> Option<&'static DigitDfa> {
+    let key = static_cache::key_of(pattern.as_ptr(), pattern.len(), 0);
+    NATIONAL_PATTERN_DFAS
+        .get_or_insert_with(key, || DigitDfa::build_many(&[pattern]))
+        .as_ref()
+}
 
 /// python `_match(number, pattern, allow_prefix_match)`:
 /// the pattern must match from the start of the (digit) string; a full match
@@ -35,6 +50,11 @@ pub fn match_national_number(
         if let Some(lut) = desc.pattern_lut {
             if !lut_may_match(lut, number) {
                 return false;
+            }
+        }
+        if let Some(dfa) = national_pattern_dfa(pattern) {
+            if let Some(mask) = dfa.fullmatches(number.as_bytes()) {
+                return mask != 0;
             }
         }
     }
