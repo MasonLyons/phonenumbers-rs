@@ -99,12 +99,14 @@ struct FormatDfas {
     /// `(index of the chunk's first format, its DFA, bits of its formats
     /// that have no leading-digits pattern)`.
     chunks: Vec<(usize, engine::DigitDfa, u16)>,
+    /// Parsed digit groups and replacement rules, parallel to `formats`.
+    digit_formats: Vec<Option<engine::DigitFormat>>,
 }
 
 impl FormatDfas {
     const CHUNK: usize = 8;
 
-    fn build(formats: &[NumberFormat]) -> Option<Self> {
+    fn build(formats: &'static [NumberFormat]) -> Option<Self> {
         let mut chunks = Vec::new();
         for (c, chunk) in formats.chunks(Self::CHUNK).enumerate() {
             let (mut patterns, mut bits) = (Vec::new(), Vec::new());
@@ -124,7 +126,16 @@ impl FormatDfas {
             dfa.remap_masks(&bits);
             chunks.push((c * Self::CHUNK, dfa, no_leading_digits));
         }
-        Some(Self { chunks })
+        let digit_formats: Vec<Option<engine::DigitFormat>> = formats
+            .iter()
+            .map(|format| {
+                engine::DigitFormat::new(format.pattern, format.format.unwrap_or(""))
+            })
+            .collect();
+        Some(Self {
+            chunks,
+            digit_formats,
+        })
     }
 
     /// `Some(index of the chosen format, if any)`, or `None` if
@@ -145,22 +156,53 @@ impl FormatDfas {
 /// by its address and length. `None` when the number is not all ASCII
 /// digits or a DFA could not be built (callers then check the formats one
 /// by one).
+/// Keyed by the format list's address and length. Sized for every format
+/// list in the metadata (national, international and alternate formats).
+static FORMAT_DFAS: StaticCache<Option<FormatDfas>, 4096> = StaticCache::new();
+
+fn format_dfas(formats: &'static [NumberFormat]) -> &'static Option<FormatDfas> {
+    let key = static_cache::key_of(formats.as_ptr().cast(), formats.len(), 0);
+    FORMAT_DFAS.get_or_insert_with(key, || FormatDfas::build(formats))
+}
+
 fn choose_with_format_dfas(
     formats: &'static [NumberFormat],
     national_number: &str,
 ) -> Option<Option<usize>> {
-    /// Keyed by the format list's address and length. Sized for every
-    /// format list in the metadata (national, international and
-    /// alternate formats).
-    static FORMAT_DFAS: StaticCache<Option<FormatDfas>, 4096> = StaticCache::new();
     if formats.is_empty() {
         return Some(None);
     }
-    let key = static_cache::key_of(formats.as_ptr().cast(), formats.len(), 0);
-    FORMAT_DFAS
-        .get_or_insert_with(key, || FormatDfas::build(formats))
+    format_dfas(formats)
         .as_ref()?
         .choose(national_number.as_bytes())
+}
+
+/// Select a format and, when the DFA path selected it, its cached digit
+/// formatting plan. Fallback selection returns no plan and retains the
+/// generic regex substitution path.
+fn choose_formatting_pattern_and_plan(
+    formats: &'static [NumberFormat],
+    national_number: &str,
+) -> Option<(
+    &'static NumberFormat,
+    Option<&'static engine::DigitFormat>,
+)> {
+    if formats.is_empty() {
+        return None;
+    }
+    let Some(dfas) = format_dfas(formats).as_ref() else {
+        return choose_formatting_pattern_for_number(formats, national_number)
+            .map(|format| (format, None));
+    };
+    match dfas.choose(national_number.as_bytes()) {
+        Some(Some(index)) => Some((
+            &formats[index],
+            dfas.digit_formats[index].as_ref(),
+        )),
+        Some(None) => None,
+        None => choose_formatting_pattern_for_number(formats, national_number)
+            .map(|format| (format, None)),
+    }
 }
 
 /// python `_format_nsn_using_pattern`.
@@ -177,6 +219,7 @@ pub fn format_nsn_using_pattern(
         number_format,
         carrier_code,
         &mut out,
+        None,
     );
     engine::into_string(out)
 }
@@ -189,6 +232,7 @@ fn format_nsn_using_pattern_into(
     number_format: PhoneNumberFormat,
     carrier_code: Option<&str>,
     out: &mut Vec<u8>,
+    planned: Option<&engine::DigitFormat>,
 ) {
     let number_format_rule = formatting_pattern.format.unwrap_or("");
     if number_format == PhoneNumberFormat::Rfc3966 {
@@ -260,6 +304,8 @@ fn format_nsn_using_pattern_into(
             national_number,
             out,
         );
+    } else if let Some(plan) = planned {
+        plan.substitute_into_confirmed(national_number, out);
     } else {
         substitute_into(
             formatting_pattern.pattern,
@@ -374,11 +420,16 @@ fn format_nsn_into(
         } else {
             metadata.intl_number_format
         };
-    match choose_formatting_pattern_static(available_formats, number) {
+    match choose_formatting_pattern_and_plan(available_formats, number) {
         None => out.extend_from_slice(number.as_bytes()),
-        Some(pattern) => {
-            format_nsn_using_pattern_into(number, pattern, num_format, carrier_code, out)
-        }
+        Some((pattern, planned)) => format_nsn_using_pattern_into(
+            number,
+            pattern,
+            num_format,
+            carrier_code,
+            out,
+            planned,
+        ),
     }
 }
 
