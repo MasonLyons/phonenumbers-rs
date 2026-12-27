@@ -571,3 +571,32 @@ Verification: `cargo test --locked --workspace` passed 100 tests, and the
 rebuilt extension passed `PHONES_FUZZ_EXAMPLES=5000 .venv/bin/pytest
 tests/python_difftest` with 1,400 tests. Three pinned Python benchmark runs
 are recorded in `README.md`.
+
+## Final calling-code leading-digit pass
+
+Three alternating rounds of `main` and this branch, pinned to core 0, using
+`cargo bench -p phonenumbers-rs --bench engine -- parse_validate_format`.
+Each cell is the range of the Criterion median across rounds:
+
+| benchmark | `main` | branch | change |
+| --- | ---: | ---: | ---: |
+| `parse_validate_format` | 531.79–541.12 ns | 521.51–535.97 ns | **1.01–1.03×** |
+
+The branch was lower in every round, but all three differences are below the
+host's ±6% noise floor. A separate three-round run of the deterministic
+24-number autoresearch workload was inconsistent: the branch was faster in
+two rounds and slower in the third. No Rust speedup is claimed from this
+pass; the single 660.392 ns autoresearch result is not a confirmed
+improvement.
+
+What changed in this pass:
+
+* Shared calling-code region selection now uses the calling-code entry's
+  existing `leading_digits` pattern directly, avoiding a region metadata
+  lookup for entries that carry that pattern. A test checks that generated
+  entries and region metadata agree, including non-geographic entries.
+
+Verification: `cargo fmt --all -- --check` passed, `cargo test --locked
+--workspace` passed 101 tests, and the rebuilt extension passed
+`PHONES_FUZZ_EXAMPLES=5000 .venv/bin/pytest tests/python_difftest` with
+1,400 tests. Three pinned Python benchmark runs are recorded in `README.md`.
