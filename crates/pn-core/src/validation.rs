@@ -119,6 +119,16 @@ fn length_matches_desc(national_number: &str, number_desc: Option<&NumberDesc>) 
     possible_lengths.is_empty() || possible_lengths.contains(&(actual_length as u8))
 }
 
+/// Length check for the combined-DFA path, which returns a mask only for
+/// ASCII-digit input. Avoid repeating Unicode-aware `chlen` for every slot.
+fn length_matches_desc_ascii(national_number: &str, number_desc: Option<&NumberDesc>) -> bool {
+    let Some(desc) = number_desc else {
+        return false;
+    };
+    let possible_lengths = desc.possible_length;
+    possible_lengths.is_empty() || possible_lengths.contains(&(national_number.len() as u8))
+}
+
 // Slots of the descs `_number_type_helper` checks, as bit positions.
 const GENERAL: usize = 0;
 const PREMIUM_RATE: usize = 1;
@@ -170,7 +180,7 @@ fn number_type_static(national_number: &str, metadata: &'static RegionMetadata) 
     };
     let descs = type_descs(metadata);
     number_type_by(info.same_mobile_and_fixed_line_pattern, |slot| {
-        mask & (1 << slot) != 0 && length_matches_desc(national_number, descs[slot])
+        mask & (1 << slot) != 0 && length_matches_desc_ascii(national_number, descs[slot])
     })
 }
 

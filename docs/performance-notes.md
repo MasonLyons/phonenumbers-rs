@@ -627,3 +627,31 @@ Verification: `cargo fmt --all -- --check` passed, `cargo test --locked
 --workspace` passed 101 tests, and the rebuilt extension passed
 `PHONES_FUZZ_EXAMPLES=5000 .venv/bin/pytest tests/python_difftest` with
 1,400 tests. Three pinned Python benchmark runs are recorded in `README.md`.
+
+## ASCII type-length validation pass
+
+Three alternating Criterion rounds of remote `main` (`f596f12`) and this
+branch, pinned to core 0, used `cargo bench -p phonenumbers-rs --bench
+engine -- parse_validate_format`. Each cell is the range of the median
+across rounds:
+
+| benchmark | `main` | branch | change |
+| --- | ---: | ---: | ---: |
+| `parse_validate_format` | 588.48–592.04 ns | 525.39–552.79 ns | **1.07–1.12×** |
+
+The branch was lower in every Criterion round. The separate deterministic
+24-number workload favored the branch in five of six alternating rounds;
+its results were noisier, so the speedup claim above is limited to the
+Criterion measurement.
+
+What changed in this pass:
+
+* After the combined type DFA proves that a national number contains only
+  ASCII digits, possible-length checks use its byte length instead of
+  repeating Unicode-aware character counting for every type slot. The
+  fallback path retains the original character-count semantics.
+
+Verification: `cargo fmt --all -- --check` passed, `cargo test --locked
+--workspace` passed 101 tests, and the rebuilt extension passed
+`PHONES_FUZZ_EXAMPLES=5000 .venv/bin/pytest tests/python_difftest` with
+1,400 tests. Three pinned Python benchmark runs are recorded in `README.md`.
