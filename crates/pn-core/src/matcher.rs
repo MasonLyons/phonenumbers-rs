@@ -272,7 +272,7 @@ fn verify_exact_grouping(
 fn all_number_groups_remain_grouped(
     numobj: &PhoneNumber,
     normalized_candidate: &str,
-    formatted_number_groups: &[String],
+    formatted_number_groups: &[&str],
 ) -> bool {
     let nc: Vec<char> = normalized_candidate.chars().collect();
     let mut from_index: i64 = 0;
@@ -403,7 +403,7 @@ fn unicode_digit_local(c: char) -> Option<u8> {
 fn all_number_groups_are_exactly_present(
     numobj: &PhoneNumber,
     normalized_candidate: &str,
-    formatted_number_groups: &[String],
+    formatted_number_groups: &[&str],
 ) -> bool {
     let candidate_groups = split_on_non_digits(normalized_candidate);
     let mut candidate_number_group_index = if numobj.extension.is_some() {
@@ -430,29 +430,19 @@ fn all_number_groups_are_exactly_present(
     }
     candidate_number_group_index >= 0
         && candidate_groups[candidate_number_group_index as usize]
-            .ends_with(&formatted_number_groups[0])
+            .ends_with(formatted_number_groups[0])
 }
 
-fn get_national_number_groups_without_pattern(numobj: &PhoneNumber) -> Vec<String> {
-    let rfc3966_format = format_number(numobj, PhoneNumberFormat::Rfc3966);
-    let end_index = rfc3966_format.find(';').unwrap_or(rfc3966_format.len());
-    // The country-code will have a '-' following it.
-    let start_index = rfc3966_format.find('-').map(|i| i + 1).unwrap_or(0);
-    rfc3966_format[start_index..end_index]
-        .split('-')
-        .map(str::to_string)
-        .collect()
+fn format_national_number_without_pattern(numobj: &PhoneNumber) -> String {
+    format_number(numobj, PhoneNumberFormat::Rfc3966)
 }
 
-fn get_national_number_groups(
+fn format_national_number_with_pattern(
     numobj: &PhoneNumber,
     formatting_pattern: &NumberFormat,
-) -> Vec<String> {
+) -> String {
     let nsn = national_significant_number(numobj);
     format_nsn_using_pattern(&nsn, formatting_pattern, PhoneNumberFormat::Rfc3966, None)
-        .split('-')
-        .map(str::to_string)
-        .collect()
 }
 
 fn contains_more_than_one_slash_in_national_number(numobj: &PhoneNumber, candidate: &str) -> bool {
@@ -819,10 +809,15 @@ impl PhoneNumberMatcher {
         &self,
         numobj: &PhoneNumber,
         candidate: &str,
-        checker: &dyn Fn(&PhoneNumber, &str, &[String]) -> bool,
+        checker: &dyn Fn(&PhoneNumber, &str, &[&str]) -> bool,
     ) -> bool {
         let normalized_candidate = normalize_digits_only(candidate, true);
-        let formatted_number_groups = get_national_number_groups_without_pattern(numobj);
+        let rfc3966_format = format_national_number_without_pattern(numobj);
+        let end_index = rfc3966_format.find(';').unwrap_or(rfc3966_format.len());
+        // The country-code will have a '-' following it.
+        let start_index = rfc3966_format.find('-').map(|i| i + 1).unwrap_or(0);
+        let formatted_number_groups: Vec<&str> =
+            rfc3966_format[start_index..end_index].split('-').collect();
         if checker(numobj, &normalized_candidate, &formatted_number_groups) {
             return true;
         }
@@ -837,7 +832,8 @@ impl PhoneNumberMatcher {
                     continue;
                 }
             }
-            let groups = get_national_number_groups(numobj, alternate_format);
+            let formatted = format_national_number_with_pattern(numobj, alternate_format);
+            let groups: Vec<&str> = formatted.split('-').collect();
             if checker(numobj, &normalized_candidate, &groups) {
                 return true;
             }

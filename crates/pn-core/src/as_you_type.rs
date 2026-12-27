@@ -4,7 +4,7 @@
 use phonenumbers_rs_metadata::structs::{NumberDesc, NumberFormat, RegionMetadata};
 
 use crate::engine;
-use crate::parse::{extract_country_code, VALID_PUNCTUATION};
+use crate::parse::{chlen, extract_country_code, VALID_PUNCTUATION};
 use crate::region_meta::{
     metadata_for_nongeo_region, region_code_for_country_code, REGION_CODE_FOR_NON_GEO_ENTITY,
 };
@@ -250,7 +250,7 @@ impl AsYouTypeFormatter {
 
     fn narrow_down_possible_formats(&mut self, leading_digits: &str) {
         let index_of_leading_digits_pattern =
-            leading_digits.chars().count() as i64 - MIN_LEADING_DIGITS_LENGTH as i64;
+            chlen(leading_digits) as i64 - MIN_LEADING_DIGITS_LENGTH as i64;
         let mut ii = 0usize;
         while ii < self.possible_formats.len() {
             let num_format = self.possible_formats[ii];
@@ -288,7 +288,7 @@ impl AsYouTypeFormatter {
         number_format: &'static str,
     ) -> String {
         match formatting_template_for(number_pattern, number_format) {
-            Some((len, template)) if len >= self.national_number.chars().count() => {
+            Some((len, template)) if len >= chlen(&self.national_number) => {
                 template.to_string()
             }
             _ => String::new(),
@@ -311,7 +311,7 @@ impl AsYouTypeFormatter {
     fn input_digit_internal(&mut self, next_char: char, remember_position: bool) {
         self.accrued_input.push(next_char);
         if remember_position {
-            self.original_position = self.accrued_input.chars().count();
+            self.original_position = chlen(&self.accrued_input);
         }
         let mut next_char = next_char;
         if !self.is_digit_or_leading_plus_sign(next_char) {
@@ -339,7 +339,7 @@ impl AsYouTypeFormatter {
             return;
         }
 
-        let len_input = self.accrued_input_without_formatting.chars().count();
+        let len_input = chlen(&self.accrued_input_without_formatting);
         if len_input <= 2 {
             self.current_output.clone_from(&self.accrued_input);
             return;
@@ -419,7 +419,7 @@ impl AsYouTypeFormatter {
 
     fn is_digit_or_leading_plus_sign(&self, next_char: char) -> bool {
         py_isdigit(next_char)
-            || (self.accrued_input.chars().count() == 1 && matches!(next_char, '+' | '\u{FF0B}'))
+            || (chlen(&self.accrued_input) == 1 && matches!(next_char, '+' | '\u{FF0B}'))
     }
 
     fn attempt_to_format_accrued_digits(&mut self) -> String {
@@ -491,7 +491,7 @@ impl AsYouTypeFormatter {
     }
 
     fn attempt_to_choose_formatting_pattern(&mut self) -> String {
-        if self.national_number.chars().count() >= MIN_LEADING_DIGITS_LENGTH {
+        if chlen(&self.national_number) >= MIN_LEADING_DIGITS_LENGTH {
             let leading = self.national_number.clone();
             self.get_available_formats(&leading);
             let formatted_number = self.attempt_to_format_accrued_digits();
@@ -629,7 +629,7 @@ impl AsYouTypeFormatter {
             normalized
         };
         if remember_position {
-            self.position_to_remember = self.accrued_input_without_formatting.chars().count();
+            self.position_to_remember = chlen(&self.accrued_input_without_formatting);
         }
         normalized_char
     }
@@ -651,7 +651,7 @@ impl AsYouTypeFormatter {
         // filled from the left, so the first one is normally past that
         // position already; only otherwise is the check made separately.
         let first = find_placeholder(&self.formatting_template, 0).map(|byte_idx| {
-            let char_idx = self.formatting_template[..byte_idx].chars().count();
+            let char_idx = chlen(&self.formatting_template[..byte_idx]);
             (byte_idx, char_idx)
         });
         let found = match first {
