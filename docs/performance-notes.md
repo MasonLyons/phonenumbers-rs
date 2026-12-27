@@ -600,3 +600,30 @@ Verification: `cargo fmt --all -- --check` passed, `cargo test --locked
 --workspace` passed 101 tests, and the rebuilt extension passed
 `PHONES_FUZZ_EXAMPLES=5000 .venv/bin/pytest tests/python_difftest` with
 1,400 tests. Three pinned Python benchmark runs are recorded in `README.md`.
+
+## National-prefix and national-pattern DFA pass
+
+Three alternating rounds of remote `main` (`3798d5a`) and this branch,
+pinned to core 0, used the deterministic 24-number autoresearch workload.
+Each cell is the range across rounds:
+
+| benchmark | `main` | branch | change |
+| --- | ---: | ---: | ---: |
+| `parse_validate_format` | 698.335–707.128 ns | 664.042–698.000 ns | **1.01–1.05×** |
+
+The branch was lower in every round, but all differences are below the
+host's ±6% noise floor. The single-US Criterion `parse_validate_format`
+case went both ways and is not claimed.
+
+What changed in this pass:
+
+* Literal digit national prefixes bypass regex matching while retaining
+  the original viability checks and transform-rule fallback.
+* Exact full-match digit DFAs are cached for static national-number
+  patterns. Non-ASCII input and patterns that cannot be represented use
+  the existing regex fallback.
+
+Verification: `cargo fmt --all -- --check` passed, `cargo test --locked
+--workspace` passed 101 tests, and the rebuilt extension passed
+`PHONES_FUZZ_EXAMPLES=5000 .venv/bin/pytest tests/python_difftest` with
+1,400 tests. Three pinned Python benchmark runs are recorded in `README.md`.
