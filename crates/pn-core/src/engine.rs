@@ -924,14 +924,12 @@ impl ReplacementPlan {
             }
             let escaped = bytes[i + 1];
             if escaped.is_ascii_digit() {
-                let second = if escaped != b'0'
-                    && i + 2 < bytes.len()
-                    && bytes[i + 2].is_ascii_digit()
-                {
-                    Some(bytes[i + 2] - b'0')
-                } else {
-                    None
-                };
+                let second =
+                    if escaped != b'0' && i + 2 < bytes.len() && bytes[i + 2].is_ascii_digit() {
+                        Some(bytes[i + 2] - b'0')
+                    } else {
+                        None
+                    };
                 parts.push(ReplacementPart::Group {
                     first: escaped - b'0',
                     second,
@@ -1143,12 +1141,7 @@ fn sub_digits_into(
     out.extend_from_slice(&text.as_bytes()[pos..]);
 }
 
-fn sub_digits_into_plan(
-    d: &DigitGroups,
-    plan: &ReplacementPlan,
-    text: &str,
-    out: &mut Vec<u8>,
-) {
+fn sub_digits_into_plan(d: &DigitGroups, plan: &ReplacementPlan, text: &str, out: &mut Vec<u8>) {
     let mut stack = [None; 16];
     let mut heap = Vec::new();
     let spans: &mut [Option<(usize, usize)>] = if d.groups.len() < stack.len() {

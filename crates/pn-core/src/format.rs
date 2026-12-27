@@ -128,9 +128,7 @@ impl FormatDfas {
         }
         let digit_formats: Vec<Option<engine::DigitFormat>> = formats
             .iter()
-            .map(|format| {
-                engine::DigitFormat::new(format.pattern, format.format.unwrap_or(""))
-            })
+            .map(|format| engine::DigitFormat::new(format.pattern, format.format.unwrap_or("")))
             .collect();
         Some(Self {
             chunks,
@@ -183,10 +181,7 @@ fn choose_with_format_dfas(
 fn choose_formatting_pattern_and_plan(
     formats: &'static [NumberFormat],
     national_number: &str,
-) -> Option<(
-    &'static NumberFormat,
-    Option<&'static engine::DigitFormat>,
-)> {
+) -> Option<(&'static NumberFormat, Option<&'static engine::DigitFormat>)> {
     if formats.is_empty() {
         return None;
     }
@@ -195,10 +190,7 @@ fn choose_formatting_pattern_and_plan(
             .map(|format| (format, None));
     };
     match dfas.choose(national_number.as_bytes()) {
-        Some(Some(index)) => Some((
-            &formats[index],
-            dfas.digit_formats[index].as_ref(),
-        )),
+        Some(Some(index)) => Some((&formats[index], dfas.digit_formats[index].as_ref())),
         Some(None) => None,
         None => choose_formatting_pattern_for_number(formats, national_number)
             .map(|format| (format, None)),
@@ -422,14 +414,9 @@ fn format_nsn_into(
         };
     match choose_formatting_pattern_and_plan(available_formats, number) {
         None => out.extend_from_slice(number.as_bytes()),
-        Some((pattern, planned)) => format_nsn_using_pattern_into(
-            number,
-            pattern,
-            num_format,
-            carrier_code,
-            out,
-            planned,
-        ),
+        Some((pattern, planned)) => {
+            format_nsn_using_pattern_into(number, pattern, num_format, carrier_code, out, planned)
+        }
     }
 }
 
