@@ -254,7 +254,7 @@ static FMT29: crate::structs::NumberFormat = crate::structs::NumberFormat {
 static FMT30: crate::structs::NumberFormat = crate::structs::NumberFormat {
     pattern: "(\\d{3})(\\d{4})(\\d{3})",
     format: Some("\\1 \\2 \\3"),
-    leading_digits_pattern: &["1(?:1|[2-69]1)|20|[389]|7(?:[1-57-9]|624)"],
+    leading_digits_pattern: &["1(?:1|[2-69]1)|20|[389]|7(?:[1-57-9]|62[04])"],
     national_prefix_formatting_rule: None,
     national_prefix_optional_when_formatting: false,
     domestic_carrier_code_formatting_rule: None,
@@ -270,7 +270,7 @@ static FMT31: crate::structs::NumberFormat = crate::structs::NumberFormat {
 static FMT32: crate::structs::NumberFormat = crate::structs::NumberFormat {
     pattern: "(\\d{4})(\\d{3})(\\d{3})",
     format: Some("\\1 \\2 \\3"),
-    leading_digits_pattern: &["1(?:[2-69][02-9]|[78])|3|7(?:[1-57-9]|624)"],
+    leading_digits_pattern: &["1(?:[2-69][02-9]|[78])|3|7(?:[1-57-9]|62[04])"],
     national_prefix_formatting_rule: None,
     national_prefix_optional_when_formatting: false,
     domestic_carrier_code_formatting_rule: None,

@@ -46,7 +46,7 @@ pub static CC_REGIONS: [crate::structs::CountryCodeEntry; 254] = [
     crate::structs::CountryCodeEntry { region: "AT", leading_digits: None, main: false },
     crate::structs::CountryCodeEntry { region: "GB", leading_digits: None, main: true },
     crate::structs::CountryCodeEntry { region: "GG", leading_digits: None, main: false },
-    crate::structs::CountryCodeEntry { region: "IM", leading_digits: Some("74576|(?:16|7[56])24"), main: false },
+    crate::structs::CountryCodeEntry { region: "IM", leading_digits: None, main: false },
     crate::structs::CountryCodeEntry { region: "JE", leading_digits: None, main: false },
     crate::structs::CountryCodeEntry { region: "DK", leading_digits: None, main: false },
     crate::structs::CountryCodeEntry { region: "SE", leading_digits: None, main: false },
